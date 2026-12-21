@@ -47,3 +47,4 @@ for f in sorted(glob.glob('probe/*.json')):
     except Exception as e: k='not json'
     print(f,k)
 PY
+python3 scripts/shape.py standings roster schedule athlete overview stats gamelog search teamstats injuries transfers
