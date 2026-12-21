@@ -2,7 +2,12 @@ name: Build APK
 on:
   push:
     branches: [main]
+    paths-ignore: ['scripts/**', '.github/workflows/probe.yml', '.github/workflows/smoke.yml', 'README.md']
   workflow_dispatch:
+
+concurrency:
+  group: build
+  cancel-in-progress: true
 
 permissions:
   contents: write
