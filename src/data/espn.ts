@@ -229,3 +229,11 @@ export async function newsFor(sport: Sport): Promise<NewsItem[]> {
   }
   return out.sort((x, y) => y.published - x.published).slice(0, 40);
 }
+
+/** All matches of one competition between two dates (inclusive), newest data from the public scoreboard. */
+export async function leagueWindow(slug: string, name: string, from: Date, to: Date): Promise<Match[]> {
+  const feed: Feed = { sport: 'football', path: `soccer/${slug}`, name };
+  const root = await getJson(`${BASE}/${feed.path}/scoreboard?dates=${ymd(from)}-${ymd(to)}&limit=300`);
+  const logo = root?.leagues?.[0]?.logos?.[0]?.href ?? null;
+  return ((root?.events ?? []).map((e: any) => parseMatch(feed, e, logo)).filter(Boolean) as Match[]).sort((a, b) => a.kickoff - b.kickoff);
+}

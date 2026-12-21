@@ -1,0 +1,260 @@
+import { getJson } from './http';
+import { AsyncStorage } from './storage';
+
+const S = 'https://site.api.espn.com/apis';
+const W = 'https://site.web.api.espn.com/apis';
+const MIN = 60_000;
+
+const mem = new Map<string, { t: number; v: any }>();
+/** JSON GET with memory + disk cache. Stale disk data is returned if the network fails. */
+async function cached<T = any>(url: string, ttl: number): Promise<T> {
+  const hit = mem.get(url);
+  if (hit && Date.now() - hit.t < ttl) return hit.v;
+  const key = `espn:${url}`;
+  let disk: { t: number; v: any } | null = null;
+  try {
+    const raw = await AsyncStorage.getItem(key);
+    if (raw) disk = JSON.parse(raw);
+  } catch {}
+  if (disk && Date.now() - disk.t < ttl) {
+    mem.set(url, disk);
+    return disk.v;
+  }
+  try {
+    const v = await getJson<T>(url);
+    const rec = { t: Date.now(), v };
+    mem.set(url, rec);
+    // roster/gamelog payloads are large; only persist what is small enough to be worth it
+    const s = JSON.stringify(rec);
+    if (s.length < 400_000) AsyncStorage.setItem(key, s).catch(() => {});
+    return v;
+  } catch (e) {
+    if (disk) return disk.v;
+    throw e;
+  }
+}
+
+export const teamLogo = (id: string | number) => `https://a.espncdn.com/i/teamlogos/soccer/500/${id}.png`;
+export const playerPhoto = (id: string | number) => `https://a.espncdn.com/i/headshots/soccer/players/full/${id}.png`;
+
+export type League = { slug: string; name: string; country: string; id?: number };
+export const LEAGUES: League[] = [
+  { id: 23, slug: 'eng.1', name: 'Premier League', country: 'England' },
+  { id: 15, slug: 'esp.1', name: 'La Liga', country: 'Spain' },
+  { id: 12, slug: 'ita.1', name: 'Serie A', country: 'Italy' },
+  { id: 10, slug: 'ger.1', name: 'Bundesliga', country: 'Germany' },
+  { id: 9, slug: 'fra.1', name: 'Ligue 1', country: 'France' },
+  { id: 2, slug: 'uefa.champions', name: 'Champions League', country: 'Europe' },
+  { id: 2310, slug: 'uefa.europa', name: 'Europa League', country: 'Europe' },
+  { id: 98, slug: 'gre.1', name: 'Super League Greece', country: 'Greece' },
+  { id: 11, slug: 'ned.1', name: 'Eredivisie', country: 'Netherlands' },
+  { id: 14, slug: 'por.1', name: 'Primeira Liga', country: 'Portugal' },
+];
+export const leagueLogo = (slug: string) => { const id = LEAGUES.find((l) => l.slug === slug)?.id; return id ? `https://a.espncdn.com/i/leaguelogos/soccer/500/${id}.png` : null; };
+export const leagueName = (slug: string) => LEAGUES.find((l) => l.slug === slug)?.name ?? slug;
+
+const flat = (stats: any[] | undefined): Record<string, number> => {
+  const o: Record<string, number> = {};
+  for (const s of stats ?? []) if (s?.name) o[s.name] = Number(s.value);
+  return o;
+};
+
+// ------------------------------------------------------------------ table
+export type Row = { rank: number; id: string; name: string; logo: string; p: number; w: number; d: number; l: number; gf: number; ga: number; gd: number; pts: number; zone: string; zoneColor?: string };
+export type Table = { title: string; season: string; groups: { name: string; rows: Row[] }[] };
+
+export async function leagueTable(slug: string): Promise<Table> {
+  const j = await cached(`${S}/v2/sports/soccer/${slug}/standings`, 10 * MIN);
+  const groups = (j.children ?? []).map((c: any) => ({
+    name: (j.children.length > 1 ? c.name : '') as string,
+    rows: (c.standings?.entries ?? []).map((e: any, i: number): Row => {
+      const st = flat(e.stats);
+      return {
+        rank: st.rank || i + 1,
+        id: String(e.team?.id),
+        name: e.team?.displayName ?? '',
+        logo: e.team?.logos?.[0]?.href ?? teamLogo(e.team?.id),
+        p: st.gamesPlayed ?? 0,
+        w: st.wins ?? 0,
+        d: st.ties ?? 0,
+        l: st.losses ?? 0,
+        gf: st.pointsFor ?? 0,
+        ga: st.pointsAgainst ?? 0,
+        gd: st.pointDifferential ?? 0,
+        pts: st.points ?? 0,
+        zone: e.note?.description ?? '',
+        zoneColor: e.note?.color,
+      };
+    }),
+  }));
+  return { title: j.name ?? leagueName(slug), season: j.season?.displayName ?? '', groups: groups.filter((g: any) => g.rows.length) };
+}
+
+// -------------------------------------------------------------------- team
+export type Fixture = { id: string; date: number; home: { name: string; logo: string; score: number | null; id: string }; away: { name: string; logo: string; score: number | null; id: string }; done: boolean; live: boolean; league?: string };
+export type SquadMember = { id: string; name: string; number: string; pos: string; age: number | null; nation?: string; goals: number; assists: number; apps: number; injury?: { status: string; detail: string; return?: string; reported?: string } };
+export type TeamPage = { id: string; name: string; logo: string; color?: string; record?: string; standing?: string; venue?: string; coach?: string; squad: SquadMember[]; fixtures: Fixture[] };
+
+const num = (v: any): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+const scoreOf = (c: any): number | null => num(typeof c?.score === 'object' ? c.score?.value ?? c.score?.displayValue : c?.score);
+
+export async function teamPage(slug: string, id: string): Promise<TeamPage> {
+  const base = `${S}/site/v2/sports/soccer/${slug}/teams/${id}`;
+  const [info, roster, sched] = await Promise.all([
+    cached(base, 60 * MIN),
+    cached(`${base}/roster`, 30 * MIN).catch(() => null),
+    cached(`${base}/schedule`, 10 * MIN).catch(() => null),
+  ]);
+  const t = info.team ?? {};
+  const squad: SquadMember[] = (roster?.athletes ?? []).flatMap((a: any) => (a.items ? a.items : [a])).map((a: any): SquadMember => {
+    const st: Record<string, number> = {};
+    for (const c of a.statistics?.splits?.categories ?? []) Object.assign(st, flat(c.stats));
+    const inj = a.injuries?.[0];
+    return {
+      id: String(a.id),
+      name: a.displayName ?? a.fullName,
+      number: String(a.jersey ?? ''),
+      pos: a.position?.abbreviation ?? '',
+      age: num(a.age),
+      nation: a.citizenship,
+      goals: st.totalGoals ?? 0,
+      assists: st.goalAssists ?? 0,
+      apps: st.appearances ?? 0,
+      injury: inj ? { status: inj.status ?? inj.type?.description ?? 'Injured', detail: inj.details?.type ?? inj.longComment ?? inj.shortComment ?? '', return: inj.details?.returnDate, reported: inj.date } : undefined,
+    };
+  });
+  const fixtures: Fixture[] = (sched?.events ?? []).map((e: any): Fixture => {
+    const comp = e.competitions?.[0];
+    const cs = comp?.competitors ?? [];
+    const h = cs.find((c: any) => c.homeAway === 'home') ?? cs[0];
+    const a = cs.find((c: any) => c.homeAway === 'away') ?? cs[1];
+    const side = (c: any) => ({ id: String(c?.team?.id ?? ''), name: c?.team?.displayName ?? '', logo: c?.team?.logos?.[0]?.href ?? c?.team?.logo ?? teamLogo(c?.team?.id), score: scoreOf(c) });
+    const type = comp?.status?.type ?? e.status?.type ?? {};
+    return { id: String(e.id), date: Date.parse(e.date), home: side(h), away: side(a), done: !!type.completed, live: type.state === 'in', league: e.league?.abbreviation ?? e.seasonType?.name };
+  }).sort((x: Fixture, y: Fixture) => x.date - y.date);
+  const coach = roster?.coach?.[0];
+  return {
+    id: String(id),
+    name: t.displayName ?? '',
+    logo: t.logos?.[0]?.href ?? teamLogo(id),
+    color: t.color ? `#${t.color}` : undefined,
+    record: t.record?.items?.[0]?.summary,
+    standing: t.standingSummary,
+    venue: t.franchise?.venue?.fullName,
+    coach: coach ? `${coach.firstName ?? ''} ${coach.lastName ?? ''}`.trim() : undefined,
+    squad,
+    fixtures,
+  };
+}
+
+// ------------------------------------------------------------------ player
+export type StatSplit = { label: string; stats: { name: string; label: string; display: string; value: number }[] };
+export type GameLine = { id: string; date: string; opp: string; oppLogo?: string; home: boolean; result: string; score: string; league: string; stats: Record<string, number> };
+export type PlayerPage = {
+  id: string; name: string; jersey?: string; position?: string; team?: { id: string; name: string; logo: string; slug: string };
+  age?: number | null; height?: string; weight?: string; nation?: string; born?: string; birthPlace?: string; photo: string;
+  splits: StatSplit[]; games: GameLine[]; gameLabels: { name: string; label: string }[]; history: { id: string; name: string; logo: string; seasons: string; current: boolean }[];
+};
+
+export async function playerPage(id: string): Promise<PlayerPage> {
+  const base = `${W}/common/v3/sports/soccer/athletes/${id}`;
+  const [a, ov, gl, bio] = await Promise.all([
+    cached(base, 60 * MIN),
+    cached(`${base}/overview`, 30 * MIN).catch(() => null),
+    cached(`${base}/gamelog`, 30 * MIN).catch(() => null),
+    cached(`${base}/bio`, 24 * 60 * MIN).catch(() => null),
+  ]);
+  const at = a.athlete ?? {};
+  const names: string[] = ov?.statistics?.names ?? [];
+  const labels: string[] = ov?.statistics?.labels ?? [];
+  const display: string[] = ov?.statistics?.displayNames ?? [];
+  const splits: StatSplit[] = (ov?.statistics?.splits ?? []).map((s: any) => ({
+    label: s.displayName,
+    stats: (s.stats ?? []).map((v: string, i: number) => ({ name: names[i], label: labels[i], display: display[i] ?? labels[i], value: Number(v) })),
+  }));
+
+  const gNames: string[] = gl?.names ?? [];
+  const gLabels = gNames.map((n, i) => ({ name: n, label: gl?.labels?.[i] ?? n }));
+  const games: GameLine[] = [];
+  for (const stype of gl?.seasonTypes ?? []) {
+    for (const cat of stype.categories ?? []) {
+      for (const ev of cat.events ?? []) {
+        const meta = gl.events?.[ev.eventId];
+        if (!meta) continue;
+        const stats: Record<string, number> = {};
+        (ev.stats ?? []).forEach((v: string, i: number) => (stats[gNames[i]] = Number(v)));
+        games.push({
+          id: String(ev.eventId),
+          date: meta.gameDate,
+          opp: meta.opponent?.displayName ?? '',
+          oppLogo: meta.opponent?.logo ?? (meta.opponent?.id ? teamLogo(meta.opponent.id) : undefined),
+          home: meta.atVs === 'vs',
+          result: meta.gameResult ?? '',
+          score: meta.score ?? '',
+          league: meta.leagueAbbreviation ?? '',
+          stats,
+        });
+      }
+    }
+  }
+  games.sort((x, y) => (x.date < y.date ? 1 : -1));
+  const tm = at.team;
+  return {
+    id: String(id),
+    name: at.displayName ?? at.fullName ?? 'Player',
+    jersey: at.jersey,
+    position: at.position?.displayName,
+    team: tm ? { id: String(tm.id), name: tm.displayName, logo: tm.logos?.[0]?.href ?? teamLogo(tm.id), slug: String(tm.slug ?? '').split('.').slice(0, -1).join('.') } : undefined,
+    age: num(at.age),
+    height: at.displayHeight,
+    weight: at.displayWeight,
+    nation: at.citizenship,
+    born: at.displayDOB ?? (at.dateOfBirth ? new Date(at.dateOfBirth).toDateString() : undefined),
+    birthPlace: [at.birthPlace?.city, at.birthPlace?.country].filter(Boolean).join(', '),
+    photo: playerPhoto(id),
+    splits,
+    games,
+    gameLabels: gLabels,
+    history: (bio?.teamHistory ?? []).map((h: any) => ({ id: String(h.id), name: h.displayName, logo: h.logo, seasons: h.seasons, current: !!h.isActive && /CURRENT/i.test(h.seasons ?? '') })),
+  };
+}
+
+// ------------------------------------------------------------------ search
+export type Hit = { kind: 'player' | 'team'; id: string; name: string; sub: string; league?: string; logo: string };
+export async function espnSearch(q: string): Promise<Hit[]> {
+  const enc = encodeURIComponent(q.trim());
+  const [pl, tm] = await Promise.allSettled([
+    cached(`${W}/common/v3/search?query=${enc}&limit=10&type=player`, 60 * MIN),
+    cached(`${W}/common/v3/search?query=${enc}&limit=8&type=team`, 60 * MIN),
+  ]);
+  if (pl.status === 'rejected' && tm.status === 'rejected') throw pl.reason;
+  const out: Hit[] = [];
+  if (tm.status === 'fulfilled')
+    for (const i of tm.value.items ?? []) if (i.sport === 'soccer') out.push({ kind: 'team', id: String(i.id), name: i.displayName, sub: i.label ?? '', league: String(i.defaultLeagueSlug ?? i.league ?? '').toLowerCase(), logo: teamLogo(i.id) });
+  if (pl.status === 'fulfilled')
+    for (const i of pl.value.items ?? []) if (i.sport === 'soccer') out.push({ kind: 'player', id: String(i.id), name: i.displayName, sub: i.label ?? '', logo: playerPhoto(i.id) });
+  return out;
+}
+
+export const FEATURED_PLAYERS = ['Erling Haaland', 'Mohamed Salah', 'Lamine Yamal', 'Kylian Mbappe', 'Harry Kane', 'Jude Bellingham', 'Vinicius Junior', 'Bukayo Saka'];
+export async function featuredPlayers(): Promise<Hit[]> {
+  const res = await Promise.allSettled(FEATURED_PLAYERS.map((n) => cached(`${W}/common/v3/search?query=${encodeURIComponent(n)}&limit=1&type=player`, 24 * 60 * MIN)));
+  const out: Hit[] = [];
+  res.forEach((r, k) => {
+    if (r.status !== 'fulfilled') return;
+    const i = r.value.items?.[0];
+    if (i) out.push({ kind: 'player', id: String(i.id), name: i.displayName, sub: i.label ?? '', logo: playerPhoto(i.id) });
+  });
+  return out;
+}
+
+export async function popularTeams(): Promise<{ id: string; name: string; logo: string; league: string }[]> {
+  const slugs = ['eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1'];
+  const res = await Promise.allSettled(slugs.map((s) => leagueTable(s)));
+  const out: { id: string; name: string; logo: string; league: string }[] = [];
+  res.forEach((r, i) => {
+    if (r.status === 'fulfilled') for (const row of r.value.groups[0]?.rows.slice(0, 4) ?? []) out.push({ id: row.id, name: row.name, logo: row.logo, league: slugs[i] });
+  });
+  if (!out.length) throw new Error('Could not load teams');
+  return out;
+}

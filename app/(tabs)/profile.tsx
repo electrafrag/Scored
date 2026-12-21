@@ -5,6 +5,7 @@ import { Bell, Download, KeyRound, Star } from 'lucide-react-native';
 import Constants from 'expo-constants';
 import { clearApiCache, requestsRemaining } from '@/data/apisports';
 import { patch, useStore } from '@/state/store';
+import { PALETTES } from '@/theme/palettes';
 import { checkFollowed } from '@/services/alerts';
 import { checkForUpdate, currentBuild, installUpdate, UpdateInfo, REPO } from '@/services/updater';
 import { Screen, Section } from '@/ui/Screen';
@@ -38,6 +39,37 @@ export default function Profile() {
 
   return (
     <Screen title={s.name || 'Profile'} subtitle="Scored" tabs>
+      <Section title="Appearance">
+        <Glass variant="frost" radius={26} contentStyle={{ padding: 16, gap: 16 }}>
+          <T k="caption">Background colours</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            {PALETTES.map((p) => {
+              const on = s.palette === p.id;
+              return (
+                <Press key={p.id} onPress={() => patch({ palette: p.id })} style={{ width: '30%' }}>
+                  <View style={{ borderRadius: 18, borderWidth: on ? 2 : 0.5, borderColor: on ? '#fff' : 'rgba(255,255,255,0.25)', overflow: 'hidden', backgroundColor: p.base }}>
+                    <View style={{ height: 54, flexDirection: 'row' }}>
+                      {p.orbs.slice(0, 3).map((c) => <View key={c} style={{ flex: 1, backgroundColor: c, opacity: 0.85 }} />)}
+                    </View>
+                    <T k="caption" style={{ textAlign: 'center', paddingVertical: 6, color: on ? '#fff' : colors.inkDim }}>{p.name}</T>
+                  </View>
+                </Press>
+              );
+            })}
+          </View>
+          <T k="caption">Brightness</T>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {(['soft', 'normal', 'vivid'] as const).map((v) => (
+              <View key={v} style={{ flex: 1 }}><Btn label={v[0].toUpperCase() + v.slice(1)} onPress={() => patch({ vividness: v })} /></View>
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <T k="headline" style={{ flex: 1 }}>Animated background</T>
+            <Switch value={s.motion} onValueChange={(v) => patch({ motion: v })} trackColor={{ true: colors.violet, false: 'rgba(255,255,255,0.15)' }} thumbColor="#fff" />
+          </View>
+        </Glass>
+      </Section>
+
       <Section title="Following">
         <Glass variant="frost" radius={26} contentStyle={{ padding: 16, gap: 14 }}>
           {s.favTeams.length === 0 && s.favPlayers.length === 0 ? (
@@ -48,7 +80,7 @@ export default function Profile() {
           ) : (
             <>
               {s.favTeams.map((t) => (
-                <Press key={String(t.id)} onPress={() => t.source === 'api' && r.push({ pathname: '/team/[id]', params: { id: String(t.id) } })}>
+                <Press key={String(t.id)} onPress={() => r.push({ pathname: '/team/[id]', params: { id: String(t.id), league: t.league ?? 'eng.1' } })}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <Img uri={t.logo} size={28} label={t.name} />
                     <T k="headline">{t.name}</T>

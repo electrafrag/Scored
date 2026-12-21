@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowRight, Heart, HeartPulse } from 'lucide-react-native';
-import { injuries, player, transfers } from '@/data/apisports';
+import { Heart } from 'lucide-react-native';
+import { playerPage } from '@/data/espnStats';
 import { togglePlayer, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { Screen, Section } from '@/ui/Screen';
-import { BarChart } from '@/ui/BarChart';
+import { Chips } from '@/ui/Chips';
+import { ColumnChart } from '@/ui/ColumnChart';
+import { Enter } from '@/ui/Enter';
 import { Glass } from '@/ui/Glass';
 import { Img } from '@/ui/Img';
 import { Press } from '@/ui/Press';
@@ -24,114 +26,116 @@ const Fact = ({ l, v }: { l: string; v?: string | number | null }) =>
 
 export default function PlayerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const pid = Number(id);
   const r = useRouter();
   const favs = useStore((s) => s.favPlayers);
-  const p = useAsync(() => player(pid), [pid]);
-  const tr = useAsync(() => transfers(pid), [pid]);
-  const inj = useAsync(() => injuries(pid), [pid]);
-  const pr = p.data?.data;
-  const following = favs.some((x) => x.id === pid);
-  const main = pr?.stats.slice().sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0))[0];
-  const totals = (pr?.stats ?? []).reduce(
-    (a, s) => ({ apps: a.apps + (s.apps ?? 0), goals: a.goals + (s.goals ?? 0), assists: a.assists + (s.assists ?? 0), shots: a.shots + (s.shots ?? 0), yellow: a.yellow + (s.yellow ?? 0), red: a.red + (s.red ?? 0) }),
-    { apps: 0, goals: 0, assists: 0, shots: 0, yellow: 0, red: 0 },
-  );
+  const q = useAsync(() => playerPage(id), [id]);
+  const p = q.data;
+  const [split, setSplit] = useState(0);
+  const [metric, setMetric] = useState<string | null>(null);
+  const following = favs.some((x) => String(x.id) === String(id));
+
+  const split0 = p?.splits[Math.min(split, (p?.splits.length ?? 1) - 1)];
+  const metrics = useMemo(() => {
+    if (!p) return [];
+    const wanted = ['totalGoals', 'goalAssists', 'totalShots', 'shotsOnTarget', 'foulsCommitted', 'yellowCards', 'saves'];
+    const have = p.gameLabels.filter((g) => wanted.includes(g.name));
+    return have.length ? have : p.gameLabels.slice(0, 5);
+  }, [p]);
+  const active = metric ?? metrics[0]?.name;
+  const chart = useMemo(() => {
+    if (!p || !active) return [];
+    return p.games.slice(0, 12).reverse().map((g) => ({ label: g.opp.slice(0, 3).toUpperCase(), value: g.stats[active] ?? 0 }));
+  }, [p, active]);
+  const shown = (split0?.stats ?? []).filter((s) => s.display && Number.isFinite(s.value));
 
   return (
-    <Screen back title={pr?.name ?? 'Player'} subtitle={main ? `${main.team.name} · ${main.position ?? ''}` : undefined}>
-      {p.loading && !p.data ? <SkeletonList rows={3} h={120} /> : p.error ? <ErrorCard message={p.error} onRetry={p.reload} /> : pr && (
+    <Screen back title={p?.name ?? 'Player'} subtitle={p ? [p.position, p.team?.name].filter(Boolean).join(' · ') : undefined}>
+      {q.loading && !p ? <SkeletonList rows={3} h={120} /> : q.error && !p ? <ErrorCard message={q.error} onRetry={q.reload} /> : p && (
         <>
-          <Glass variant="liquid" radius={32} contentStyle={{ padding: 20 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 18 }}>
-              <Img uri={pr.photo} size={84} round label={pr.name} fit="cover" />
-              <View style={{ flex: 1, gap: 4 }}>
-                <T k="title" numberOfLines={2}>{pr.name}</T>
-                {main ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Img uri={main.team.logo} size={18} label={main.team.name} /><T k="caption">{main.team.name}</T></View> : null}
+          <Enter>
+            <Glass variant="liquid" radius={32} contentStyle={{ padding: 20 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 18 }}>
+                <Img uri={p.photo} size={84} round label={p.name} fit="cover" />
+                <View style={{ flex: 1, gap: 6 }}>
+                  <T k="title" numberOfLines={2}>{p.name}</T>
+                  {p.team ? (
+                    <Press onPress={() => r.push({ pathname: '/team/[id]', params: { id: p.team!.id, league: p.team!.slug || 'eng.1' } })}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Img uri={p.team.logo} size={18} label={p.team.name} /><T k="caption">{p.team.name}{p.jersey ? ` · #${p.jersey}` : ''}</T></View>
+                    </Press>
+                  ) : null}
+                </View>
+                <Press onPress={() => togglePlayer({ id: Number(id), name: p.name, photo: p.photo })}>
+                  <Glass variant="flat" radius={999} tint={following ? 'rgba(139,92,246,0.6)' : undefined} contentStyle={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                    <Heart size={18} color="#fff" fill={following ? '#fff' : 'transparent'} />
+                  </Glass>
+                </Press>
               </View>
-              <Press onPress={() => togglePlayer({ id: pid, name: pr.name, photo: pr.photo })}>
-                <Glass variant="flat" radius={999} tint={following ? 'rgba(139,92,246,0.6)' : undefined} contentStyle={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                  <Heart size={18} color="#fff" fill={following ? '#fff' : 'transparent'} />
-                </Glass>
-              </Press>
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              <Fact l="Age" v={pr.age} />
-              <Fact l="Nationality" v={pr.nationality} />
-              <Fact l="Height" v={pr.height} />
-              <Fact l="Weight" v={pr.weight} />
-              <Fact l="Born" v={pr.birthDate} />
-              <Fact l="Place" v={pr.birthPlace} />
-            </View>
-            {pr.injured ? <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><HeartPulse size={16} color={colors.live} /><T k="caption" style={{ color: colors.live }}>Currently listed as injured</T></View> : null}
-          </Glass>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                <Fact l="Age" v={p.age} />
+                <Fact l="Nationality" v={p.nation} />
+                <Fact l="Height" v={p.height} />
+                <Fact l="Weight" v={p.weight} />
+                <Fact l="Born" v={p.born} />
+                <Fact l="Birthplace" v={p.birthPlace} />
+              </View>
+            </Glass>
+          </Enter>
 
-          {pr.stats.length > 0 && (
-            <Section title="Season performance">
-              <Glass variant="frost" radius={26} contentStyle={{ padding: 18, gap: 16 }}>
-                {main?.rating ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-                    <T k="display" style={{ fontSize: 44 }}>{main.rating.toFixed(2)}</T>
-                    <T k="caption">average rating, {main.league}</T>
-                  </View>
-                ) : null}
-                <BarChart
-                  rows={[
-                    { label: 'Appearances', value: totals.apps, max: Math.max(40, totals.apps) },
-                    { label: 'Goals', value: totals.goals, max: Math.max(20, totals.goals), color: colors.win },
-                    { label: 'Assists', value: totals.assists, max: Math.max(15, totals.assists), color: colors.cyan },
-                    { label: 'Shots', value: totals.shots, max: Math.max(60, totals.shots), color: colors.violetSoft },
-                    { label: 'Yellow cards', value: totals.yellow, max: Math.max(10, totals.yellow), color: colors.warn },
-                  ]}
-                />
-              </Glass>
-              <Glass variant="frost" radius={26} style={{ marginTop: 12 }}>
-                {pr.stats.map((s, i) => (
-                  <View key={i} style={{ padding: 16, gap: 8, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Img uri={s.leagueLogo} size={18} label={s.league} />
-                      <T k="headline" style={{ fontSize: 14, flex: 1 }} numberOfLines={1}>{s.league} · {s.team.name}</T>
-                      {s.rating ? <T k="caption" style={{ color: colors.win }}>{s.rating.toFixed(2)}</T> : null}
+          {p.splits.length > 0 && (
+            <Section title="Season stats">
+              <Chips<number> items={p.splits.map((s, i) => ({ id: i, label: s.label.replace(/^\d{4}-\d{2}\s*/, '') }))} value={split} onChange={setSplit} />
+              <Enter key={split} style={{ marginTop: 12 }}>
+                <Glass variant="frost" radius={26} contentStyle={{ padding: 18, flexDirection: 'row', flexWrap: 'wrap' }}>
+                  {shown.map((s) => (
+                    <View key={s.name} style={{ width: '33.33%', marginBottom: 16 }}>
+                      <T k="num" style={{ fontSize: 24 }}>{s.display === s.label ? s.value : s.value}</T>
+                      <T k="caption" numberOfLines={1} style={{ fontSize: 11 }}>{s.display}</T>
                     </View>
-                    <T k="caption">{s.apps ?? 0} apps · {s.minutes ?? 0} min · {s.goals ?? 0} goals · {s.assists ?? 0} assists · {s.yellow ?? 0}Y {s.red ?? 0}R</T>
+                  ))}
+                </Glass>
+              </Enter>
+            </Section>
+          )}
+
+          {chart.length > 0 && (
+            <Section title="Last matches">
+              <Chips<string> items={metrics.map((m) => ({ id: m.name, label: m.label }))} value={active!} onChange={setMetric} />
+              <Enter style={{ marginTop: 12 }}>
+                <Glass variant="frost" radius={26} contentStyle={{ padding: 16 }}>
+                  <ColumnChart data={chart} />
+                </Glass>
+              </Enter>
+              <Glass variant="frost" radius={26} style={{ marginTop: 12 }}>
+                {p.games.slice(0, 8).map((g, i) => (
+                  <View key={g.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
+                    <Img uri={g.oppLogo} size={22} label={g.opp} />
+                    <View style={{ flex: 1 }}>
+                      <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{g.home ? 'vs' : '@'} {g.opp}</T>
+                      <T k="caption">{new Date(g.date).toLocaleDateString([], { day: 'numeric', month: 'short' })} · {g.league}</T>
+                    </View>
+                    <T k="caption" style={{ color: g.result === 'W' ? colors.win : g.result === 'L' ? colors.live : colors.inkDim }}>{g.result} {g.score}</T>
                   </View>
                 ))}
               </Glass>
             </Section>
           )}
 
-          <Section title="Transfer history">
-            {tr.loading ? <SkeletonList rows={3} h={52} /> : tr.error ? <ErrorCard message={tr.error} onRetry={tr.reload} /> : (
+          {p.history.length > 0 && (
+            <Section title="Career clubs">
               <Glass variant="frost" radius={26}>
-                {(tr.data?.data ?? []).length === 0 ? <T k="body" style={{ padding: 18 }}>No transfers on record.</T> : tr.data!.data.map((t, i) => (
-                  <View key={i} style={{ padding: 14, paddingHorizontal: 16, gap: 6, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Img uri={t.from?.logo} size={22} label={t.from?.name ?? '-'} />
-                      <ArrowRight size={14} color={colors.inkDim} />
-                      <Img uri={t.to?.logo} size={22} label={t.to?.name ?? '-'} />
-                      <T k="headline" style={{ fontSize: 14, flex: 1 }} numberOfLines={1}>{t.to?.name ?? 'Unknown'}</T>
+                {p.history.map((h, i) => (
+                  <View key={h.id + i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
+                    <Img uri={h.logo} size={28} label={h.name} />
+                    <View style={{ flex: 1 }}>
+                      <T k="headline" style={{ fontSize: 14 }}>{h.name}</T>
+                      <T k="caption" numberOfLines={2}>{h.seasons.replace('CURRENT', 'now')}</T>
                     </View>
-                    <T k="caption">{t.date} · Fee: {t.type ?? 'not disclosed'}</T>
                   </View>
                 ))}
               </Glass>
-            )}
-            <T k="caption" style={{ marginTop: 10, paddingHorizontal: 4 }}>Wages are not provided by the data source, so none are shown.</T>
-          </Section>
-
-          <Section title="Injuries">
-            {inj.loading ? <SkeletonList rows={1} h={52} /> : inj.error ? <ErrorCard message={inj.error} onRetry={inj.reload} /> : (
-              <Glass variant="frost" radius={26}>
-                {(inj.data?.data ?? []).length === 0 ? <T k="body" style={{ padding: 18 }}>No injuries recorded this season.</T> : inj.data!.data.map((i, k) => (
-                  <View key={k} style={{ padding: 14, paddingHorizontal: 16, borderTopWidth: k ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
-                    <T k="headline" style={{ fontSize: 14 }}>{i.reason || i.type}</T>
-                    <T k="caption">{i.date} · {i.team} · {i.type}</T>
-                  </View>
-                ))}
-              </Glass>
-            )}
-            <T k="caption" style={{ marginTop: 10, paddingHorizontal: 4 }}>Expected return dates are not supplied by the data source.</T>
-          </Section>
+              <T k="caption" style={{ marginTop: 10, paddingHorizontal: 4 }}>Transfer fees and wages are not published by the free data feed, so they are not shown.</T>
+            </Section>
+          )}
         </>
       )}
     </Screen>

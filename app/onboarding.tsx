@@ -3,7 +3,7 @@ import { TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check } from 'lucide-react-native';
-import { FAMOUS_LEAGUES, leagueLogo } from '@/data/apisports';
+import { LEAGUES, leagueLogo } from '@/data/espnStats';
 import { SPORTS } from '@/data/types';
 import { getState, patch } from '@/state/store';
 import { setupNotifications } from '@/services/alerts';
@@ -18,7 +18,7 @@ export default function Onboarding() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [sport, setSport] = useState(getState().sport);
-  const [leagues, setLeagues] = useState<number[]>([39, 2]);
+  const [leagues, setLeagues] = useState<string[]>(['eng.1', 'uefa.champions']);
   const last = 3;
 
   const next = async () => {
@@ -69,12 +69,12 @@ export default function Onboarding() {
           <>
             <T k="title">Leagues you follow</T>
             <View style={{ gap: 10, marginTop: 24 }}>
-              {FAMOUS_LEAGUES.slice(0, 6).map((l) => {
-                const on = leagues.includes(l.id);
+              {LEAGUES.slice(0, 7).map((l) => {
+                const on = leagues.includes(l.slug);
                 return (
-                  <Press key={l.id} onPress={() => setLeagues(on ? leagues.filter((x) => x !== l.id) : [...leagues, l.id])}>
+                  <Press key={l.slug} onPress={() => setLeagues(on ? leagues.filter((x) => x !== l.slug) : [...leagues, l.slug])}>
                     <Glass variant="flat" radius={20} tint={on ? 'rgba(139,92,246,0.45)' : undefined} contentStyle={{ padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                      <Img uri={leagueLogo(l.id)} size={30} label={l.name} />
+                      <Img uri={leagueLogo(l.slug)} size={30} label={l.name} />
                       <T k="headline" style={{ flex: 1 }}>{l.name}</T>
                       {on && <Check size={18} color="#fff" />}
                     </Glass>

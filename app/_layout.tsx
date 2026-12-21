@@ -53,8 +53,8 @@ export default function Root() {
               screenOptions={{
                 headerShown: false,
                 contentStyle: { backgroundColor: 'transparent' },
-                animation: 'fade_from_bottom',
-                animationDuration: 280,
+                animation: 'slide_from_right',
+                animationDuration: 320,
               }}
             >
               <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />

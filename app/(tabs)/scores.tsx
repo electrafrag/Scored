@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SPORTS } from '@/data/types';
 import { matchesFor } from '@/data/espn';
 import { calendar, lastRace, driverStandings, constructorStandings } from '@/data/f1';
@@ -122,9 +121,7 @@ export default function Scores() {
           <DateStrip offset={offset} onChange={setOffset} />
           <View style={{ marginTop: 20 }}>
             {q.loading && !q.data ? <SkeletonList rows={4} h={120} /> : q.error && !q.data ? <ErrorCard message={q.error} onRetry={q.reload} /> : groups.length === 0 ? <Empty text="No matches on this day." /> : groups.map((g, i) => (
-              <Animated.View key={g.league} entering={FadeInDown.delay(i * 50).duration(300)}>
-                <LeagueGroup {...g} />
-              </Animated.View>
+              <LeagueGroup key={`${offset}-${g.league}`} {...g} i={i} />
             ))}
           </View>
         </>

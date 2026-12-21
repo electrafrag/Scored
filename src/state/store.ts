@@ -3,7 +3,7 @@ import { readJson, writeJson } from '@/data/storage';
 import { setApiKey } from '@/data/apisports';
 import type { Sport } from '@/data/types';
 
-export type FavTeam = { id: number | string; name: string; logo?: string | null; source: 'espn' | 'api' };
+export type FavTeam = { id: number | string; name: string; logo?: string | null; source: 'espn' | 'api'; league?: string };
 export type FavPlayer = { id: number; name: string; photo?: string | null };
 export type Notice = { id: string; title: string; body: string; at: number; read: boolean };
 
@@ -15,9 +15,12 @@ export type State = {
   apiKey: string;
   favTeams: FavTeam[];
   favPlayers: FavPlayer[];
-  favLeagues: number[];
+  favLeagues: string[];
   alerts: { goals: boolean; kickoff: boolean; final: boolean; updates: boolean };
   notices: Notice[];
+  palette: string;
+  vividness: 'soft' | 'normal' | 'vivid';
+  motion: boolean;
 };
 
 const initial: State = {
@@ -31,6 +34,9 @@ const initial: State = {
   favLeagues: [],
   alerts: { goals: true, kickoff: true, final: true, updates: true },
   notices: [],
+  palette: 'violet',
+  vividness: 'normal',
+  motion: true,
 };
 
 let state: State = initial;
@@ -72,7 +78,7 @@ export function togglePlayer(p: FavPlayer) {
   const has = state.favPlayers.some((x) => x.id === p.id);
   patch({ favPlayers: has ? state.favPlayers.filter((x) => x.id !== p.id) : [...state.favPlayers, p] });
 }
-export function toggleLeague(id: number) {
+export function toggleLeague(id: string) {
   patch({ favLeagues: state.favLeagues.includes(id) ? state.favLeagues.filter((x) => x !== id) : [...state.favLeagues, id] });
 }
 export function addNotice(title: string, body: string, id = String(Date.now())) {

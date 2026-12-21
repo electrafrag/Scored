@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Flag, Square, CircleDot } from 'lucide-react-native';
 import { FEEDS, matchesFor, matchDetail } from '@/data/espn';
 import type { Match, MatchEvent } from '@/data/types';
-import { resolveTeamId } from '@/data/apisports';
 import { useAsync } from '@/state/useAsync';
 import { Screen, Section } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
@@ -48,9 +47,8 @@ export default function MatchScreen() {
   const m = d?.match;
   const st = m ? statusText(m) : null;
 
-  const openTeam = async (name: string) => {
-    const tid = await resolveTeamId(name).catch(() => null);
-    if (tid) r.push({ pathname: '/team/[id]', params: { id: String(tid) } });
+  const openTeam = (teamId?: string) => {
+    if (teamId) r.push({ pathname: '/team/[id]', params: { id: teamId, league: feed.replace('soccer/', '') } });
   };
 
   return (
@@ -59,7 +57,7 @@ export default function MatchScreen() {
         <>
           <Glass variant="liquid" radius={32} contentStyle={{ padding: 22 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Press onPress={() => openTeam(m.home.name)} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+              <Press onPress={() => openTeam(m.home.espnId)} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
                 <Img uri={m.home.logo} size={56} label={m.home.name} />
                 <T k="headline" numberOfLines={2} style={{ textAlign: 'center', fontSize: 14 }}>{m.home.name}</T>
               </Press>
@@ -70,7 +68,7 @@ export default function MatchScreen() {
                   <T k="caption" style={{ color: st?.live ? colors.live : colors.inkDim }}>{st?.text}</T>
                 </View>
               </View>
-              <Press onPress={() => openTeam(m.away.name)} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+              <Press onPress={() => openTeam(m.away.espnId)} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
                 <Img uri={m.away.logo} size={56} label={m.away.name} />
                 <T k="headline" numberOfLines={2} style={{ textAlign: 'center', fontSize: 14 }}>{m.away.name}</T>
               </Press>

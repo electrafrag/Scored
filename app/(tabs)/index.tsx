@@ -82,12 +82,12 @@ export default function Home() {
           )}
           {mine.length > 0 && (
             <Section title="Your teams">
-              {groupByLeague(mine).map((g) => <LeagueGroup key={g.league} {...g} />)}
+              {groupByLeague(mine).map((g, i) => <LeagueGroup key={g.league} {...g} i={i} />)}
             </Section>
           )}
           {upcoming.length > 0 && (
             <Section title="Coming up today" right={<Press onPress={() => r.push('/scores')}><T k="caption" style={{ color: colors.violetSoft }}>All scores</T></Press>}>
-              {groupByLeague(upcoming).map((g) => <LeagueGroup key={g.league} {...g} />)}
+              {groupByLeague(upcoming).map((g, i) => <LeagueGroup key={g.league} {...g} i={i} />)}
             </Section>
           )}
           {!live.length && !mine.length && !upcoming.length && (
