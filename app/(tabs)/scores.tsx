@@ -122,7 +122,7 @@ export default function Scores() {
           <DateStrip offset={offset} onChange={setOffset} />
           <View style={{ marginTop: 20 }}>
             {q.loading && !q.data ? <SkeletonList rows={4} h={120} /> : q.error && !q.data ? <ErrorCard message={q.error} onRetry={q.reload} /> : groups.length === 0 ? <Empty text="No matches on this day." /> : groups.map((g, i) => (
-              <Animated.View key={g.league} entering={FadeInDown.delay(i * 60).springify().damping(18)}>
+              <Animated.View key={g.league} entering={FadeInDown.delay(i * 50).duration(300)}>
                 <LeagueGroup {...g} />
               </Animated.View>
             ))}

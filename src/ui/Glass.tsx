@@ -1,6 +1,6 @@
 import React from 'react';
-import { Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { BlurView, LiquidGlassView, isLiquidGlassAvailable } from '@sbaiahmed1/react-native-blur';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { LiquidGlassView, isLiquidGlassAvailable } from '@sbaiahmed1/react-native-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, radius as R } from '@/theme/tokens';
 
@@ -38,11 +38,6 @@ export function Rim({ radius, strength = 1 }: { radius: number; strength?: numbe
         pointerEvents="none"
         style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: StyleSheet.hairlineWidth * 1.5, borderColor: `rgba(255,255,255,${0.2 * strength})` }]}
       />
-      <LinearGradient
-        pointerEvents="none"
-        colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']}
-        style={{ position: 'absolute', top: 0, left: radius * 0.6, right: radius * 0.6, height: Math.min(radius, 28), borderTopLeftRadius: radius, borderTopRightRadius: radius, opacity: 0.8 }}
-      />
     </>
   );
 }
@@ -50,26 +45,25 @@ export function Rim({ radius, strength = 1 }: { radius: number; strength?: numbe
 export function Glass({ variant = 'frost', radius = R.lg, tint, style, contentStyle, children, interactive = false, intensity = 1 }: Props) {
   const base: ViewStyle = { borderRadius: radius, overflow: 'hidden' };
   let inner: React.ReactNode;
-  if (variant === 'liquid') {
+  if (variant === 'flat') {
+    inner = <View style={[StyleSheet.absoluteFill, { backgroundColor: tint ?? 'rgba(30,22,70,0.30)' }]} />;
+  } else {
+    // 'liquid' keeps the backdrop sharper so it visibly bends at the edges; 'frost' blurs more for text-heavy cards.
+    // Tint alpha is deliberately low so the purple/blue light behind shows through instead of a grey wash.
     inner = (
       <LiquidGlassView
         style={StyleSheet.absoluteFill}
-        glassType="regular"
-        glassTintColor={tint ?? 'rgba(20,16,40,1)'}
-        glassOpacity={NATIVE_GLASS ? 0.55 * intensity : 0.9 * intensity}
+        glassType={variant === 'liquid' ? 'clear' : 'regular'}
+        glassTintColor={tint ?? (variant === 'liquid' ? 'rgba(70,50,150,0.16)' : 'rgba(40,28,100,0.22)')}
+        glassOpacity={intensity}
         isInteractive={interactive}
         reducedTransparencyFallbackColor="#14102a"
       />
     );
-  } else if (variant === 'frost') {
-    inner = <BlurView style={StyleSheet.absoluteFill} blurType="dark" blurAmount={Platform.OS === 'android' ? 22 : 30} overlayColor={tint ?? colors.smoke} reducedTransparencyFallbackColor="#14102a" />;
-  } else {
-    inner = <View style={[StyleSheet.absoluteFill, { backgroundColor: tint ?? 'rgba(18,15,34,0.52)' }]} />;
   }
   return (
     <View style={[base, style]}>
       {inner}
-      {variant !== 'flat' && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(6,5,14,0.18)' }]} />}
       <Rim radius={radius} strength={variant === 'flat' ? 0.7 : 1} />
       <View style={contentStyle}>{children}</View>
     </View>

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Home, Radio, Search, Newspaper, User } from 'lucide-react-native';
-import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { Glass } from './Glass';
 import { Press } from './Press';
@@ -15,8 +15,8 @@ const LABEL: Record<string, string> = { index: 'Home', scores: 'Scores', search:
 
 function Tab({ name, focused, onPress }: { name: string; focused: boolean; onPress: () => void }) {
   const Icon = ICONS[name];
-  const a = useAnimatedStyle(() => ({ transform: [{ translateY: withSpring(focused ? -1 : 0, { damping: 14 }) }, { scale: withSpring(focused ? 1.08 : 1, { damping: 12 }) }] }));
-  const bg = useAnimatedStyle(() => ({ opacity: withSpring(focused ? 1 : 0, { damping: 20 }), transform: [{ scale: withSpring(focused ? 1 : 0.7, { damping: 14 }) }] }));
+  const a = useAnimatedStyle(() => ({ transform: [{ translateY: withTiming(focused ? -1 : 0, { duration: 180 }) }, { scale: withTiming(focused ? 1.05 : 1, { duration: 180 }) }] }));
+  const bg = useAnimatedStyle(() => ({ opacity: withTiming(focused ? 1 : 0, { duration: 200 }), transform: [{ scale: withTiming(focused ? 1 : 0.85, { duration: 200 }) }] }));
   return (
     <Press onPress={onPress} haptic={false} style={{ flex: 1 }} scale={0.9}>
       <View style={{ height: 54, alignItems: 'center', justifyContent: 'center' }}>

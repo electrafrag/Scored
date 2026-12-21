@@ -37,7 +37,7 @@ export default function Onboarding() {
           <View key={i} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i <= step ? colors.violetSoft : 'rgba(255,255,255,0.14)' }} />
         ))}
       </View>
-      <Animated.View key={step} entering={FadeInDown.springify().damping(18)} exiting={FadeOut.duration(120)} style={{ flex: 1, marginTop: 48 }}>
+      <Animated.View key={step} entering={FadeInDown.duration(300)} exiting={FadeOut.duration(120)} style={{ flex: 1, marginTop: 48 }}>
         {step === 0 && (
           <>
             <T k="micro">Welcome to</T>

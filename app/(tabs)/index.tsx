@@ -102,7 +102,7 @@ export default function Home() {
 
       {news.data && news.data.length > 0 && (
         <Section title="Headlines">
-          <Animated.View entering={FadeInDown.springify().damping(18)}>
+          <Animated.View entering={FadeInDown.duration(300)}>
             <Glass variant="frost" radius={26}>
               {news.data.slice(0, 5).map((n, i) => (
                 <Press key={n.url} onPress={() => Linking.openURL(n.url)} scale={0.99}>
