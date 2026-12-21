@@ -38,7 +38,7 @@ jobs:
         run: npx expo prebuild --platform android --no-install --clean
 
       - name: Disable R8 shrinking (it strips WorkManager's Room database and crashes at launch)
-        run: echo 'android.enableMinifyInReleaseBuilds=false' >> android/gradle.properties
+        run: printf '\nandroid.enableMinifyInReleaseBuilds=false\n' >> android/gradle.properties
 
       - name: Use fixed signing key
         run: cp keystore/debug.keystore android/app/debug.keystore
