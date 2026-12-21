@@ -1,0 +1,70 @@
+import '../global.css';
+import React, { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
+import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+import { Backdrop } from '@/ui/Backdrop';
+import { hydrate, useStore } from '@/state/store';
+import { registerBackgroundAlerts, setupNotifications } from '@/services/alerts';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+export default function Root() {
+  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold });
+  const ready = useStore((s) => s.ready);
+  const onboarded = useStore((s) => s.onboarded);
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    hydrate().then(() => {
+      setupNotifications().catch(() => {});
+      registerBackgroundAlerts().catch(() => {});
+    });
+  }, []);
+
+  useEffect(() => {
+    if (fontsLoaded && ready) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsLoaded, ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const inOnboarding = segments[0] === 'onboarding';
+    if (!onboarded && !inOnboarding) router.replace('/onboarding');
+    if (onboarded && inOnboarding) router.replace('/');
+  }, [ready, onboarded, segments, router]);
+
+  if (!fontsLoaded || !ready) return <View style={{ flex: 1, backgroundColor: '#06050C' }} />;
+
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider>
+        <BottomSheetModalProvider>
+          <View style={styles.root}>
+            <Backdrop />
+            <StatusBar style="light" />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: 'transparent' },
+                animation: 'fade_from_bottom',
+                animationDuration: 280,
+              }}
+            >
+              <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+              <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+            </Stack>
+          </View>
+        </BottomSheetModalProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: '#06050C' } });

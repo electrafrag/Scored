@@ -1,0 +1,49 @@
+import React, { useEffect } from 'react';
+import { DimensionValue, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { T } from './Text';
+import { Glass } from './Glass';
+import { Press } from './Press';
+import { AlertCircle } from 'lucide-react-native';
+import { colors } from '@/theme/tokens';
+
+export function Skeleton({ h = 16, w = '100%', r = 10 }: { h?: number; w?: DimensionValue; r?: number }) {
+  const o = useSharedValue(0.35);
+  useEffect(() => {
+    o.value = withRepeat(withTiming(0.8, { duration: 900 }), -1, true);
+  }, [o]);
+  const a = useAnimatedStyle(() => ({ opacity: o.value }));
+  return <Animated.View style={[{ height: h, width: w, borderRadius: r, backgroundColor: 'rgba(255,255,255,0.12)' }, a]} />;
+}
+
+export function SkeletonList({ rows = 5, h = 64 }: { rows?: number; h?: number }) {
+  return (
+    <View style={{ gap: 10 }}>
+      {Array.from({ length: rows }).map((_, i) => (
+        <Skeleton key={i} h={h} r={20} />
+      ))}
+    </View>
+  );
+}
+
+export function ErrorCard({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <Glass variant="frost" radius={22} contentStyle={{ padding: 18, gap: 10, alignItems: 'flex-start' }}>
+      <AlertCircle size={20} color={colors.warn} strokeWidth={2} />
+      <T k="body">{message}</T>
+      {onRetry && (
+        <Press onPress={onRetry} style={{ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 999, backgroundColor: 'rgba(139,92,246,0.35)' }}>
+          <T k="caption" style={{ color: colors.ink }}>Try again</T>
+        </Press>
+      )}
+    </Glass>
+  );
+}
+
+export function Empty({ text }: { text: string }) {
+  return (
+    <View style={{ padding: 28, alignItems: 'center' }}>
+      <T k="body" style={{ textAlign: 'center' }}>{text}</T>
+    </View>
+  );
+}
