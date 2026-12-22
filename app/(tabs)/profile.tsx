@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Bell, Download, KeyRound, Star } from 'lucide-react-native';
 import Constants from 'expo-constants';
 import { clearApiCache, requestsRemaining } from '@/data/apisports';
+import { clearEspnCache } from '@/data/espnStats';
 import { patch, useStore } from '@/state/store';
 import { PALETTES } from '@/theme/palettes';
 import { checkFollowed } from '@/services/alerts';
@@ -133,12 +134,12 @@ export default function Profile() {
         <Glass variant="frost" radius={26} contentStyle={{ padding: 16, gap: 12 }}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <KeyRound size={16} color={colors.inkDim} />
-            <T k="caption">API-Sports key. Needed for leagues, teams and players.</T>
+            <T k="caption">Optional API-Sports key. Everything currently runs on free ESPN data, so no key is needed.</T>
           </View>
           <TextInput value={key} onChangeText={setKey} placeholder="Paste key" placeholderTextColor={colors.inkFaint} autoCapitalize="none" autoCorrect={false} secureTextEntry style={{ color: colors.ink, fontFamily: font.medium, fontSize: 14, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)' }} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}><Btn label="Save key" onPress={() => { patch({ apiKey: key.trim() }); setMsg('Key saved'); }} /></View>
-            <View style={{ flex: 1 }}><Btn label="Clear cache" onPress={async () => { await clearApiCache(); setMsg('Cache cleared'); }} /></View>
+            <View style={{ flex: 1 }}><Btn label="Clear cache" onPress={async () => { await clearApiCache(); await clearEspnCache(); setMsg('Cache cleared'); }} /></View>
           </View>
           <Btn label="Requests left today" onPress={async () => setMsg(`${(await requestsRemaining()) ?? 'unknown'} requests left`)} />
         </Glass>

@@ -233,7 +233,20 @@ export async function newsFor(sport: Sport): Promise<NewsItem[]> {
 /** All matches of one competition between two dates (inclusive), newest data from the public scoreboard. */
 export async function leagueWindow(slug: string, name: string, from: Date, to: Date): Promise<Match[]> {
   const feed: Feed = { sport: 'football', path: `soccer/${slug}`, name };
-  const root = await getJson(`${BASE}/${feed.path}/scoreboard?dates=${ymd(from)}-${ymd(to)}&limit=300`);
-  const logo = root?.leagues?.[0]?.logos?.[0]?.href ?? null;
-  return ((root?.events ?? []).map((e: any) => parseMatch(feed, e, logo)).filter(Boolean) as Match[]).sort((a, b) => a.kickoff - b.kickoff);
+  // ESPN rejects date ranges (HTTP 400), so ask one day at a time, in parallel.
+  const days: Date[] = [];
+  for (let t = from.getTime(); t <= to.getTime(); t += 86400000) days.push(new Date(t));
+  const res = await Promise.allSettled(days.map((d) => getJson(`${BASE}/${feed.path}/scoreboard?dates=${ymd(d)}`)));
+  const ok = res.filter((r): r is PromiseFulfilledResult<any> => r.status === 'fulfilled').map((r) => r.value);
+  if (!ok.length) throw new Error('Could not reach ESPN. Check your connection.');
+  const seen = new Set<string>();
+  const out: Match[] = [];
+  for (const root of ok) {
+    const logo = root?.leagues?.[0]?.logos?.[0]?.href ?? null;
+    for (const e of root?.events ?? []) {
+      const m = parseMatch(feed, e, logo);
+      if (m && !seen.has(String(m.id))) { seen.add(String(m.id)); out.push(m); }
+    }
+  }
+  return out.sort((a, b) => a.kickoff - b.kickoff);
 }
