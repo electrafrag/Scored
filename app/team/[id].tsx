@@ -14,7 +14,6 @@ import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { colors } from '@/theme/tokens';
-import { playerPhoto } from '@/data/espnStats';
 
 type Tab = 'fixtures' | 'results' | 'squad' | 'injuries';
 const POS: Record<string, string> = { G: 'Goalkeepers', D: 'Defenders', M: 'Midfielders', F: 'Forwards' };
@@ -90,7 +89,7 @@ export default function TeamScreen() {
                     {ps.map((p, i) => (
                       <Press key={p.id} onPress={() => r.push({ pathname: '/player/[id]', params: { id: p.id } })} scale={0.99}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
-                          <Img uri={playerPhoto(p.id)} size={40} round label={p.name} fit="cover" />
+                          <Img uri={p.photo} size={40} round label={p.name} fit="cover" />
                           <View style={{ flex: 1 }}>
                             <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{p.name}</T>
                             <T k="caption">{[p.nation, p.age ? `${p.age} yrs` : null].filter(Boolean).join(' · ')}</T>
@@ -111,7 +110,7 @@ export default function TeamScreen() {
                 {hurt.map((p, i) => (
                   <Press key={p.id} onPress={() => r.push({ pathname: '/player/[id]', params: { id: p.id } })} scale={0.99}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
-                      <Img uri={playerPhoto(p.id)} size={40} round label={p.name} fit="cover" />
+                      <Img uri={p.photo} size={40} round label={p.name} fit="cover" />
                       <View style={{ flex: 1 }}>
                         <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{p.name}</T>
                         <T k="caption">{[p.injury!.status, p.injury!.detail].filter(Boolean).join(' · ')}</T>

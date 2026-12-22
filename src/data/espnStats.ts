@@ -35,7 +35,8 @@ async function cached<T = any>(url: string, ttl: number): Promise<T> {
 }
 
 export const teamLogo = (id: string | number) => `https://a.espncdn.com/i/teamlogos/soccer/500/${id}.png`;
-export const playerPhoto = (id: string | number) => `https://a.espncdn.com/i/headshots/soccer/players/full/${id}.png`;
+/** ESPN publishes no stable headshot URL for football players, so photos are used only where a feed supplies one. */
+export const playerPhoto = (_id?: string | number): string | null => null;
 
 export type League = { slug: string; name: string; country: string; id?: number };
 export const LEAGUES: League[] = [
@@ -92,7 +93,7 @@ export async function leagueTable(slug: string): Promise<Table> {
 
 // -------------------------------------------------------------------- team
 export type Fixture = { id: string; date: number; home: { name: string; logo: string; score: number | null; id: string }; away: { name: string; logo: string; score: number | null; id: string }; done: boolean; live: boolean; league?: string };
-export type SquadMember = { id: string; name: string; number: string; pos: string; age: number | null; nation?: string; goals: number; assists: number; apps: number; injury?: { status: string; detail: string; return?: string; reported?: string } };
+export type SquadMember = { photo?: string | null; id: string; name: string; number: string; pos: string; age: number | null; nation?: string; goals: number; assists: number; apps: number; injury?: { status: string; detail: string; return?: string; reported?: string } };
 export type TeamPage = { id: string; name: string; logo: string; color?: string; record?: string; standing?: string; venue?: string; coach?: string; squad: SquadMember[]; fixtures: Fixture[] };
 
 const num = (v: any): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -112,6 +113,7 @@ export async function teamPage(slug: string, id: string): Promise<TeamPage> {
     const inj = a.injuries?.[0];
     return {
       id: String(a.id),
+      photo: a.headshot?.href ?? null,
       name: a.displayName ?? a.fullName,
       number: String(a.jersey ?? ''),
       pos: a.position?.abbreviation ?? '',
@@ -152,7 +154,7 @@ export type StatSplit = { label: string; stats: { name: string; label: string; d
 export type GameLine = { id: string; date: string; opp: string; oppLogo?: string; home: boolean; result: string; score: string; league: string; stats: Record<string, number> };
 export type PlayerPage = {
   id: string; name: string; jersey?: string; position?: string; team?: { id: string; name: string; logo: string; slug: string };
-  age?: number | null; height?: string; weight?: string; nation?: string; born?: string; birthPlace?: string; photo: string;
+  age?: number | null; height?: string; weight?: string; nation?: string; born?: string; birthPlace?: string; photo: string | null;
   splits: StatSplit[]; games: GameLine[]; gameLabels: { name: string; label: string }[]; history: { id: string; name: string; logo: string; seasons: string; current: boolean }[];
 };
 
@@ -211,7 +213,7 @@ export async function playerPage(id: string): Promise<PlayerPage> {
     nation: at.citizenship,
     born: at.displayDOB ?? (at.dateOfBirth ? new Date(at.dateOfBirth).toDateString() : undefined),
     birthPlace: [at.birthPlace?.city, at.birthPlace?.country].filter(Boolean).join(', '),
-    photo: playerPhoto(id),
+    photo: at.headshot?.href ?? null,
     splits,
     games,
     gameLabels: gLabels,
@@ -220,7 +222,7 @@ export async function playerPage(id: string): Promise<PlayerPage> {
 }
 
 // ------------------------------------------------------------------ search
-export type Hit = { kind: 'player' | 'team'; id: string; name: string; sub: string; league?: string; logo: string };
+export type Hit = { kind: 'player' | 'team'; id: string; name: string; sub: string; league?: string; logo: string | null };
 export async function espnSearch(q: string): Promise<Hit[]> {
   const enc = encodeURIComponent(q.trim());
   const [pl, tm] = await Promise.allSettled([

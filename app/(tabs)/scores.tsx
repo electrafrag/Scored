@@ -26,7 +26,7 @@ function DateStrip({ offset, onChange }: { offset: number; onChange: (n: number)
         return (
           <Press key={o} onPress={() => onChange(o)} style={{ flex: 1 }} scale={0.92}>
             <Glass variant="flat" radius={18} tint={on ? 'rgba(139,92,246,0.55)' : 'rgba(18,15,34,0.5)'} contentStyle={{ alignItems: 'center', paddingVertical: 9 }}>
-              <T k="micro" style={{ fontSize: 9, color: on ? '#fff' : colors.inkFaint }}>{o === 0 ? 'Today' : d.toLocaleDateString([], { weekday: 'short' })}</T>
+              <T k="micro" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 9, letterSpacing: 0.4, color: on ? '#fff' : colors.inkFaint }}>{o === 0 ? 'Today' : d.toLocaleDateString([], { weekday: 'short' })}</T>
               <T k="headline" style={{ fontSize: 16, color: on ? '#fff' : colors.inkDim }}>{d.getDate()}</T>
             </Glass>
           </Press>
