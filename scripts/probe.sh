@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 mkdir -p probe
-g() { code=$(curl -s -o "probe/$1.json" -w "%{http_code}" -A "Mozilla/5.0" "$2"); echo "RESULT $1 $code $(wc -c < probe/$1.json) $2"; }
+g() { code=$(curl -s --compressed -o "probe/$1.json" -w "%{http_code}" -A "Mozilla/5.0" "$2"); echo "RESULT $1 $code $(wc -c < probe/$1.json) $2"; }
 W=https://site.web.api.espn.com/apis; S=https://site.api.espn.com/apis; C=https://sports.core.api.espn.com/v2
 g sb1 "$S/site/v2/sports/soccer/esp.1/scoreboard?dates=20251201-20260112&limit=300"
 g sb2 "$S/site/v2/sports/soccer/esp.1/scoreboard?dates=20251201-20260112"
