@@ -1,25 +1,28 @@
 #!/usr/bin/env bash
-mkdir -p probe
-g() { code=$(curl -s --compressed -o "probe/$1.json" -w "%{http_code}" -A "Mozilla/5.0" "$2"); echo "RESULT $1 $code $(wc -c < probe/$1.json) $2"; }
-W=https://site.web.api.espn.com/apis; S=https://site.api.espn.com/apis; C=https://sports.core.api.espn.com/v2
-g sb1 "$S/site/v2/sports/soccer/esp.1/scoreboard?dates=20251201-20260112&limit=300"
-g sb2 "$S/site/v2/sports/soccer/esp.1/scoreboard?dates=20251201-20260112"
-g sb3 "$S/site/v2/sports/soccer/esp.1/scoreboard?dates=20251201-20251215"
-g sb4 "$S/site/v2/sports/soccer/esp.1/scoreboard?dates=20251201-20260112&limit=100"
-g byath "$W/common/v3/sports/soccer/eng.1/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=true&page=1&limit=25&sort=offensive.totalGoals:desc"
-g byath2 "$W/common/v3/sports/soccer/eng.1/statistics/byathlete?limit=25&sort=offensive.totalGoals:desc"
-g byteam "$W/common/v3/sports/soccer/eng.1/statistics/byteam?limit=25"
-g leaders "$C/sports/soccer/leagues/eng.1/seasons/2026/types/1/leaders"
-g leaders0 "$C/sports/soccer/leagues/eng.1/seasons/2026/types/1/leaders?lang=en&region=us"
-g athstats "$C/sports/soccer/leagues/eng.1/seasons/2026/athletes/253989/statistics/0"
 python3 - <<'PY'
-import json
-from pathlib import Path
-def trim(o,d=0):
-    if isinstance(o,dict): return {k:trim(v,d+1) for k,v in list(o.items())[:25]} if d<7 else '{..}'
-    if isinstance(o,list): return [trim(x,d+1) for x in o[:2]]+(['+%d'%(len(o)-2)] if len(o)>2 else [])
-    return o[:60] if isinstance(o,str) else o
-for n in ['sb1','byath','byath2','byteam','leaders','athstats']:
-    try: j=json.load(open(f'probe/{n}.json')); print('SHAPE',n,json.dumps(trim(j),separators=(',',':'))[:2600])
-    except Exception as e: print('SHAPE',n,'ERR',e, open(f'probe/{n}.json').read()[:200])
+import json,urllib.request,gzip
+def get(u,raw=False):
+    try:
+        r=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0','Accept-Encoding':'gzip'}),timeout=20)
+        b=r.read()
+        if r.headers.get('Content-Encoding')=='gzip': b=gzip.decompress(b)
+        return r.status, b if raw else json.loads(b)
+    except Exception as e: return str(e), None
+S='https://site.api.espn.com/apis/site/v2/sports/soccer'; W='https://site.web.api.espn.com/apis/common/v3/sports/soccer/athletes/253989'
+for q in ['', '?fixture=true']:
+    s,j=get(f'{S}/esp.1/teams/86/schedule{q}')
+    ev=(j or {}).get('events',[])
+    print('SCHED',q or 'default',s,len(ev),[ (e.get('date'), e.get('name'), e['competitions'][0]['status']['type'].get('state')) for e in ev[:3]])
+s,j=get(W+'/overview'); st=(j or {}).get('statistics',{})
+print('OVERVIEW',s,'names',st.get('names'),'display',st.get('displayNames'))
+for sp in st.get('splits',[])[:6]: print('SPLIT',sp.get('displayName'),sp.get('stats'))
+s,j=get(W+'/gamelog'); print('GAMELOG',s,list((j or {}).keys()),len((j or {}).get('events',{})),(j or {}).get('names'),[ (c.get('displayName'),len(c.get('events',[]))) for t in (j or {}).get('seasonTypes',[]) for c in t.get('categories',[])][:8])
+for i in [23,15,12,10,9,2,2310,11,14,98]:
+    for v in ['500','500-dark']:
+        s,b=get(f'https://a.espncdn.com/i/leaguelogos/soccer/{v}/{i}.png',True); print('LOGO',i,v,s,len(b or b''))
+for d in ['20261222','20261223','20261226']:
+    out=[]
+    for f in ['uefa.champions','uefa.europa','eng.1','esp.1','ita.1','ger.1','fra.1','gre.1']:
+        s,j=get(f'{S}/{f}/scoreboard?dates={d}'); out.append((f,s,len((j or {}).get('events',[]))))
+    print('DAY',d,out)
 PY
