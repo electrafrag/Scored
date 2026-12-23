@@ -170,7 +170,7 @@ export default function MatchScreen() {
             <Section title="Starting XI">
               {d.homeLineup || d.awayLineup ? (
                 <Enter>
-                  <Pitch home={d.homeLineup} away={d.awayLineup} homeName={m.home.name} awayName={m.away.name} onPlayer={(p) => openPlayer(p.id)} />
+                  <Pitch league={m.leagueSlug ?? 'all'} event={m.id} homeTeam={m.home} awayTeam={m.away} home={d.homeLineup} away={d.awayLineup} onPlayer={(p) => openPlayer(p.id)} />
                   {[{ n: m.home.name, l: d.homeLineup }, { n: m.away.name, l: d.awayLineup }].map(({ n, l }) => {
                     const bench = l?.players.filter((p) => !p.starter) ?? [];
                     return bench.length ? (

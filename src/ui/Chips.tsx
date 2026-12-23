@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView } from 'react-native';
+import {  } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
 import { Press } from './Press';
 import { T } from './Text';
 import { Glass } from './Glass';

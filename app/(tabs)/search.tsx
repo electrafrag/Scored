@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import { Search as SearchIcon, Star } from 'lucide-react-native';
 import { type Hit, LEAGUES, espnSearch, featuredPlayers, leagueLogo, popularTeams } from '@/data/espnStats';

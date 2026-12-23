@@ -54,6 +54,7 @@ export type LineupPlayer = {
   starter: boolean;
   subbedOut?: boolean;
   subbedIn?: boolean;
+  goals?: number;
 };
 export type Lineup = { formation: string; players: LineupPlayer[] };
 export type StatRow = { label: string; home: string; away: string };

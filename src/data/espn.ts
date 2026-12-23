@@ -223,6 +223,7 @@ function parseRoster(r: any): Lineup | undefined {
     starter: !!p.starter,
     subbedOut: !!p.subbedOut,
     subbedIn: !!p.subbedIn,
+    goals: Number((p.stats ?? []).find((s: any) => s.name === 'totalGoals')?.value) || 0,
   }));
   if (!players.some((p) => p.starter)) return undefined;
   return { formation: r.formation ?? '', players };

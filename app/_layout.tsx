@@ -11,6 +11,7 @@ import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_7
 import { SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { Backdrop } from '@/ui/Backdrop';
 import { TopScrim } from '@/ui/TopScrim';
+import { Launch } from '@/ui/Launch';
 import { hydrate, useStore } from '@/state/store';
 import { registerBackgroundAlerts, setupNotifications } from '@/services/alerts';
 
@@ -62,6 +63,7 @@ export default function Root() {
               <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
             </Stack>
             <TopScrim />
+            <Launch />
           </View>
         </BottomSheetModalProvider>
       </SafeAreaProvider>

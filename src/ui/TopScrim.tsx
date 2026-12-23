@@ -13,8 +13,8 @@ export function TopScrim() {
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={base} stopOpacity={0.96} />
-            <Stop offset="0.65" stopColor={base} stopOpacity={0.85} />
+            <Stop offset="0" stopColor={base} stopOpacity={1} />
+            <Stop offset={top / (top + 12)} stopColor={base} stopOpacity={1} />
             <Stop offset="1" stopColor={base} stopOpacity={0} />
           </LinearGradient>
         </Defs>

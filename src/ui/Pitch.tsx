@@ -1,24 +1,28 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
 import Svg, { Circle, Line, Rect } from 'react-native-svg';
-import type { Lineup, LineupPlayer } from '@/data/types';
+import type { Lineup, LineupPlayer, Team } from '@/data/types';
+import { feet, matchRatings, money, PlayerFacts, squadFacts, valuesDate } from '@/data/lineupInfo';
+import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
+import { colors } from '@/theme/tokens';
 import { PlayerImg } from './Img';
 import { T } from './Text';
 import { Glass } from './Glass';
 import { Press } from './Press';
+import { Chips } from './Chips';
 
-const RANK: [RegExp, number][] = [
-  [/^(G|GK)$/i, 0],
-  [/^(CB|CD|D|SW|CD-L|CD-R)/i, 1],
-  [/^(LB|RB|LWB|RWB|WB)/i, 1],
-  [/^(DM|CDM)/i, 2],
-  [/^(CM|M|LM|RM|CM-L|CM-R)/i, 3],
-  [/^(AM|CAM|LAM|RAM|SS)/i, 4],
-  [/^(LW|RW|F|CF|ST|LF|RF|FW|CF-L|CF-R)/i, 5],
+type Metric = 'rating' | 'value' | 'age' | 'height' | 'nation';
+const METRICS: { id: Metric; label: string }[] = [
+  { id: 'rating', label: 'Rating' }, { id: 'value', label: 'Market value' }, { id: 'age', label: 'Age' },
+  { id: 'height', label: 'Height' }, { id: 'nation', label: 'Nationality' },
 ];
-const rank = (pos: string) => RANK.find(([re]) => re.test(pos))?.[1] ?? 3;
-const side = (pos: string) => (/^L|-L$/i.test(pos) ? 0 : /^R|-R$/i.test(pos) ? 2 : 1);
+
+const rank = (p: string) =>
+  /^(G|GK)$/.test(p) ? 0 : /^(DM|CDM)/.test(p) ? 2 : /^(AM|CAM|LAM|RAM|SS)/.test(p) ? 4 : /^(CM|M$|LM|RM)/.test(p) ? 3 : /^(CB|CD|D$|D-|SW|LB|RB|LWB|RWB|WB)/.test(p) ? 1 : 5;
+// left to right across the pitch, from the team's own point of view
+const side = (p: string) => (/^(LB|LWB|LM|LW|LF|LAM)|^(AM|F)-L/.test(p) ? 0 : /-L$/.test(p) ? 1 : /^(RB|RWB|RM|RW|RF|RAM)|^(AM|F)-R/.test(p) ? 4 : /-R$/.test(p) ? 3 : 2);
 
 /** Split the eleven into rows (keeper first) following the formation counts. */
 export function toRows(l: Lineup): LineupPlayer[][] {
@@ -32,10 +36,8 @@ export function toRows(l: Lineup): LineupPlayer[][] {
       i += c;
     }
   } else {
-    // unknown formation: group by role
-    const rest = xi.slice(1);
     for (const r of [1, 2, 3, 4, 5]) {
-      const g = rest.filter((p) => rank(p.pos) === r);
+      const g = xi.slice(1).filter((p) => rank(p.pos) === r);
       if (g.length) rows.push(g);
     }
   }
@@ -43,51 +45,115 @@ export function toRows(l: Lineup): LineupPlayer[][] {
 }
 
 const surname = (n: string) => n.split(' ').slice(-1)[0];
+const ratingColor = (r: number) => (r < 6 ? '#DC2626' : r < 6.5 ? '#EA580C' : r < 7 ? '#CA8A04' : r < 8 ? '#16A34A' : '#0891B2');
 
-function Dot({ p, color, onPress }: { p: LineupPlayer; color: string; onPress?: (p: LineupPlayer) => void }) {
+function Badge({ metric, f }: { metric: Metric; f?: PlayerFacts }) {
+  if (metric === 'nation') return f?.flag ? <Image source={f.flag} style={{ width: 20, height: 14 }} contentFit="contain" /> : null;
+  const text = metric === 'rating' ? f?.rating?.toFixed(1) : metric === 'value' ? (f?.value ? money(f.value) : undefined) : metric === 'age' ? f?.age : f?.heightText;
+  if (text == null) return null;
+  const bg = metric === 'rating' && f?.rating != null ? ratingColor(f.rating) : 'rgba(0,0,0,0.75)';
   return (
-    <Press onPress={() => onPress?.(p)} style={{ flex: 1, maxWidth: 66, alignItems: 'center' }} scale={0.92}>
+    <View style={{ backgroundColor: bg, borderRadius: 6, paddingHorizontal: 5, borderWidth: metric === 'rating' ? 0 : 1, borderColor: 'rgba(255,255,255,0.5)' }}>
+      <T k="micro" numberOfLines={1} style={{ fontSize: 9, color: '#fff', letterSpacing: 0 }}>{String(text)}</T>
+    </View>
+  );
+}
+
+function Dot({ p, color, metric, f, onPress }: { p: LineupPlayer; color: string; metric: Metric; f?: PlayerFacts; onPress?: (p: LineupPlayer) => void }) {
+  return (
+    <Press onPress={() => onPress?.(p)} style={{ flex: 1, maxWidth: 70, alignItems: 'center' }} scale={0.92}>
       <View style={{ borderWidth: 2, borderColor: color, borderRadius: 22 }}>
         <PlayerImg name={p.name} direct={p.photo} size={38} />
       </View>
-      <View style={{ position: 'absolute', top: -4, right: 4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: color, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}>
-        <T k="micro" style={{ fontSize: 9, color: '#fff', letterSpacing: 0 }}>{p.number}</T>
+      <View style={{ position: 'absolute', top: 34, left: 0, right: 0, alignItems: 'center' }}>
+        <Badge metric={metric} f={f} />
       </View>
-      <T k="caption" numberOfLines={1} style={{ fontSize: 10, color: '#fff', marginTop: 3, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4 }}>{surname(p.name)}</T>
+      {p.goals ? (
+        <View style={{ position: 'absolute', top: -4, left: 6, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+          <T k="micro" style={{ fontSize: 9, color: '#000', letterSpacing: 0 }}>{p.goals}G</T>
+        </View>
+      ) : null}
+      {p.subbedOut ? <View style={{ position: 'absolute', top: 22, left: 8, width: 10, height: 10, borderRadius: 5, backgroundColor: '#EF4444', borderWidth: 1.5, borderColor: '#fff' }} /> : null}
+      <T k="caption" numberOfLines={1} style={{ fontSize: 10, color: '#fff', marginTop: 8, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4 }}>
+        <T k="caption" style={{ fontSize: 10, color: colors.inkDim }}>{p.number} </T>{surname(p.name)}
+      </T>
     </Press>
   );
 }
 
+/** Team figure for the chosen metric, saying how many of the eleven it covers. */
+function summary(metric: Metric, facts: (PlayerFacts | undefined)[]) {
+  const nums = facts.map((f) => (metric === 'nation' ? undefined : f?.[metric])).filter((n): n is number => typeof n === 'number');
+  if (metric === 'nation') {
+    const n = new Set(facts.map((f) => f?.nation).filter(Boolean)).size;
+    return n ? `${n} nationalities` : null;
+  }
+  if (!nums.length) return null;
+  const sum = nums.reduce((a, b) => a + b, 0);
+  const avg = sum / nums.length;
+  const text = metric === 'value' ? `Total value ${money(sum)}` : metric === 'age' ? `Average age ${avg.toFixed(1)}` : metric === 'height' ? `Average height ${feet(avg)}` : `Average rating ${avg.toFixed(2)}`;
+  return nums.length < facts.length ? `${text} (${nums.length} of ${facts.length})` : text;
+}
+
+type Props = { league: string; event: string; homeTeam: Team; awayTeam: Team; home?: Lineup; away?: Lineup; onPlayer?: (p: LineupPlayer) => void };
+
+function useFacts(league: string, event: string, teamId: string, l?: Lineup) {
+  const squad = useAsync(async () => squadFacts(league, teamId), [league, teamId]);
+  const played = l?.players.filter((p) => p.starter || p.subbedIn) ?? [];
+  const ratings = useAsync(async () => matchRatings(league, event, teamId, played), [league, event, teamId, played.length]);
+  return (p: LineupPlayer): PlayerFacts | undefined => (p.id ? { ...squad.data?.[p.id], rating: ratings.data?.[p.id] } : undefined);
+}
+
 /** One pitch, both sides: home attacks downward from the top, away upward from the bottom. */
-export function Pitch({ home, away, homeName, awayName, onPlayer }: { home?: Lineup; away?: Lineup; homeName: string; awayName: string; onPlayer?: (p: LineupPlayer) => void }) {
+export function Pitch({ league, event, homeTeam, awayTeam, home, away, onPlayer }: Props) {
   const { width } = useWindowDimensions();
   const theme = useTheme();
+  const [metric, setMetric] = useState<Metric>('rating');
+  const homeFacts = useFacts(league, event, homeTeam.espnId ?? '', home);
+  const awayFacts = useFacts(league, event, awayTeam.espnId ?? '', away);
   const w = width - 36;
-  const hr = home ? toRows(home) : [];
+  // seen from above, the top team's right side is on the viewer's left
+  const hr = home ? toRows(home).map((r) => [...r].reverse()) : [];
   const ar = away ? toRows(away).reverse() : [];
   const line = 'rgba(255,255,255,0.28)';
-  // tall enough that faces and names in neighbouring lines never touch (62 per line)
-  const half = Math.max(w * 0.81, Math.max(hr.length, ar.length) * 62 + 40);
+  // tall enough that faces and names in neighbouring lines never touch (66 per line)
+  const half = Math.max(w * 0.81, Math.max(hr.length, ar.length) * 66 + 56);
   const h = half * 2;
-  const rowsLayout = (rows: LineupPlayer[][], top: number, color: string) =>
+  const rowsLayout = (rows: LineupPlayer[][], top: number, color: string, facts: (p: LineupPlayer) => PlayerFacts | undefined) =>
     rows.map((row, ri) => (
-      <View key={ri} style={{ position: 'absolute', top: top + ri * ((half - 36) / rows.length), left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-evenly', paddingHorizontal: 6 }}>
-        {row.map((p) => <Dot key={p.name + p.number} p={p} color={color} onPress={onPlayer} />)}
+      <View key={ri} style={{ position: 'absolute', top: top + ri * ((half - 52) / rows.length), left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-evenly', paddingHorizontal: 6 }}>
+        {row.map((p) => <Dot key={p.name + p.number} p={p} color={color} metric={metric} f={facts(p)} onPress={onPlayer} />)}
       </View>
     ));
+  const head = (team: Team, l: Lineup | undefined, facts: (p: LineupPlayer) => PlayerFacts | undefined, color: string) =>
+    l ? (
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingHorizontal: 6, paddingVertical: 8 }}>
+        <View style={{ flex: 1 }}>
+          <T k="headline" numberOfLines={1} style={{ fontSize: 14, color }}>{team.name}</T>
+          <T k="caption">{summary(metric, l.players.filter((p) => p.starter).map(facts)) ?? 'No data for this yet'}</T>
+        </View>
+        <T k="headline" style={{ fontSize: 14 }}>{l.formation}</T>
+      </View>
+    ) : null;
   return (
-    <Glass variant="frost" radius={28} tint="rgba(10,40,34,0.38)" style={{ height: h }}>
-      <Svg width={w} height={h} style={{ position: 'absolute' }}>
-        <Rect x={10} y={10} width={w - 20} height={h - 20} rx={12} stroke={line} strokeWidth={1.5} fill="none" />
-        <Line x1={10} y1={half} x2={w - 10} y2={half} stroke={line} strokeWidth={1.5} />
-        <Circle cx={w / 2} cy={half} r={w * 0.14} stroke={line} strokeWidth={1.5} fill="none" />
-        <Rect x={w * 0.26} y={10} width={w * 0.48} height={h * 0.13} stroke={line} strokeWidth={1.5} fill="none" />
-        <Rect x={w * 0.26} y={h - 10 - h * 0.13} width={w * 0.48} height={h * 0.13} stroke={line} strokeWidth={1.5} fill="none" />
-      </Svg>
-      <T k="micro" numberOfLines={1} style={{ position: 'absolute', top: 14, left: 18, right: 18, color: theme.accentSoft }}>{homeName} {home?.formation}</T>
-      <T k="micro" numberOfLines={1} style={{ position: 'absolute', bottom: 14, left: 18, right: 18, color: theme.second }}>{awayName} {away?.formation}</T>
-      {rowsLayout(hr, 32, theme.accent)}
-      {rowsLayout(ar, half + 8, theme.second)}
-    </Glass>
+    <View>
+      <Chips<Metric> items={METRICS} value={metric} onChange={setMetric} />
+      {head(homeTeam, home, homeFacts, theme.accentSoft)}
+      <Glass variant="frost" radius={28} tint="rgba(10,40,34,0.38)" style={{ height: h }}>
+        <Svg width={w} height={h} style={{ position: 'absolute' }}>
+          <Rect x={10} y={10} width={w - 20} height={h - 20} rx={12} stroke={line} strokeWidth={1.5} fill="none" />
+          <Line x1={10} y1={half} x2={w - 10} y2={half} stroke={line} strokeWidth={1.5} />
+          <Circle cx={w / 2} cy={half} r={w * 0.14} stroke={line} strokeWidth={1.5} fill="none" />
+          <Rect x={w * 0.26} y={10} width={w * 0.48} height={h * 0.11} stroke={line} strokeWidth={1.5} fill="none" />
+          <Rect x={w * 0.26} y={h - 10 - h * 0.11} width={w * 0.48} height={h * 0.11} stroke={line} strokeWidth={1.5} fill="none" />
+        </Svg>
+        {rowsLayout(hr, 22, theme.accent, homeFacts)}
+        {rowsLayout(ar, half + 14, theme.second, awayFacts)}
+      </Glass>
+      {head(awayTeam, away, awayFacts, theme.second)}
+      <T k="caption" style={{ fontSize: 10, color: colors.inkFaint, paddingHorizontal: 6 }}>
+        {metric === 'rating' ? "Scored's own estimate from ESPN match stats, not Sofascore's rating." : metric === 'value' ? `Transfermarkt estimates from the open transfermarkt-datasets project${valuesDate ? `, fetched ${valuesDate}` : ''}. May lag behind.` : 'From ESPN squad lists.'}
+      </T>
+    </View>
   );
 }

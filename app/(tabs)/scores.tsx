@@ -15,28 +15,8 @@ import { PlayerImg } from '@/ui/Img';
 import { Press } from '@/ui/Press';
 import { Glass } from '@/ui/Glass';
 import { T } from '@/ui/Text';
+import { DateStrip, dayAt } from '@/ui/DateStrip';
 import { colors } from '@/theme/tokens';
-
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-
-function DateStrip({ offset, onChange }: { offset: number; onChange: (n: number) => void }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: 6, marginTop: 14 }}>
-      {[-2, -1, 0, 1, 2, 3, 4].map((o) => {
-        const d = new Date(Date.now() + o * 86400000);
-        const on = o === offset;
-        return (
-          <Press key={o} onPress={() => onChange(o)} style={{ flex: 1 }} scale={0.92}>
-            <Glass variant="flat" radius={18} tint={on ? 'accent' : undefined} contentStyle={{ alignItems: 'center', paddingVertical: 9 }}>
-              <T k="micro" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 9, letterSpacing: 0.4, color: on ? '#fff' : colors.inkFaint }}>{o === 0 ? 'Today' : d.toLocaleDateString([], { weekday: 'short' })}</T>
-              <T k="headline" style={{ fontSize: 16, color: on ? '#fff' : colors.inkDim }}>{d.getDate()}</T>
-            </Glass>
-          </Press>
-        );
-      })}
-    </View>
-  );
-}
 
 type RowProps = { pos: string | number; name: string; sub: string; value: string | number; face?: React.ReactNode; first: boolean };
 function Row({ pos, name, sub, value, face, first }: RowProps) {
@@ -108,7 +88,7 @@ export default function Scores() {
   const [liveOnly, setLiveOnly] = useState(false);
   const [open, setOpen] = useState<Record<string, boolean>>({});
 
-  const day = useMemo(() => startOfDay(new Date(Date.now() + offset * 86400000)), [offset]);
+  const day = useMemo(() => dayAt(offset), [offset]);
   const want = `${sport}:${day.getTime()}`;
   const q = useAsync(async () => ({ key: `${sport}:${day.getTime()}`, list: await matchesFor(sport, day) }), [sport, day.getTime()], { pollMs: offset === 0 ? 30000 : undefined });
   const list = q.data?.key === want ? q.data.list : null; // never show another day's matches while loading

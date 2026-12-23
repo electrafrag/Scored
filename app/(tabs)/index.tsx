@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { Linking, View } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import { matchesFor, newsFor } from '@/data/espn';
 import { Group, followsTeam, groupMatches, isLive } from '@/data/order';
