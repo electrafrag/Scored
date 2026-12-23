@@ -38,8 +38,9 @@ tap_on() { # attribute value
   if [ -n "$xy" ]; then echo "TAP $2 at $xy"; adb shell input tap $xy; return 0; fi
   echo "TAP $2 NOT FOUND"; return 1
 }
-down() { adb shell input swipe $((WW/2)) $((HH*76/100)) $((WW/2)) $((HH*28/100)) 350; }
-up() { adb shell input swipe $((WW/2)) $((HH*30/100)) $((WW/2)) $((HH*90/100)) 150; }
+# swipes run along the empty left margin: on a slow emulator a swipe can arrive as a tap
+down() { adb shell input swipe 8 $((HH*76/100)) 8 $((HH*28/100)) 350; }
+up() { adb shell input swipe 8 $((HH*30/100)) 8 $((HH*90/100)) 150; }
 top() { for i in 1 2 3 4 5 6; do up; done; sleep 3; }
 scroll_to() { # attribute value: scroll down until it is on screen, clear of the tab bar
   for i in 1 2 3 4 5 6 7 8; do
@@ -66,12 +67,12 @@ top
 tap_on text Basketball; sleep 18; shot basketball
 # yesterday's games are finished: open one and look at its box score
 YDAY=$(( $(adb shell date +%-d | tr -d '\r') - 1 ))
-tap_on text $YDAY; sleep 15; tap_on text FT; sleep 20; shot nba_match
-down; sleep 4; shot nba_box
-adb shell input keyevent KEYCODE_BACK; sleep 4
+tap_on text $YDAY; sleep 15
+if tap_on text FT; then sleep 20; shot nba_match; down; sleep 4; shot nba_box; adb shell input keyevent KEYCODE_BACK; sleep 4; fi
 # a football match with a long club name
-top; tap_on text Football; sleep 8; tap_on text FT; sleep 20; shot long_names
-adb shell input keyevent KEYCODE_BACK; sleep 4; top; tap_on text Basketball; sleep 6
+top; tap_on text Football; sleep 20
+if tap_on text FT; then sleep 20; shot long_names; adb shell input keyevent KEYCODE_BACK; sleep 4; fi
+top; tap_on text Basketball; sleep 6
 tap_on text "Formula 1"; sleep 25; shot f1; down; sleep 12; shot f1_drivers
 top; tap_on text Football; sleep 4
 
