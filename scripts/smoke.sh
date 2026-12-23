@@ -40,6 +40,7 @@ tap_on() { # attribute value
 }
 down() { adb shell input swipe $((WW/2)) $((HH*76/100)) $((WW/2)) $((HH*28/100)) 350; }
 up() { adb shell input swipe $((WW/2)) $((HH*30/100)) $((WW/2)) $((HH*90/100)) 150; }
+top() { for i in 1 2 3 4 5 6; do up; done; sleep 3; }
 scroll_to() { # attribute value: scroll down until it is on screen, clear of the tab bar
   for i in 1 2 3 4 5 6 7 8; do
     xy=$(find_xy "$1" "$2"); y=${xy#* }
@@ -60,16 +61,19 @@ shot home
 tab 300; sleep 20; shot scores
 down; sleep 4; shot scores_scrolled
 # a busy day: Saturday's fixtures
-up; up; sleep 3; tap_on text 26; sleep 15; shot scores_busy; down; sleep 4; shot scores_busy_scrolled
-up; up; up; sleep 3
+top; tap_on text 26; sleep 15; shot scores_busy; down; sleep 4; shot scores_busy_scrolled
+top
 tap_on text Basketball; sleep 18; shot basketball
 # yesterday's games are finished: open one and look at its box score
 YDAY=$(( $(adb shell date +%-d | tr -d '\r') - 1 ))
 tap_on text $YDAY; sleep 15; tap_on text FT; sleep 20; shot nba_match
-tap_on text Players; sleep 20; shot nba_box
+down; sleep 4; shot nba_box
 adb shell input keyevent KEYCODE_BACK; sleep 4
+# a football match with a long club name
+top; tap_on text Football; sleep 8; tap_on text FT; sleep 20; shot long_names
+adb shell input keyevent KEYCODE_BACK; sleep 4; top; tap_on text Basketball; sleep 6
 tap_on text "Formula 1"; sleep 25; shot f1; down; sleep 12; shot f1_drivers
-up; up; sleep 3; tap_on text Football; sleep 4
+top; tap_on text Football; sleep 4
 
 tab 500; sleep 22; shot search; down; sleep 10; shot search_more
 tab 900; sleep 8; shot profile
