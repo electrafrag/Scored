@@ -5,7 +5,7 @@ export type LeagueInfo = { id: string; slug: string; name: string; logo: string 
 
 /** Shown first (after followed ones) wherever competitions are listed. */
 export const TOP_FOOTBALL = [
-  'uefa.champions', 'eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'uefa.europa', 'uefa.europa.conf', 'gre.1', 'gre.cup',
+  'uefa.champions', 'eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'uefa.europa', 'uefa.europa.conf', 'gre.1',
   'eng.fa', 'eng.league_cup', 'esp.copa_del_rey', 'ita.coppa_italia', 'ger.dfb_pokal', 'fra.coupe_de_france',
   'por.1', 'ned.1', 'tur.1', 'usa.1', 'ksa.1',
 ];

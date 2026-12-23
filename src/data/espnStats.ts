@@ -96,7 +96,7 @@ export async function leagueTable(slug: string): Promise<Table> {
 export type Side = { id: string; name: string; logo: string; score: number | null };
 export type Fixture = { id: string; date: number; home: Side; away: Side; done: boolean; live: boolean; league: string; leagueSlug: string; venue?: string };
 export type SquadMember = { photo?: string | null; id: string; name: string; number: string; pos: string; age: number | null; nation?: string; goals: number; assists: number; apps: number; injury?: { status: string; detail: string; return?: string; reported?: string } };
-export type TeamPage = { id: string; name: string; logo: string; league: string; record?: string; standing?: string; venue?: string; coach?: string; squad: SquadMember[]; fixtures: Fixture[] };
+export type TeamPage = { id: string; name: string; logo: string; league: string; record?: string; standing?: string; venue?: string; squad: SquadMember[]; fixtures: Fixture[] };
 
 const num = (v: any): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const scoreOf = (c: any): number | null => num(typeof c?.score === 'object' ? c.score?.value ?? c.score?.displayValue : c?.score);
@@ -162,7 +162,7 @@ export async function teamPage(slug: string, id: string): Promise<TeamPage> {
   }
   const fixtures = [...byId.values()].sort((x, y) => x.date - y.date);
   const rec = flat(t.record?.items?.[0]?.stats);
-  const coach = roster?.coach?.[0];
+  // ESPN's "coach" field lists past managers in no useful order, so no manager is shown.
   return {
     id: String(id),
     name: t.displayName ?? '',
@@ -170,8 +170,8 @@ export async function teamPage(slug: string, id: string): Promise<TeamPage> {
     league: home,
     record: t.record?.items?.[0]?.stats ? `${rec.wins ?? 0}W  ${rec.ties ?? 0}D  ${rec.losses ?? 0}L` : undefined,
     standing: t.standingSummary,
-    venue: fixtures.find((f) => f.venue && f.home.id === String(id))?.venue,
-    coach: coach ? `${coach.firstName ?? ''} ${coach.lastName ?? ''}`.trim() : undefined,
+    // from a home league game: friendlies are often played at neutral grounds
+    venue: fixtures.find((f) => f.venue && f.home.id === String(id) && f.leagueSlug === home)?.venue,
     squad,
     fixtures,
   };

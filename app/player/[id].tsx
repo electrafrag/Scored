@@ -95,7 +95,7 @@ export default function PlayerScreen() {
 
           {p.splits.length > 0 && stats.length > 0 && (
             <Section title="Season stats">
-              <Chips<number> items={p.splits.map((s, i) => ({ id: i, label: s.label.replace(/^\d{4}-\d{2}\s*/, '') }))} value={Math.min(split, p.splits.length - 1)} onChange={setSplit} />
+              <Chips<number> items={p.splits.map((s, i) => ({ id: i, label: s.label.replace(/^\d{4}(-\d{2})?\s*/, '') }))} value={Math.min(split, p.splits.length - 1)} onChange={setSplit} />
               <Enter key={split} style={{ marginTop: 12 }}>
                 <Glass variant="frost" radius={26} contentStyle={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap' }}>
                   {stats.map((s) => (

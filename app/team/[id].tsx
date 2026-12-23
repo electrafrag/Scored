@@ -98,7 +98,6 @@ export default function TeamScreen() {
                     <T k="caption" numberOfLines={1} style={{ flex: 1 }}>{t.venue}</T>
                   </View>
                 ) : null}
-                {t.coach ? <T k="caption">Manager: {t.coach}</T> : null}
               </View>
             </Glass>
           </Enter>
