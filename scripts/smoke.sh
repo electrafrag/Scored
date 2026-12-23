@@ -7,6 +7,7 @@ adb install -r "$APK"
 adb logcat -c
 adb shell pm grant com.scored.rn android.permission.POST_NOTIFICATIONS
 adb shell monkey -p com.scored.rn -c android.intent.category.LAUNCHER 1
+sleep 1; adb exec-out screencap -p > /tmp/launch_early.png
 sleep 25
 shot() { # name
   adb exec-out screencap -p > "/tmp/$1.png"
@@ -76,6 +77,12 @@ top; tap_on text Basketball; sleep 6
 tap_on text "Formula 1"; sleep 25; shot f1; down; sleep 12; shot f1_drivers
 top; tap_on text Football; sleep 4
 
+# calendar and tab swipes
+tab 300; sleep 5; top; shot calendar_strip
+W2=$((WW*85/100)); tap_on content-desc "Open calendar" ; sleep 4; shot calendar_month; adb shell input keyevent KEYCODE_BACK; sleep 3
+tab 100; sleep 6
+adb shell input swipe $((WW*85/100)) $((HH*40/100)) $((WW*10/100)) $((HH*40/100)) 250; sleep 6; shot swiped_left
+adb shell input swipe $((WW*10/100)) $((HH*40/100)) $((WW*85/100)) $((HH*40/100)) 250; sleep 6; shot swiped_back
 tab 500; sleep 22; shot search; down; sleep 10; shot search_more
 tab 900; sleep 8; shot profile
 down; sleep 4; shot theme
@@ -94,9 +101,23 @@ open_link 'scored://league/eng.fa'; sleep 18; shot cup
 open_link 'scored://team/86?league=esp.1'; sleep 22; shot team
 tap_on text Squad; sleep 25; shot squad
 up; sleep 3; tap_on text Results; sleep 6; tap_on text FT; sleep 20; shot match
-tap_on text Lineups; sleep 25; shot lineups; down; sleep 8; shot lineups_more
+tap_on text Lineups; sleep 25; down; sleep 6; shot lineups; down; sleep 8; shot lineups_more
+up; sleep 3; tap_on text "Market value"; sleep 6; shot lineups_value
+tap_on text Age; sleep 5; shot lineups_age
 open_link 'scored://player/253989'; sleep 25; shot player; down; sleep 6; shot player_more
 open_link 'scored://player/1966?sport=basketball&league=nba'; sleep 22; shot nba_player
+shot_file() { cp "$1" "/tmp/$2.png"; python3 - "$2" <<'PY2'
+import sys,base64,io
+from PIL import Image
+n=sys.argv[1]; im=Image.open(f'/tmp/{n}.png').convert('RGB'); im=im.resize((420,int(im.height*420/im.width)))
+b=io.BytesIO(); im.save(b,'JPEG',quality=60)
+print(f'SHOT_BEGIN {n}'); print(base64.b64encode(b.getvalue()).decode()); print('SHOT_END')
+PY2
+}
+shot_file /tmp/launch_early.png launch
+# cold start again to catch the opening animation
+adb shell am force-stop com.scored.rn; adb shell monkey -p com.scored.rn -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; adb exec-out screencap -p > /tmp/l3.png; sleep 1; adb exec-out screencap -p > /tmp/l4.png; sleep 8
+shot_file /tmp/l3.png launch_a; shot_file /tmp/l4.png launch_b
 adb logcat -d > logcat.txt
 echo "--- process alive? ---"
 adb shell pidof com.scored.rn || echo "NOT RUNNING"
