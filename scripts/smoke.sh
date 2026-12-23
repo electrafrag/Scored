@@ -82,7 +82,9 @@ tab 300; sleep 5; top; shot calendar_strip
 W2=$((WW*85/100)); tap_on content-desc "Open calendar" ; sleep 4; shot calendar_month; adb shell input keyevent KEYCODE_BACK; sleep 3
 tab 100; sleep 6
 adb shell input swipe $((WW*85/100)) $((HH*40/100)) $((WW*10/100)) $((HH*40/100)) 250; sleep 6; shot swiped_left
-adb shell input swipe $((WW*10/100)) $((HH*40/100)) $((WW*85/100)) $((HH*40/100)) 250; sleep 6; shot swiped_back
+adb shell input swipe $((WW*10/100)) $((HH*40/100)) $((WW*85/100)) $((HH*40/100)) 250; sleep 6; shot swiped_date
+# away from the date strip, a right swipe goes back a tab
+adb shell input swipe $((WW*10/100)) $((HH*64/100)) $((WW*85/100)) $((HH*64/100)) 250; sleep 6; shot swiped_back
 tab 500; sleep 22; shot search; down; sleep 10; shot search_more
 tab 900; sleep 8; shot profile
 down; sleep 4; shot theme
@@ -116,8 +118,10 @@ PY2
 }
 shot_file /tmp/launch_early.png launch
 # cold start again to catch the opening animation
-adb shell am force-stop com.scored.rn; adb shell monkey -p com.scored.rn -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 3; adb exec-out screencap -p > /tmp/l3.png; sleep 1; adb exec-out screencap -p > /tmp/l4.png; sleep 8
-shot_file /tmp/l3.png launch_a; shot_file /tmp/l4.png launch_b
+adb shell am force-stop com.scored.rn; sleep 2
+# capture on the device itself, back to back, so the short animation is not missed
+adb shell 'monkey -p com.scored.rn -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; for i in 01 02 03 04 05 06 07 08 09 10 11 12; do screencap -p /sdcard/op$i.png; done'
+for i in 01 02 03 04 05 06 07 08 09 10 11 12; do adb pull /sdcard/op$i.png /tmp/op$i.png >/dev/null; shot_file /tmp/op$i.png open_$i; done
 adb logcat -d > logcat.txt
 echo "--- process alive? ---"
 adb shell pidof com.scored.rn || echo "NOT RUNNING"
