@@ -71,9 +71,13 @@ export default function MatchScreen() {
   useEffect(() => setDone(m?.status === 'finished'), [m?.status]);
   // basketball has no goal-by-goal summary, so it opens on the box score
   const shown: Tab = basketball && tab === 'summary' ? 'lineups' : tab;
+  // narrow phones give up some padding so the team names get wider columns
+  const narrow = width < 360;
+  const pad = narrow ? 14 : 20;
+  const mid = narrow ? 84 : 96;
   // roughly how many letters fit on one line under each crest
-  const perLine = Math.floor((width - 76 - (big ? 116 : 96)) / 2 / 8);
-  const headName = (t: Team) => (t.short && (t.name.length > perLine * 2 || t.name.split(' ').some((w) => w.length > perLine)) ? t.short : t.name);
+  const perLine = Math.floor((width - 36 - pad * 2 - (big ? 116 : mid)) / 2 / 8.6);
+  const headName = (t: Team) => (t.short && (t.name.length >= perLine * 2 || t.name.split(' ').some((w) => w.length >= perLine)) ? t.short : t.name);
 
   const openTeam = (teamId?: string) => {
     if (teamId && m && !basketball) r.push({ pathname: '/team/[id]', params: { id: teamId, league: m.leagueSlug ?? 'all' } });
@@ -93,11 +97,11 @@ export default function MatchScreen() {
     <Screen back title={m ? m.league || 'Match' : 'Match'} subtitle={m ? new Date(m.kickoff).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : undefined} onRefresh={q.reload}>
       {!d || !m ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
-          <Glass variant="liquid" radius={32} contentStyle={{ padding: 20 }}>
+          <Glass variant="liquid" radius={32} contentStyle={{ padding: pad }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               {side(m.home)}
-              <View style={{ alignItems: 'center', minWidth: 96 }}>
-                <T k="display" style={{ fontSize: big ? (width < 360 ? 24 : 28) : 40, lineHeight: big ? 34 : 44 }}>{m.status === 'scheduled' ? '-' : `${m.homeScore ?? 0} - ${m.awayScore ?? 0}`}</T>
+              <View style={{ alignItems: 'center', minWidth: mid }}>
+                <T k="display" style={{ fontSize: big ? (narrow ? 24 : 28) : 40, lineHeight: big ? 34 : 44 }}>{m.status === 'scheduled' ? '-' : `${m.homeScore ?? 0} - ${m.awayScore ?? 0}`}</T>
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 4 }}>
                   {st?.live && <LiveDot />}
                   <T k="caption" style={{ color: st?.live ? colors.live : colors.inkDim }}>{st?.text}</T>
