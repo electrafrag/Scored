@@ -100,7 +100,7 @@ scroll_to text Aurora && tap_on text Aurora; sleep 5; shot theme_one
 open_link 'scored://league/eng.1'; sleep 18; shot league_table
 tap_on text Fixtures; sleep 18; shot league_fixtures
 open_link 'scored://league/eng.fa'; sleep 18; shot cup
-open_link 'scored://team/86?league=esp.1'; sleep 22; shot team
+open_link 'scored://team/86?league=esp.1'; sleep 22; shot team; down; sleep 6; shot team_over2; down; sleep 4; shot team_over3; top
 tap_on text Squad; sleep 25; shot squad
 up; sleep 3; tap_on text Results; sleep 6; tap_on text FT; sleep 20; shot match
 tap_on text Lineups; sleep 25; down; sleep 6; shot lineups; down; sleep 8; shot lineups_more
