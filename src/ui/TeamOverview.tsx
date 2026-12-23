@@ -114,7 +114,7 @@ export function TeamOverview({ t, onMatch, onPlayer }: { t: TeamPage; onMatch: (
                   <View style={{ alignItems: 'center', gap: 6 }}>
                     <Img uri={opp.logo} size={26} label={opp.name} />
                     <View style={{ minWidth: 40, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 8, backgroundColor: RESULT[o], alignItems: 'center' }}>
-                      <T k="headline" style={{ fontSize: 11, color: '#fff' }}>{f.home.score}-{f.away.score}</T>
+                      <T k="headline" style={{ fontSize: 11, color: '#fff' }}>{f.home.id === t.id ? `${f.home.score}-${f.away.score}` : `${f.away.score}-${f.home.score}`}</T>
                     </View>
                   </View>
                 </Press>
@@ -122,7 +122,7 @@ export function TeamOverview({ t, onMatch, onPlayer }: { t: TeamPage; onMatch: (
             })}
           </View>
           <Cells items={[['W-D-L', record(played)], ['Home', record(played.filter((f) => f.home.id === t.id))], ['Away', record(played.filter((f) => f.away.id === t.id))], ['Clean sheets', goals.filter((g) => g[1] === 0).length]]} />
-          <Cells items={[['Goals for', goals.reduce((n, g) => n + g[0], 0)], ['Against', goals.reduce((n, g) => n + g[1], 0)], ['For / game', avg(goals.map((g) => g[0])).toFixed(1)], ['Against / game', avg(goals.map((g) => g[1])).toFixed(1)]]} />
+          <Cells items={[['Scored', goals.reduce((n, g) => n + g[0], 0)], ['Conceded', goals.reduce((n, g) => n + g[1], 0)], ['GF / game', avg(goals.map((g) => g[0])).toFixed(1)], ['GA / game', avg(goals.map((g) => g[1])).toFixed(1)]]} />
         </Card>
       ) : null}
       {row ? (

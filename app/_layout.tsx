@@ -32,10 +32,6 @@ export default function Root() {
   }, []);
 
   useEffect(() => {
-    if (fontsLoaded && ready) SplashScreen.hideAsync().catch(() => {});
-  }, [fontsLoaded, ready]);
-
-  useEffect(() => {
     if (!ready) return;
     const inOnboarding = segments[0] === 'onboarding';
     if (!onboarded && !inOnboarding) router.replace('/onboarding');

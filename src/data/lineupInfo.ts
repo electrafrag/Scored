@@ -19,7 +19,7 @@ export function marketValue(name: string, born?: string): number | undefined {
   return hits.length === 1 ? Number(hits[0][1]) : undefined;
 }
 
-export const money = (n: number) => (n >= 1e6 ? `€${+(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : `€${Math.round(n / 1000)}k`);
+export const money = (n: number) => (n >= 1e9 ? `€${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `€${+(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : `€${Math.round(n / 1000)}k`);
 export const feet = (inches: number) => `${Math.floor(inches / 12)}' ${Math.round(inches % 12)}"`;
 
 /** Age, height, nationality and value for a whole squad, by ESPN player id. */
