@@ -6,6 +6,7 @@ import { Glass } from './Glass';
 import { Press } from './Press';
 import { AlertCircle } from 'lucide-react-native';
 import { colors } from '@/theme/tokens';
+import { useTheme } from '@/theme/theme';
 
 export function Skeleton({ h = 16, w = '100%', r = 10 }: { h?: number; w?: DimensionValue; r?: number }) {
   const o = useSharedValue(0.35);
@@ -27,12 +28,13 @@ export function SkeletonList({ rows = 5, h = 64 }: { rows?: number; h?: number }
 }
 
 export function ErrorCard({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const theme = useTheme();
   return (
     <Glass variant="frost" radius={22} contentStyle={{ padding: 18, gap: 10, alignItems: 'flex-start' }}>
       <AlertCircle size={20} color={colors.warn} strokeWidth={2} />
       <T k="body">{message}</T>
       {onRetry && (
-        <Press onPress={onRetry} style={{ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 999, backgroundColor: 'rgba(139,92,246,0.35)' }}>
+        <Press onPress={onRetry} style={{ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 999, backgroundColor: theme.accentFill }}>
           <T k="caption" style={{ color: colors.ink }}>Try again</T>
         </Press>
       )}

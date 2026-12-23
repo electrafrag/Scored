@@ -1,0 +1,24 @@
+// Plain data with no imports, so both the store and the theme can use it.
+export type AnimStyle = 'drift' | 'orbit' | 'pulse' | 'waves' | 'aurora' | 'still';
+export type Speed = 'slow' | 'normal' | 'fast';
+export type ColorMode = 'one' | 'two';
+
+export const ANIMS: { id: AnimStyle; label: string }[] = [
+  { id: 'drift', label: 'Drift' },
+  { id: 'orbit', label: 'Orbit' },
+  { id: 'pulse', label: 'Pulse' },
+  { id: 'waves', label: 'Waves' },
+  { id: 'aurora', label: 'Aurora' },
+  { id: 'still', label: 'Still' },
+];
+export const SPEEDS: Record<Speed, number> = { slow: 1.8, normal: 1, fast: 0.45 };
+export const VIVID = { soft: 0.55, normal: 0.85, vivid: 1.15 } as const;
+
+export const PRESETS: { id: string; name: string; c1: string; c2: string }[] = [
+  { id: 'violet', name: 'Violet', c1: '#7C3AED', c2: '#2563EB' },
+  { id: 'aurora', name: 'Aurora', c1: '#10B981', c2: '#0EA5E9' },
+  { id: 'sunset', name: 'Sunset', c1: '#F43F5E', c2: '#F97316' },
+  { id: 'ocean', name: 'Ocean', c1: '#0EA5E9', c2: '#1D4ED8' },
+  { id: 'crimson', name: 'Crimson', c1: '#DC2626', c2: '#9333EA' },
+  { id: 'mono', name: 'Mono', c1: '#94A3B8', c2: '#475569' },
+];

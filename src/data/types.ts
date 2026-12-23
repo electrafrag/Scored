@@ -5,7 +5,7 @@ export const SPORTS: { id: Sport; label: string }[] = [
   { id: 'f1', label: 'Formula 1' },
 ];
 
-export type Team = { id: number | string; name: string; logo?: string | null; espnId?: string };
+export type Team = { id: number | string; name: string; short?: string; logo?: string | null; espnId?: string };
 export type MatchStatus = 'scheduled' | 'live' | 'halftime' | 'finished';
 
 export type Odds = {
@@ -22,6 +22,7 @@ export type Match = {
   sport: Sport;
   feed: string; // espn path, e.g. soccer/eng.1
   league: string;
+  leagueSlug?: string; // e.g. eng.1; 'all' when ESPN did not say which competition
   leagueLogo?: string | null;
   home: Team;
   away: Team;
@@ -31,6 +32,7 @@ export type Match = {
   clock?: string | null;
   kickoff: number;
   venue?: string | null;
+  off?: string | null; // postponed, cancelled, abandoned ...
   odds?: Odds | null;
   periods?: { label: string; home: number; away: number }[];
 };
@@ -44,6 +46,7 @@ export type MatchEvent = {
 };
 
 export type LineupPlayer = {
+  id?: string;
   name: string;
   number: string;
   pos: string;
@@ -55,13 +58,24 @@ export type LineupPlayer = {
 export type Lineup = { formation: string; players: LineupPlayer[] };
 export type StatRow = { label: string; home: string; away: string };
 
+export type BoxPlayer = {
+  id: string;
+  name: string;
+  photo: string | null;
+  number: string;
+  pos: string;
+  starter: boolean;
+  played: boolean;
+  stats: Record<string, string>; // MIN, PTS, REB, AST ...
+};
+
 export type MatchDetail = {
   match: Match;
   events: MatchEvent[];
   stats: StatRow[];
   homeLineup?: Lineup;
   awayLineup?: Lineup;
-  headToHead: Match[];
+  box?: { home: BoxPlayer[]; away: BoxPlayer[] };
   odds?: Odds | null;
 };
 

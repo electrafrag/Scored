@@ -1,0 +1,17 @@
+import React from 'react';
+import { Heart } from 'lucide-react-native';
+import { Glass } from './Glass';
+import { Press } from './Press';
+import { T } from './Text';
+
+/** Follow / following toggle. `compact` shows only the heart, for headers. */
+export function FollowButton({ on, onPress, compact }: { on: boolean; onPress: () => void; compact?: boolean }) {
+  return (
+    <Press onPress={onPress} hitSlop={8} accessibilityLabel={on ? 'Unfollow' : 'Follow'}>
+      <Glass variant="flat" radius={999} tint={on ? 'accent' : undefined} contentStyle={compact ? { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' } : { paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+        <Heart size={compact ? 18 : 14} color="#fff" fill={on ? '#fff' : 'transparent'} />
+        {compact ? null : <T k="caption" style={{ color: '#fff' }}>{on ? 'Following' : 'Follow'}</T>}
+      </Glass>
+    </Press>
+  );
+}

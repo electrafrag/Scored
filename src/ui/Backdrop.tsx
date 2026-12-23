@@ -1,25 +1,33 @@
-import React, { useEffect } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, cancelAnimation } from 'react-native-reanimated';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { paletteById, VIVID } from '@/theme/palettes';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated as RNAnimated, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { AnimStyle, SPEEDS, VIVID, useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
 
-function Orb({ color, size, x, y, dx, dy, duration, opacity, id, motion }: { color: string; size: number; x: number; y: number; dx: number; dy: number; duration: number; opacity: number; id: string; motion: boolean }) {
+type Motion = 'drift' | 'orbit' | 'pulse' | 'sway' | 'none';
+
+/** One soft light. `motion` picks how it moves; a single looping value drives all of them. */
+function Orb({ color, w, h, x, y, dx, dy, duration, opacity, id, motion, phase = 0, rotate = 0 }: {
+  color: string; w: number; h: number; x: number; y: number; dx: number; dy: number; duration: number; opacity: number; id: string; motion: Motion; phase?: number; rotate?: number;
+}) {
   const t = useSharedValue(0);
   useEffect(() => {
-    if (!motion) {
-      cancelAnimation(t);
-      return;
-    }
-    t.value = withRepeat(withSequence(withTiming(1, { duration, easing: Easing.inOut(Easing.sin) }), withTiming(0, { duration, easing: Easing.inOut(Easing.sin) })), -1, false);
+    t.value = 0;
+    if (motion !== 'none') t.value = withRepeat(withTiming(1, { duration, easing: Easing.linear }), -1, false);
+    return () => cancelAnimation(t);
   }, [duration, motion, t]);
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: dx * t.value }, { translateY: dy * t.value }, { scale: 1 + 0.14 * t.value }],
-  }));
+  const style = useAnimatedStyle(() => {
+    const a = (t.value + phase) * Math.PI * 2;
+    const wave = (1 - Math.cos(a)) / 2; // 0 -> 1 -> 0, seamless
+    if (motion === 'orbit') return { transform: [{ translateX: dx * Math.cos(a) }, { translateY: dy * Math.sin(a) }, { rotate: `${rotate}deg` }, { scale: 1 }], opacity };
+    if (motion === 'pulse') return { transform: [{ translateX: 0 }, { translateY: 0 }, { rotate: `${rotate}deg` }, { scale: 0.7 + 0.6 * wave }], opacity: opacity * (0.45 + 0.55 * wave) };
+    if (motion === 'sway') return { transform: [{ translateX: dx * Math.sin(a) }, { translateY: dy * wave }, { rotate: `${rotate + 9 * Math.sin(a)}deg` }, { scale: 1 + 0.18 * wave }], opacity: opacity * (0.6 + 0.4 * wave) };
+    return { transform: [{ translateX: dx * wave }, { translateY: dy * wave }, { rotate: `${rotate}deg` }, { scale: 1 + 0.14 * wave }], opacity };
+  });
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, opacity: Math.min(1, opacity) }, style]}>
-      <Svg width={size} height={size}>
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h }, style]}>
+      <Svg width={w} height={h}>
         <Defs>
           <RadialGradient id={id} cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor={color} stopOpacity="0.9" />
@@ -27,27 +35,132 @@ function Orb({ color, size, x, y, dx, dy, duration, opacity, id, motion }: { col
             <Stop offset="1" stopColor={color} stopOpacity="0" />
           </RadialGradient>
         </Defs>
-        <Rect width={size} height={size} fill={`url(#${id})`} />
+        <Rect width={w} height={h} fill={`url(#${id})`} />
       </Svg>
     </Animated.View>
   );
 }
 
-/** Near-black base lit by four slow-moving coloured lights. Colours, brightness and motion are set in Profile. */
+/** A sine band twice the screen width that slides by exactly one screen, so the loop has no seam. */
+function Wave({ color, w, h, level, amp, cycles, shift, duration, opacity, id, reverse }: {
+  color: string; w: number; h: number; level: number; amp: number; cycles: number; shift: number; duration: number; opacity: number; id: string; reverse?: boolean;
+}) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = 0;
+    t.value = withRepeat(withTiming(1, { duration, easing: Easing.linear }), -1, false);
+    return () => cancelAnimation(t);
+  }, [duration, t]);
+  const d = useMemo(() => {
+    let p = '';
+    for (let x = 0; x <= w * 2 + 12; x += 12) {
+      const y = level + amp * Math.sin((x / w) * Math.PI * 2 * cycles + shift);
+      p += `${p ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)} `;
+    }
+    return `${p}L${w * 2 + 12} ${h} L0 ${h} Z`;
+  }, [w, h, level, amp, cycles, shift]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: reverse ? -w + w * t.value : -w * t.value }] }));
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: w * 2 + 12, height: h }, style]}>
+      <Svg width={w * 2 + 12} height={h}>
+        <Defs>
+          <LinearGradient id={id} x1="0" y1={String(level - amp)} x2="0" y2={String(h)} gradientUnits="userSpaceOnUse">
+            <Stop offset="0" stopColor={color} stopOpacity={String(opacity)} />
+            <Stop offset="1" stopColor={color} stopOpacity="0.04" />
+          </LinearGradient>
+        </Defs>
+        <Path d={d} fill={`url(#${id})`} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+type Look = { key: string; anim: AnimStyle; colors: string[]; base: string; k: number; speed: number };
+
+function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
+  const { anim, colors: [c1, c2, c3, c4], k, speed } = look;
+  const id = useRef(Math.random().toString(36).slice(2, 7)).current;
+  const o = (v: number) => Math.min(1, v * k);
+  const d = (ms: number) => ms * speed;
+
+  if (anim === 'waves') {
+    return (
+      <>
+        <Orb id={`${id}a`} color={c1} w={w * 1.6} h={w * 1.6} x={w * 0.2} y={h * 0.06} dx={0} dy={0} duration={d(9000)} opacity={o(0.8)} motion="none" />
+        <Orb id={`${id}b`} color={c2} w={w * 1.4} h={w * 1.4} x={w * 0.95} y={h * 0.32} dx={0} dy={0} duration={d(9000)} opacity={o(0.6)} motion="none" />
+        <Wave id={`${id}c`} color={c1} w={w} h={h} level={h * 0.5} amp={h * 0.045} cycles={1} shift={0} duration={d(15000)} opacity={o(0.34)} />
+        <Wave id={`${id}d`} color={c2} w={w} h={h} level={h * 0.66} amp={h * 0.038} cycles={1} shift={2.2} duration={d(11000)} opacity={o(0.4)} reverse />
+        <Wave id={`${id}e`} color={c3} w={w} h={h} level={h * 0.82} amp={h * 0.03} cycles={2} shift={4} duration={d(17000)} opacity={o(0.46)} />
+      </>
+    );
+  }
+  if (anim === 'aurora') {
+    return (
+      <>
+        <Orb id={`${id}a`} color={c1} w={w * 0.85} h={h * 1.05} x={w * 0.12} y={h * 0.3} dx={w * 0.18} dy={h * 0.04} duration={d(12000)} opacity={o(0.95)} motion="sway" rotate={18} />
+        <Orb id={`${id}b`} color={c2} w={w * 0.7} h={h * 0.95} x={w * 0.62} y={h * 0.34} dx={-w * 0.22} dy={h * 0.05} duration={d(9500)} opacity={o(0.85)} motion="sway" phase={0.33} rotate={22} />
+        <Orb id={`${id}c`} color={c3} w={w * 0.8} h={h * 0.9} x={w * 0.95} y={h * 0.55} dx={-w * 0.16} dy={h * 0.06} duration={d(14000)} opacity={o(0.7)} motion="sway" phase={0.66} rotate={14} />
+        <Orb id={`${id}d`} color={c4} w={w * 1.5} h={w * 0.9} x={w * 0.4} y={h * 1.0} dx={w * 0.2} dy={0} duration={d(16000)} opacity={o(0.55)} motion="sway" phase={0.5} />
+      </>
+    );
+  }
+  if (anim === 'orbit') {
+    return (
+      <>
+        <Orb id={`${id}a`} color={c1} w={w * 1.45} h={w * 1.45} x={w * 0.5} y={h * 0.3} dx={w * 0.42} dy={h * 0.2} duration={d(16000)} opacity={o(0.95)} motion="orbit" />
+        <Orb id={`${id}b`} color={c2} w={w * 1.3} h={w * 1.3} x={w * 0.5} y={h * 0.5} dx={-w * 0.45} dy={-h * 0.26} duration={d(20000)} opacity={o(0.85)} motion="orbit" phase={0.25} />
+        <Orb id={`${id}c`} color={c3} w={w * 1.2} h={w * 1.2} x={w * 0.5} y={h * 0.72} dx={w * 0.4} dy={h * 0.18} duration={d(13000)} opacity={o(0.75)} motion="orbit" phase={0.6} />
+      </>
+    );
+  }
+  const motion: Motion = anim === 'still' ? 'none' : anim === 'pulse' ? 'pulse' : 'drift';
+  const pulse = anim === 'pulse';
+  return (
+    <>
+      <Orb id={`${id}a`} color={c1} w={w * 1.6} h={w * 1.6} x={w * 0.1} y={h * 0.1} dx={w * 0.3} dy={h * 0.07} duration={d(pulse ? 6000 : 18000)} opacity={o(0.95)} motion={motion} />
+      <Orb id={`${id}b`} color={c2} w={w * 1.5} h={w * 1.5} x={w * 1.0} y={h * 0.4} dx={-w * 0.35} dy={h * 0.1} duration={d(pulse ? 7500 : 22000)} opacity={o(0.85)} motion={motion} phase={pulse ? 0.4 : 0} />
+      <Orb id={`${id}c`} color={c3} w={w * 1.3} h={w * 1.3} x={w * 0.15} y={h * 0.78} dx={w * 0.35} dy={-h * 0.08} duration={d(pulse ? 5200 : 26000)} opacity={o(0.8)} motion={motion} phase={pulse ? 0.7 : 0} />
+      <Orb id={`${id}d`} color={c4} w={w} h={w} x={w * 0.85} y={h * 0.95} dx={-w * 0.3} dy={-h * 0.1} duration={d(pulse ? 8200 : 30000)} opacity={o(0.55)} motion={motion} phase={pulse ? 0.2 : 0} />
+    </>
+  );
+}
+
+/** A newly chosen look fades in over the previous one. */
+function Layer({ look, w, h, fade, onShown }: { look: Look; w: number; h: number; fade: boolean; onShown: () => void }) {
+  const v = useRef(new RNAnimated.Value(fade ? 0 : 1)).current;
+  useEffect(() => {
+    if (!fade) return;
+    RNAnimated.timing(v, { toValue: 1, duration: 650, useNativeDriver: true }).start(({ finished }) => finished && onShown());
+  }, []);
+  return (
+    <RNAnimated.View style={[StyleSheet.absoluteFill, { backgroundColor: look.base, opacity: v }]}>
+      <Scene look={look} w={w} h={h} />
+    </RNAnimated.View>
+  );
+}
+
+/** Near-black base lit by the chosen colours. Colours, animation, speed and brightness are set in Profile. */
 export function Backdrop() {
   const { width: w, height: h } = useWindowDimensions();
-  const paletteId = useStore((s) => s.palette);
+  const theme = useTheme();
+  const anim = useStore((s) => s.anim);
   const vivid = useStore((s) => s.vividness);
-  const motion = useStore((s) => s.motion);
-  const p = paletteById(paletteId);
-  const k = VIVID[vivid];
-  const [c1, c2, c3, c4] = p.orbs;
+  const speed = useStore((s) => s.speed);
+  const look: Look = useMemo(
+    () => ({ key: [anim, theme.colors.join(), vivid, speed].join('|'), anim, colors: theme.colors, base: theme.base, k: VIVID[vivid], speed: SPEEDS[speed] }),
+    [anim, theme, vivid, speed],
+  );
+  const seq = useRef(0);
+  const [looks, setLooks] = useState<(Look & { n: number })[]>([{ ...look, n: 0 }]);
+  useEffect(() => {
+    setLooks((prev) => (prev[prev.length - 1].key === look.key ? prev : [...prev.slice(-1), { ...look, n: ++seq.current }]));
+  }, [look]);
+
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: p.base }]} pointerEvents="none">
-      <Orb id="o1" color={c1} size={w * 1.6} x={w * 0.1} y={h * 0.1} dx={w * 0.3} dy={h * 0.07} duration={9000} opacity={0.95 * k} motion={motion} />
-      <Orb id="o2" color={c2} size={w * 1.5} x={w * 1.0} y={h * 0.4} dx={-w * 0.35} dy={h * 0.1} duration={11000} opacity={0.85 * k} motion={motion} />
-      <Orb id="o3" color={c3} size={w * 1.3} x={w * 0.15} y={h * 0.78} dx={w * 0.35} dy={-h * 0.08} duration={13000} opacity={0.8 * k} motion={motion} />
-      <Orb id="o4" color={c4} size={w * 1.0} x={w * 0.85} y={h * 0.95} dx={-w * 0.3} dy={-h * 0.1} duration={15000} opacity={0.55 * k} motion={motion} />
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.base, overflow: 'hidden' }]} pointerEvents="none">
+      {looks.map((l, i) => (
+        <Layer key={l.n} look={l} w={w} h={h} fade={i > 0} onShown={() => setLooks((prev) => { const at = prev.findIndex((p) => p.n === l.n); return at > 0 ? prev.slice(at) : prev; })} />
+      ))}
     </View>
   );
 }

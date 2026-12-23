@@ -2,9 +2,10 @@ import { useSyncExternalStore } from 'react';
 import { readJson, writeJson } from '@/data/storage';
 import { setApiKey } from '@/data/apisports';
 import type { Sport } from '@/data/types';
+import { AnimStyle, ColorMode, PRESETS, Speed } from '@/theme/presets';
 
 export type FavTeam = { id: number | string; name: string; logo?: string | null; source: 'espn' | 'api'; league?: string };
-export type FavPlayer = { id: number; name: string; photo?: string | null };
+export type FavPlayer = { id: number; name: string; photo?: string | null; sport?: 'football' | 'basketball'; league?: string };
 export type Notice = { id: string; title: string; body: string; at: number; read: boolean };
 
 export type State = {
@@ -18,9 +19,12 @@ export type State = {
   favLeagues: string[];
   alerts: { goals: boolean; kickoff: boolean; final: boolean; updates: boolean };
   notices: Notice[];
-  palette: string;
+  colorMode: ColorMode;
+  color1: string;
+  color2: string;
+  anim: AnimStyle;
+  speed: Speed;
   vividness: 'soft' | 'normal' | 'vivid';
-  motion: boolean;
 };
 
 const initial: State = {
@@ -34,9 +38,12 @@ const initial: State = {
   favLeagues: [],
   alerts: { goals: true, kickoff: true, final: true, updates: true },
   notices: [],
-  palette: 'violet',
+  colorMode: 'two',
+  color1: PRESETS[0].c1,
+  color2: PRESETS[0].c2,
+  anim: 'drift',
+  speed: 'normal',
   vividness: 'normal',
-  motion: true,
 };
 
 let state: State = initial;
@@ -54,8 +61,14 @@ export function patch(p: Partial<State>) {
   void writeJson(KEY, persist);
 }
 export async function hydrate() {
-  const saved = await readJson<Partial<State>>(KEY);
+  const saved = await readJson<Partial<State> & { palette?: string; motion?: boolean }>(KEY);
   state = { ...initial, ...(saved ?? {}), ready: true };
+  // Carry over the palette and motion switch from earlier versions.
+  if (saved && !saved.color1 && saved.palette) {
+    const old = PRESETS.find((p) => p.id === saved.palette);
+    if (old) state = { ...state, color1: old.c1, color2: old.c2 };
+  }
+  if (saved && !saved.anim && saved.motion === false) state = { ...state, anim: 'still' };
   if (state.apiKey) setApiKey(state.apiKey);
   emit();
 }

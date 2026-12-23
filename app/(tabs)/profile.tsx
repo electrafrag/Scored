@@ -4,14 +4,17 @@ import { useRouter } from 'expo-router';
 import { Bell, Download, KeyRound, Star } from 'lucide-react-native';
 import Constants from 'expo-constants';
 import { clearApiCache, requestsRemaining } from '@/data/apisports';
-import { clearEspnCache } from '@/data/espnStats';
+import { clearEspnCache, leagueName } from '@/data/espnStats';
+import { leagueDirectory } from '@/data/leagues';
 import { patch, useStore } from '@/state/store';
-import { PALETTES } from '@/theme/palettes';
+import { useAsync } from '@/state/useAsync';
+import { useTheme } from '@/theme/theme';
 import { checkFollowed } from '@/services/alerts';
 import { checkForUpdate, currentBuild, installUpdate, UpdateInfo, REPO } from '@/services/updater';
 import { Screen, Section } from '@/ui/Screen';
 import { Glass } from '@/ui/Glass';
-import { Img } from '@/ui/Img';
+import { Img, PlayerImg } from '@/ui/Img';
+import { ThemeEditor } from '@/ui/ThemeEditor';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { colors, font } from '@/theme/tokens';
@@ -19,7 +22,7 @@ import { colors, font } from '@/theme/tokens';
 function Btn({ label, onPress, Icon }: { label: string; onPress: () => void; Icon?: any }) {
   return (
     <Press onPress={onPress}>
-      <Glass variant="flat" radius={20} tint="rgba(139,92,246,0.38)" contentStyle={{ paddingVertical: 12, paddingHorizontal: 16, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
+      <Glass variant="flat" radius={20} tint="accent" contentStyle={{ paddingVertical: 12, paddingHorizontal: 16, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
         {Icon && <Icon size={16} color="#fff" />}
         <T k="caption" style={{ color: '#fff' }}>{label}</T>
       </Glass>
@@ -35,64 +38,51 @@ export default function Profile() {
   const [upd, setUpd] = useState<UpdateInfo | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const unread = s.notices.filter((n) => !n.read).length;
+  const theme = useTheme();
+  const dir = useAsync(leagueDirectory, []);
+  const competitionName = (slug: string) => dir.data?.find((l) => l.slug === slug)?.name ?? leagueName(slug);
+  const competitionLogo = (slug: string) => dir.data?.find((l) => l.slug === slug)?.logo;
 
   const toggle = (k: keyof typeof s.alerts) => patch({ alerts: { ...s.alerts, [k]: !s.alerts[k] } });
 
   return (
     <Screen title={s.name || 'Profile'} subtitle="Scored" tabs>
       <Section title="Appearance">
-        <Glass variant="frost" radius={26} contentStyle={{ padding: 16, gap: 16 }}>
-          <T k="caption">Background colours</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-            {PALETTES.map((p) => {
-              const on = s.palette === p.id;
-              return (
-                <Press key={p.id} onPress={() => patch({ palette: p.id })} style={{ width: '30%' }}>
-                  <View style={{ borderRadius: 18, borderWidth: on ? 2 : 0.5, borderColor: on ? '#fff' : 'rgba(255,255,255,0.25)', overflow: 'hidden', backgroundColor: p.base }}>
-                    <View style={{ height: 54, flexDirection: 'row' }}>
-                      {p.orbs.slice(0, 3).map((c) => <View key={c} style={{ flex: 1, backgroundColor: c, opacity: 0.85 }} />)}
-                    </View>
-                    <T k="caption" style={{ textAlign: 'center', paddingVertical: 6, color: on ? '#fff' : colors.inkDim }}>{p.name}</T>
-                  </View>
-                </Press>
-              );
-            })}
-          </View>
-          <T k="caption">Brightness</T>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {(['soft', 'normal', 'vivid'] as const).map((v) => (
-              <View key={v} style={{ flex: 1 }}><Btn label={v[0].toUpperCase() + v.slice(1)} onPress={() => patch({ vividness: v })} /></View>
-            ))}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <T k="headline" style={{ flex: 1 }}>Animated background</T>
-            <Switch value={s.motion} onValueChange={(v) => patch({ motion: v })} trackColor={{ true: colors.violet, false: 'rgba(255,255,255,0.15)' }} thumbColor="#fff" />
-          </View>
+        <Glass variant="frost" radius={26} contentStyle={{ padding: 14 }}>
+          <ThemeEditor />
         </Glass>
       </Section>
 
       <Section title="Following">
         <Glass variant="frost" radius={26} contentStyle={{ padding: 16, gap: 14 }}>
-          {s.favTeams.length === 0 && s.favPlayers.length === 0 ? (
+          {s.favTeams.length === 0 && s.favPlayers.length === 0 && s.favLeagues.length === 0 ? (
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
               <Star size={18} color={colors.inkDim} />
-              <T k="body" style={{ flex: 1 }}>Open a team or player and tap Follow. They appear here and drive your alerts.</T>
+              <T k="body" style={{ flex: 1 }}>Follow a competition, team or player and they appear here. Followed teams drive your alerts.</T>
             </View>
           ) : (
             <>
-              {s.favTeams.map((t) => (
-                <Press key={String(t.id)} onPress={() => r.push({ pathname: '/team/[id]', params: { id: String(t.id), league: t.league ?? 'eng.1' } })}>
+              {s.favLeagues.map((slug) => (
+                <Press key={slug} onPress={() => r.push({ pathname: '/league/[id]', params: { id: slug } })}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <Img uri={t.logo} size={28} label={t.name} />
-                    <T k="headline">{t.name}</T>
+                    <Img uri={competitionLogo(slug)} size={30} label={competitionName(slug)} />
+                    <T k="headline" numberOfLines={1} style={{ flex: 1 }}>{competitionName(slug)}</T>
+                  </View>
+                </Press>
+              ))}
+              {s.favTeams.map((t) => (
+                <Press key={String(t.id)} onPress={() => r.push({ pathname: '/team/[id]', params: { id: String(t.id), league: t.league ?? 'all' } })}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <Img uri={t.logo} size={30} label={t.name} />
+                    <T k="headline" numberOfLines={1} style={{ flex: 1 }}>{t.name}</T>
                   </View>
                 </Press>
               ))}
               {s.favPlayers.map((p) => (
-                <Press key={p.id} onPress={() => r.push({ pathname: '/player/[id]', params: { id: String(p.id) } })}>
+                <Press key={p.id} onPress={() => r.push({ pathname: '/player/[id]', params: p.sport === 'basketball' ? { id: String(p.id), sport: p.sport, league: p.league ?? 'nba' } : { id: String(p.id) } })}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <Img uri={p.photo} size={28} round label={p.name} fit="cover" />
-                    <T k="headline">{p.name}</T>
+                    <PlayerImg name={p.name} direct={p.photo} sport={p.sport} size={30} />
+                    <T k="headline" numberOfLines={1} style={{ flex: 1 }}>{p.name}</T>
                   </View>
                 </Press>
               ))}
@@ -101,7 +91,7 @@ export default function Profile() {
         </Glass>
       </Section>
 
-      <Section title={`Notifications${unread ? ` · ${unread} new` : ''}`} right={s.notices.length ? <Press onPress={() => patch({ notices: s.notices.map((n) => ({ ...n, read: true })) })}><T k="caption" style={{ color: colors.violetSoft }}>Mark read</T></Press> : undefined}>
+      <Section title={`Notifications${unread ? ` · ${unread} new` : ''}`} right={s.notices.length ? <Press onPress={() => patch({ notices: s.notices.map((n) => ({ ...n, read: true })) })}><T k="caption" style={{ color: theme.accentSoft }}>Mark read</T></Press> : undefined}>
         <Glass variant="frost" radius={26}>
           {s.notices.length === 0 ? (
             <View style={{ padding: 18, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
@@ -111,7 +101,7 @@ export default function Profile() {
           ) : (
             s.notices.slice(0, 8).map((n, i) => (
               <View key={n.id} style={{ padding: 14, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.08)' }}>
-                <T k="caption" style={{ color: n.read ? colors.inkDim : colors.violetSoft }}>{n.title} · {new Date(n.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</T>
+                <T k="caption" style={{ color: n.read ? colors.inkDim : theme.accentSoft }}>{n.title} · {new Date(n.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</T>
                 <T k="headline" style={{ marginTop: 2 }}>{n.body}</T>
               </View>
             ))
@@ -121,7 +111,7 @@ export default function Profile() {
           {([['goals', 'Goals'], ['kickoff', 'Kick-off'], ['final', 'Full time'], ['updates', 'App updates']] as const).map(([k, label]) => (
             <View key={k} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12 }}>
               <T k="headline" style={{ flex: 1 }}>{label}</T>
-              <Switch value={s.alerts[k]} onValueChange={() => toggle(k)} trackColor={{ true: colors.violet, false: 'rgba(255,255,255,0.15)' }} thumbColor="#fff" />
+              <Switch value={s.alerts[k]} onValueChange={() => toggle(k)} trackColor={{ true: theme.accent, false: 'rgba(255,255,255,0.15)' }} thumbColor="#fff" />
             </View>
           ))}
         </Glass>
@@ -161,7 +151,8 @@ export default function Profile() {
               }
             }} />
           )}
-          <Press onPress={() => Linking.openURL(`https://github.com/${REPO}`)}><T k="caption" style={{ color: colors.violetSoft }}>github.com/{REPO}</T></Press>
+          <T k="caption">Scores: ESPN. Formula 1: Jolpica. Player photos: ESPN and Wikimedia Commons.</T>
+          <Press onPress={() => Linking.openURL(`https://github.com/${REPO}`)}><T k="caption" style={{ color: theme.accentSoft }}>github.com/{REPO}</T></Press>
         </Glass>
       </Section>
       {msg ? <T k="caption" style={{ textAlign: 'center', marginTop: 16 }}>{msg}</T> : null}

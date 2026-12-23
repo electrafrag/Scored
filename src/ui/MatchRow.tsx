@@ -11,6 +11,7 @@ import { LiveDot } from './LiveDot';
 export const kickoffLabel = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export function statusText(m: Match): { text: string; live: boolean } {
+  if (m.off) return { text: m.off, live: false };
   if (m.status === 'live') return { text: m.clock || 'Live', live: true };
   if (m.status === 'halftime') return { text: 'HT', live: true };
   if (m.status === 'finished') return { text: 'FT', live: false };

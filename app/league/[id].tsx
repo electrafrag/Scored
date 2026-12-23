@@ -1,84 +1,111 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { leagueWindow } from '@/data/espn';
-import { leagueLeaders, leagueName, leagueTable, teamLogo, type Leader } from '@/data/espnStats';
+import { leagueMatches } from '@/data/espn';
+import { leagueLeaders, leagueName, leagueTable, teamLogo, type Leader, type Row } from '@/data/espnStats';
+import { leagueDirectory } from '@/data/leagues';
+import type { Match } from '@/data/types';
 import { toggleLeague, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { Screen } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
 import { Enter } from '@/ui/Enter';
+import { FollowButton } from '@/ui/FollowButton';
 import { Glass } from '@/ui/Glass';
 import { Img } from '@/ui/Img';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
-import { LeagueGroup, groupByLeague } from '@/ui/LeagueGroup';
+import { LeagueGroup } from '@/ui/LeagueGroup';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
-import { colors } from '@/theme/tokens';
 
 type Tab = 'table' | 'fixtures' | 'results' | 'scorers' | 'assists';
-const DAY = 86400000;
+const LABEL: Record<Tab, string> = { table: 'Table', fixtures: 'Fixtures', results: 'Results', scorers: 'Scorers', assists: 'Assists' };
+
+function byDay(ms: Match[]): [string, Match[]][] {
+  const map = new Map<string, Match[]>();
+  for (const m of ms) {
+    const day = new Date(m.kickoff).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+    const list = map.get(day);
+    if (list) list.push(m);
+    else map.set(day, [m]);
+  }
+  return [...map];
+}
+
+function Table({ rows, title, onTeam }: { rows: Row[]; title: string; onTeam: (id: string) => void }) {
+  const { width } = useWindowDimensions();
+  const cols = width < 360 ? (['P', 'GD', 'Pts'] as const) : (['P', 'W', 'D', 'L', 'GD', 'Pts'] as const);
+  const size = (h: string) => (h === 'GD' || h === 'Pts' ? 32 : 22);
+  const value = (row: Row, h: string) => (h === 'P' ? row.p : h === 'W' ? row.w : h === 'D' ? row.d : h === 'L' ? row.l : h === 'GD' ? (row.gd > 0 ? `+${row.gd}` : row.gd) : row.pts);
+  return (
+    <Glass variant="frost" radius={26}>
+      {title ? <T k="micro" style={{ paddingHorizontal: 16, paddingTop: 16 }}>{title}</T> : null}
+      <View style={{ flexDirection: 'row', paddingHorizontal: 12, paddingTop: 14, paddingBottom: 6 }}>
+        <T k="micro" style={{ width: 32 }}>#</T>
+        <T k="micro" style={{ flex: 1 }}>Team</T>
+        {cols.map((h) => <T key={h} k="micro" style={{ width: size(h), textAlign: 'center' }}>{h}</T>)}
+      </View>
+      {rows.map((row) => (
+        <Press key={row.id} onPress={() => onTeam(row.id)} scale={0.99}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderTopWidth: 0.5, borderColor: 'rgba(255,255,255,0.07)' }}>
+            <View style={{ width: 3, height: 22, borderRadius: 2, backgroundColor: row.zoneColor ?? 'transparent', marginRight: 7 }} />
+            <T k="caption" style={{ width: 22 }}>{row.rank}</T>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Img uri={row.logo} size={22} label={row.name} />
+              <T k="headline" numberOfLines={1} style={{ fontSize: 13, flex: 1 }}>{width < 420 && row.name.length > 13 ? row.short : row.name}</T>
+            </View>
+            {cols.map((h) => (
+              <T key={h} k={h === 'Pts' ? 'headline' : 'caption'} style={[{ width: size(h), textAlign: 'center' }, h === 'Pts' && { fontSize: 14, fontFamily: 'SpaceGrotesk_700Bold' }]}>{value(row, h)}</T>
+            ))}
+          </View>
+        </Press>
+      ))}
+    </Glass>
+  );
+}
 
 export default function LeagueScreen() {
   const { id: slug } = useLocalSearchParams<{ id: string }>();
   const r = useRouter();
-  const name = leagueName(slug);
-  const [tab, setTab] = useState<Tab>('table');
-  const favs = useStore((s) => s.favLeagues);
-  const fav = favs.includes(slug);
+  const dir = useAsync(leagueDirectory, []);
+  const info = dir.data?.find((l) => l.slug === slug);
+  const name = info?.name ?? leagueName(slug);
+  const hasTable = info?.hasStandings ?? true;
+  const [picked, setPicked] = useState<Tab | null>(null);
+  const tab: Tab = picked ?? (hasTable ? 'table' : 'fixtures');
+  const tabs: Tab[] = hasTable ? ['table', 'fixtures', 'results', 'scorers', 'assists'] : ['fixtures', 'results', 'scorers', 'assists'];
+  const fav = useStore((s) => s.favLeagues.includes(slug));
+
   const table = useAsync(() => leagueTable(slug), [slug]);
-  const matchTab = tab === 'fixtures' || tab === 'results';
-  const win = useAsync(() => (!matchTab ? Promise.resolve(null) : tab === 'results' ? leagueWindow(slug, name, new Date(Date.now() - 14 * DAY), new Date()) : leagueWindow(slug, name, new Date(), new Date(Date.now() + 14 * DAY))), [slug, tab]);
-  const leaders = useAsync(() => (tab === 'scorers' || tab === 'assists' ? leagueLeaders(slug) : Promise.resolve(null)), [slug, tab === 'scorers' || tab === 'assists']);
-  const teamName = (id: string) => table.data?.groups.flatMap((g) => g.rows).find((x) => x.id === id)?.name ?? '';
+  const wanted = tab === 'fixtures' || tab === 'results' ? tab : null;
+  const win = useAsync(async () => ({ tab: wanted, list: wanted ? await leagueMatches(slug, name, wanted) : [] }), [slug, wanted]);
+  const matches = wanted && win.data?.tab === wanted ? win.data.list : null;
+  const boardOpen = tab === 'scorers' || tab === 'assists';
+  const leaders = useAsync(() => (boardOpen ? leagueLeaders(slug) : Promise.resolve(null)), [slug, boardOpen]);
+  const rows = table.data?.groups.flatMap((g) => g.rows) ?? [];
+  const teamName = (id: string) => rows.find((x) => x.id === id)?.name ?? '';
   const board: Leader[] = tab === 'scorers' ? leaders.data?.goals ?? [] : leaders.data?.assists ?? [];
-  const matches = win.data ?? [];
-  const list = tab === 'results' ? matches.filter((m) => m.status === 'finished').reverse() : matches.filter((m) => m.status !== 'finished');
+  const openTeam = (id: string) => r.push({ pathname: '/team/[id]', params: { id, league: slug } });
 
   return (
-    <Screen back title={name} subtitle={table.data?.season}>
-      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
-          <Chips<Tab> items={[{ id: 'table', label: 'Table' }, { id: 'fixtures', label: 'Fixtures' }, { id: 'results', label: 'Results' }, { id: 'scorers', label: 'Scorers' }, { id: 'assists', label: 'Assists' }]} value={tab} onChange={setTab} />
-        </View>
-        <Press onPress={() => toggleLeague(slug)}>
-          <Glass variant="flat" radius={999} tint={fav ? 'rgba(139,92,246,0.55)' : undefined} contentStyle={{ paddingHorizontal: 14, paddingVertical: 8 }}>
-            <T k="caption" style={{ color: '#fff' }}>{fav ? 'Following' : 'Follow'}</T>
-          </Glass>
-        </Press>
-      </View>
+    <Screen back title={name} subtitle={hasTable ? table.data?.season : undefined} right={<FollowButton compact on={fav} onPress={() => toggleLeague(slug)} />}>
+      <Chips<Tab> items={tabs.map((t) => ({ id: t, label: LABEL[t] }))} value={tab} onChange={setPicked} />
 
       <View style={{ marginTop: 18 }}>
-        {tab === 'table' && (table.loading && !table.data ? <SkeletonList rows={6} h={46} /> : table.error && !table.data ? <ErrorCard message={table.error} onRetry={table.reload} /> : table.data?.groups.length ? table.data.groups.map((g, gi) => (
-          <Enter key={g.name + gi} i={gi} style={{ marginBottom: 14 }}>
-            <Glass variant="frost" radius={26}>
-              {g.name ? <T k="micro" style={{ padding: 16, paddingBottom: 4 }}>{g.name}</T> : null}
-              <View style={{ flexDirection: 'row', paddingHorizontal: 14, paddingTop: 14, paddingBottom: 6 }}>
-                <T k="micro" style={{ width: 34 }}>#</T>
-                <T k="micro" style={{ flex: 1 }}>Team</T>
-                {['P', 'W', 'D', 'L', 'GD', 'Pts'].map((h) => <T key={h} k="micro" style={{ width: h === 'GD' || h === 'Pts' ? 34 : 24, textAlign: 'center' }}>{h}</T>)}
-              </View>
-              {g.rows.map((row) => (
-                <Press key={row.id} onPress={() => r.push({ pathname: '/team/[id]', params: { id: row.id, league: slug } })} scale={0.99}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: 0.5, borderColor: 'rgba(255,255,255,0.07)' }}>
-                    <View style={{ width: 3, height: 22, borderRadius: 2, backgroundColor: row.zoneColor ?? 'transparent', marginRight: 7 }} />
-                    <T k="caption" style={{ width: 24 }}>{row.rank}</T>
-                    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Img uri={row.logo} size={22} label={row.name} />
-                      <T k="headline" numberOfLines={1} style={{ fontSize: 13, flex: 1 }}>{row.name}</T>
-                    </View>
-                    {[row.p, row.w, row.d, row.l].map((v, i) => <T key={i} k="caption" style={{ width: 24, textAlign: 'center' }}>{v}</T>)}
-                    <T k="caption" style={{ width: 34, textAlign: 'center' }}>{row.gd > 0 ? `+${row.gd}` : row.gd}</T>
-                    <T k="headline" style={{ width: 34, textAlign: 'center', fontSize: 14, fontFamily: 'SpaceGrotesk_700Bold' }}>{row.pts}</T>
-                  </View>
-                </Press>
-              ))}
-            </Glass>
-          </Enter>
-        )) : <Empty text="No table available." />)}
-        {matchTab && (win.loading && !win.data ? <SkeletonList rows={4} h={110} /> : win.error && !win.data ? <ErrorCard message={win.error} onRetry={win.reload} /> : list.length ? groupByLeague(list.map((m) => ({ ...m, league: new Date(m.kickoff).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) }))).map((g, i) => <LeagueGroup key={g.league} {...g} i={i} />) : <Empty text={tab === 'results' ? 'No recent results.' : 'No fixtures in the next two weeks.'} />)}
-        {(tab === 'scorers' || tab === 'assists') && (leaders.loading && !leaders.data ? <SkeletonList rows={6} h={52} /> : leaders.error && !leaders.data ? <ErrorCard message={leaders.error} onRetry={leaders.reload} /> : board.length ? (
-          <Enter>
+        {tab === 'table' && (table.data ? (
+          table.data.groups.length ? table.data.groups.map((g, gi) => (
+            <Enter key={g.name + gi} i={gi} style={{ marginBottom: 14 }}>
+              <Table rows={g.rows} title={g.name} onTeam={openTeam} />
+            </Enter>
+          )) : <Empty text="No table for this competition right now." />
+        ) : table.error && !table.loading ? <ErrorCard message={table.error} onRetry={table.reload} /> : <SkeletonList rows={6} h={46} />)}
+
+        {wanted && (matches ? (
+          matches.length ? byDay(matches).map(([day, items], i) => <LeagueGroup key={day} title={day} items={items} i={i} />) : <Empty text={wanted === 'results' ? 'No results in the last months.' : 'No upcoming fixtures published yet.'} />
+        ) : win.error && !win.loading ? <ErrorCard message={win.error} onRetry={win.reload} /> : <SkeletonList rows={4} h={110} />)}
+
+        {boardOpen && (leaders.loading && !leaders.data ? <SkeletonList rows={6} h={52} /> : leaders.error && !leaders.data ? <ErrorCard message={leaders.error} onRetry={leaders.reload} /> : board.length ? (
+          <Enter key={tab}>
             <Glass variant="frost" radius={26}>
               {board.map((l, i) => (
                 <Press key={l.id + i} onPress={() => r.push({ pathname: '/player/[id]', params: { id: l.id } })} scale={0.99}>
@@ -95,7 +122,7 @@ export default function LeagueScreen() {
               ))}
             </Glass>
           </Enter>
-        ) : <Empty text="No data for this competition yet." />)}
+        ) : <Empty text="No scorer data for this competition yet." />)}
       </View>
     </Screen>
   );

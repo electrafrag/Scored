@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { T } from './Text';
 import { colors } from '@/theme/tokens';
+import { useTheme } from '@/theme/theme';
 
 function Col({ pct, i, color, value }: { pct: number; i: number; color: string; value: string }) {
   const h = useSharedValue(0);
@@ -20,7 +21,9 @@ function Col({ pct, i, color, value }: { pct: number; i: number; color: string; 
 }
 
 /** Per-match columns, oldest on the left. */
-export function ColumnChart({ data, color = colors.violet }: { data: { label: string; value: number }[]; color?: string }) {
+export function ColumnChart({ data, color: custom }: { data: { label: string; value: number }[]; color?: string }) {
+  const theme = useTheme();
+  const color = custom ?? theme.accent;
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <View>

@@ -1,90 +1,166 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Search as SearchIcon } from 'lucide-react-native';
-import { LEAGUES, espnSearch, featuredPlayers, leagueLogo, popularTeams } from '@/data/espnStats';
+import { Search as SearchIcon, Star } from 'lucide-react-native';
+import { type Hit, LEAGUES, espnSearch, featuredPlayers, leagueLogo, popularTeams } from '@/data/espnStats';
+import { type LeagueInfo, TOP_FOOTBALL, leagueDirectory } from '@/data/leagues';
+import { toggleLeague, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { Screen, Section } from '@/ui/Screen';
 import { Enter } from '@/ui/Enter';
 import { Glass } from '@/ui/Glass';
-import { Img } from '@/ui/Img';
+import { Img, PlayerImg } from '@/ui/Img';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
+import { useTheme } from '@/theme/theme';
 import { colors, font } from '@/theme/tokens';
 
-function Tile({ uri, label, round, onPress }: { uri?: string | null; label: string; round?: boolean; onPress: () => void }) {
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const H = { marginHorizontal: -18, paddingHorizontal: 18 } as const;
+
+function Tile({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
   return (
     <Press onPress={onPress} style={{ width: 82, alignItems: 'center', gap: 8 }}>
-      <Glass variant="frost" radius={round ? 36 : 26} contentStyle={{ width: 72, height: 72, alignItems: 'center', justifyContent: 'center' }}>
-        <Img uri={uri} size={round ? 72 : 44} round={round} label={label} fit={round ? 'cover' : 'contain'} />
-      </Glass>
+      {children}
       <T k="caption" numberOfLines={1} style={{ textAlign: 'center', fontSize: 11 }}>{label}</T>
     </Press>
   );
 }
 
-const H = { marginHorizontal: -18, paddingHorizontal: 18 } as const;
+function Badge({ uri, label }: { uri?: string | null; label: string }) {
+  return (
+    <Glass variant="flat" radius={26} contentStyle={{ width: 72, height: 72, alignItems: 'center', justifyContent: 'center' }}>
+      <Img uri={uri} size={46} label={label} />
+    </Glass>
+  );
+}
+
+function Competitions({ items, followed, onOpen }: { items: LeagueInfo[]; followed: string[]; onOpen: (slug: string) => void }) {
+  const theme = useTheme();
+  return (
+    <Glass variant="frost" radius={26}>
+      {items.map((l, i) => {
+        const on = followed.includes(l.slug);
+        return (
+          <Press key={l.slug} onPress={() => onOpen(l.slug)} scale={0.99}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
+              <Img uri={l.logo} size={28} label={l.name} />
+              <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>{l.name}</T>
+              <Press onPress={() => toggleLeague(l.slug)} hitSlop={12} accessibilityLabel={on ? `Unfollow ${l.name}` : `Follow ${l.name}`}>
+                <Star size={18} color={on ? theme.accentSoft : colors.inkFaint} fill={on ? theme.accentSoft : 'transparent'} />
+              </Press>
+            </View>
+          </Press>
+        );
+      })}
+    </Glass>
+  );
+}
 
 export default function SearchTab() {
   const r = useRouter();
+  const theme = useTheme();
+  const sport = useStore((s) => (s.sport === 'basketball' ? 'basketball' : 'football'));
+  const followed = useStore((s) => s.favLeagues);
   const [text, setText] = useState('');
   const [term, setTerm] = useState('');
+  const [count, setCount] = useState(12);
   useEffect(() => {
     const t = setTimeout(() => setTerm(text.trim()), 400);
     return () => clearTimeout(t);
   }, [text]);
 
-  const res = useAsync(() => (term.length >= 2 ? espnSearch(term) : Promise.resolve(null)), [term]);
+  const res = useAsync(async () => ({ term, hits: term.length >= 2 ? await espnSearch(term) : [] }), [term]);
   const teams = useAsync(popularTeams, []);
-  const players = useAsync(featuredPlayers, []);
+  const players = useAsync(() => featuredPlayers(sport), [sport]);
+  const dir = useAsync(leagueDirectory, []);
+
+  const competitions = useMemo(() => {
+    const rank = (l: LeagueInfo) => (followed.includes(l.slug) ? 0 : TOP_FOOTBALL.includes(l.slug) ? 1 : 2);
+    const pos = (l: LeagueInfo) => (TOP_FOOTBALL.indexOf(l.slug) + 1 || 999);
+    return [...(dir.data ?? [])].sort((a, b) => rank(a) - rank(b) || pos(a) - pos(b) || a.name.localeCompare(b.name));
+  }, [dir.data, followed]);
+  const matching = term.length >= 2 ? competitions.filter((l) => fold(l.name).includes(fold(term))).slice(0, 8) : [];
+  const hits = res.data?.term === term ? res.data.hits : null;
+
   const openTeam = (id: string, league: string) => r.push({ pathname: '/team/[id]', params: { id, league } });
-  const openPlayer = (id: string) => r.push({ pathname: '/player/[id]', params: { id } });
+  const openPlayer = (h: Hit) => r.push({ pathname: '/player/[id]', params: h.sport === 'basketball' ? { id: h.id, sport: h.sport, league: h.league ?? 'nba' } : { id: h.id } });
+  const openLeague = (slug: string) => r.push({ pathname: '/league/[id]', params: { id: slug } });
 
   return (
     <Screen title="Search" tabs>
       <Glass variant="liquid" radius={26} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, height: 52 }}>
         <SearchIcon size={19} color={colors.inkDim} />
-        <TextInput value={text} onChangeText={setText} placeholder="Teams and players" placeholderTextColor={colors.inkFaint} autoCorrect={false} style={{ flex: 1, color: colors.ink, fontFamily: font.medium, fontSize: 15 }} selectionColor={colors.violetSoft} />
+        <TextInput value={text} onChangeText={setText} placeholder="Teams, players, competitions" placeholderTextColor={colors.inkFaint} autoCorrect={false} style={{ flex: 1, color: colors.ink, fontFamily: font.medium, fontSize: 15 }} selectionColor={theme.accentSoft} />
       </Glass>
 
       {term.length >= 2 ? (
-        <View style={{ marginTop: 18 }}>
-          {res.loading && !res.data ? <SkeletonList rows={5} h={54} /> : res.error && !res.data ? <ErrorCard message={res.error} onRetry={res.reload} /> : res.data && res.data.length ? (
-            <Enter><Glass variant="frost" radius={26}>
-              {res.data.map((h, i) => (
-                <Press key={h.kind + h.id} onPress={() => (h.kind === 'team' ? openTeam(h.id, h.league || 'eng.1') : openPlayer(h.id))} scale={0.99}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
-                    <Img uri={h.logo} size={38} round={h.kind === 'player'} label={h.name} fit={h.kind === 'player' ? 'cover' : 'contain'} />
-                    <View style={{ flex: 1 }}>
-                      <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{h.name}</T>
-                      <T k="caption" numberOfLines={1}>{h.kind === 'team' ? 'Team' : 'Player'}{h.sub ? ` · ${h.sub}` : ''}</T>
+        <View style={{ marginTop: 18, gap: 14 }}>
+          {matching.length ? <Competitions items={matching} followed={followed} onOpen={openLeague} /> : null}
+          {!hits ? (res.error && !res.loading ? <ErrorCard message={res.error} onRetry={res.reload} /> : <SkeletonList rows={5} h={54} />) : hits.length ? (
+            <Enter>
+              <Glass variant="frost" radius={26}>
+                {hits.map((h, i) => (
+                  <Press key={h.kind + h.id} onPress={() => (h.kind === 'team' ? openTeam(h.id, h.league || 'all') : openPlayer(h))} scale={0.99}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
+                      {h.kind === 'team' ? <Img uri={h.logo} size={40} label={h.name} /> : <PlayerImg name={h.name} direct={h.logo} sport={h.sport} size={40} />}
+                      <View style={{ flex: 1 }}>
+                        <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{h.name}</T>
+                        <T k="caption" numberOfLines={1}>{h.kind === 'team' ? 'Team' : h.sport === 'basketball' ? 'Basketball player' : 'Player'}{h.sub ? ` · ${h.sub}` : ''}</T>
+                      </View>
                     </View>
-                  </View>
-                </Press>
-              ))}
-            </Glass></Enter>
-          ) : <Empty text={`No results for "${term}".`} />}
+                  </Press>
+                ))}
+              </Glass>
+            </Enter>
+          ) : !matching.length ? <Empty text={`No results for "${term}".`} /> : null}
         </View>
       ) : (
         <>
           <Section title="Top leagues">
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 18 }} style={H}>
-              {LEAGUES.map((l) => <Tile key={l.slug} uri={leagueLogo(l.slug)} label={l.name} onPress={() => r.push({ pathname: '/league/[id]', params: { id: l.slug } })} />)}
+              {LEAGUES.map((l) => (
+                <Tile key={l.slug} label={l.name} onPress={() => openLeague(l.slug)}>
+                  <Badge uri={leagueLogo(l.slug)} label={l.name} />
+                </Tile>
+              ))}
             </ScrollView>
           </Section>
           <Section title="Popular teams">
-            {teams.loading ? <SkeletonList rows={1} h={96} /> : teams.error ? <ErrorCard message={teams.error} onRetry={teams.reload} /> : (
+            {!teams.data ? (teams.error && !teams.loading ? <ErrorCard message={teams.error} onRetry={teams.reload} /> : <SkeletonList rows={1} h={96} />) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 18 }} style={H}>
-                {teams.data!.map((t) => <Tile key={t.id} uri={t.logo} label={t.name} onPress={() => openTeam(t.id, t.league)} />)}
+                {teams.data.map((t) => (
+                  <Tile key={t.id} label={t.name} onPress={() => openTeam(t.id, t.league)}>
+                    <Badge uri={t.logo} label={t.name} />
+                  </Tile>
+                ))}
               </ScrollView>
             )}
           </Section>
-          <Section title="Popular players">
-            {players.loading ? <SkeletonList rows={1} h={96} /> : (
+          <Section title={sport === 'basketball' ? 'NBA players' : 'Popular players'}>
+            {!players.data ? <SkeletonList rows={1} h={96} /> : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 18 }} style={H}>
-                {(players.data ?? []).map((p) => <Tile key={p.id} round uri={p.logo} label={p.name} onPress={() => openPlayer(p.id)} />)}
+                {players.data.map((p) => (
+                  <Tile key={p.id} label={p.name} onPress={() => openPlayer(p)}>
+                    <PlayerImg name={p.name} direct={p.logo} sport={p.sport} size={72} style={{ borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }} />
+                  </Tile>
+                ))}
               </ScrollView>
+            )}
+          </Section>
+          <Section title={competitions.length ? `All competitions (${competitions.length})` : 'All competitions'}>
+            {!competitions.length ? (dir.error && !dir.loading ? <ErrorCard message={dir.error} onRetry={dir.reload} /> : <SkeletonList rows={4} h={52} />) : (
+              <>
+                <Competitions items={competitions.slice(0, count)} followed={followed} onOpen={openLeague} />
+                {count < competitions.length ? (
+                  <Press onPress={() => setCount((c) => c + 40)} style={{ marginTop: 10 }}>
+                    <Glass variant="flat" radius={20} contentStyle={{ paddingVertical: 13, alignItems: 'center' }}>
+                      <T k="caption" style={{ color: theme.accentSoft }}>Show more</T>
+                    </Glass>
+                  </Press>
+                ) : null}
+              </>
             )}
           </Section>
         </>

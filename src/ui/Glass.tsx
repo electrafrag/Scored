@@ -2,19 +2,20 @@ import React, { useRef, useState } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { LiquidGlassView, isLiquidGlassAvailable } from '@sbaiahmed1/react-native-blur';
 import Svg, { Defs, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg';
-import { colors, radius as R } from '@/theme/tokens';
+import { radius as R } from '@/theme/tokens';
+import { useTheme } from '@/theme/theme';
 
 export const NATIVE_GLASS = isLiquidGlassAvailable();
 
 export type GlassVariant =
   | 'liquid' // real refraction shader on iOS 26 / Android 13+, blur fallback elsewhere
-  | 'frost' // smoked blur, cheap enough for many surfaces
-  | 'flat'; // translucent tint + rim only, for dense lists
+  | 'frost' // same shader with a darker tint, for text-heavy cards
+  | 'flat'; // translucent tint + rim only, for small or repeated surfaces
 
 type Props = {
   variant?: GlassVariant;
   radius?: number;
-  tint?: string; // coloured light bleeding into the glass
+  tint?: string; // coloured light bleeding into the glass; 'accent' follows the chosen colour
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
   children?: React.ReactNode;
@@ -26,19 +27,21 @@ type Props = {
 export function Rim({ radius, strength = 1 }: { radius: number; strength?: number }) {
   const [sz, setSz] = useState({ w: 0, h: 0 });
   const id = useRef(`rim${Math.random().toString(36).slice(2, 8)}`).current;
+  // SVG clamps rx and ry separately, which turns a pill into an ellipse, so clamp both to the same value here.
+  const r = Math.max(0, Math.min(radius, sz.w / 2, sz.h / 2) - 0.75);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setSz({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      {sz.w > 0 && (
+      {sz.w > 2 && sz.h > 2 && (
         <Svg width={sz.w} height={sz.h}>
           <Defs>
             <SvgGradient id={id} x1="0" y1="0" x2="1" y2="1">
               <Stop offset="0" stopColor="#fff" stopOpacity={0.6 * strength} />
-              <Stop offset="0.35" stopColor="#fff" stopOpacity={0.06} />
-              <Stop offset="0.7" stopColor="#8c78ff" stopOpacity={0.05} />
-              <Stop offset="1" stopColor="#78a0ff" stopOpacity={0.4 * strength} />
+              <Stop offset="0.35" stopColor="#fff" stopOpacity={0.07} />
+              <Stop offset="0.7" stopColor="#fff" stopOpacity={0.05} />
+              <Stop offset="1" stopColor="#fff" stopOpacity={0.34 * strength} />
             </SvgGradient>
           </Defs>
-          <Rect x={0.75} y={0.75} width={sz.w - 1.5} height={sz.h - 1.5} rx={Math.max(0, radius - 0.75)} ry={Math.max(0, radius - 0.75)} fill="none" stroke={`url(#${id})`} strokeWidth={1.5} />
+          <Rect x={0.75} y={0.75} width={sz.w - 1.5} height={sz.h - 1.5} rx={r} ry={r} fill="none" stroke={`url(#${id})`} strokeWidth={1.5} />
         </Svg>
       )}
     </View>
@@ -46,21 +49,22 @@ export function Rim({ radius, strength = 1 }: { radius: number; strength?: numbe
 }
 
 export function Glass({ variant = 'frost', radius = R.lg, tint, style, contentStyle, children, interactive = false, intensity = 1 }: Props) {
+  const theme = useTheme();
+  const color = tint === 'accent' ? theme.accentFill : tint;
   const base: ViewStyle = { borderRadius: radius, overflow: 'hidden' };
   let inner: React.ReactNode;
   if (variant === 'flat') {
-    inner = <View style={[StyleSheet.absoluteFill, { backgroundColor: tint ?? 'rgba(30,22,70,0.30)' }]} />;
+    inner = <View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: color ?? theme.glassFlat }]} />;
   } else {
-    // 'liquid' keeps the backdrop sharper so it visibly bends at the edges; 'frost' blurs more for text-heavy cards.
-    // Tint alpha is deliberately low so the purple/blue light behind shows through instead of a grey wash.
+    // The native shader bends light along its own corner radius, so it needs the radius too, not only the clipping parent.
     inner = (
       <LiquidGlassView
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
         glassType="clear"
-        glassTintColor={tint ?? (variant === 'liquid' ? 'rgba(60,44,140,0.14)' : 'rgba(26,18,70,0.34)')}
+        glassTintColor={color ?? (variant === 'liquid' ? theme.glass : theme.glassDeep)}
         glassOpacity={intensity}
         isInteractive={interactive}
-        reducedTransparencyFallbackColor="#14102a"
+        reducedTransparencyFallbackColor={theme.base}
       />
     );
   }

@@ -7,6 +7,7 @@ import { Press } from './Press';
 import { Glass } from './Glass';
 import { T } from './Text';
 import { colors } from '@/theme/tokens';
+import { useTheme } from '@/theme/theme';
 
 export function BackButton() {
   const r = useRouter();
@@ -32,19 +33,33 @@ type Props = {
   scroll?: boolean;
 };
 
-export function Screen({ title, subtitle, back, right, children, refreshing, onRefresh, tabs, contentStyle, scroll = true }: Props) {
-  const insets = useSafeAreaInsets();
-  const head = (title || back) && (
+export function ScreenHead({ title, subtitle, back, right }: Pick<Props, 'title' | 'subtitle' | 'back' | 'right'>) {
+  if (!title && !back) return null;
+  return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 }}>
       {back && <BackButton />}
       <View style={{ flex: 1 }}>
-        {title ? <T k={back ? 'title' : 'display'} numberOfLines={1}>{title}</T> : null}
+        {title ? <T k={back ? 'title' : 'display'} numberOfLines={back ? 2 : 1} style={back ? { fontSize: 21, lineHeight: 25 } : undefined}>{title}</T> : null}
         {subtitle ? <T k="caption" numberOfLines={1}>{subtitle}</T> : null}
       </View>
       {right}
     </View>
   );
-  const pad = { paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: (tabs ? 118 : 32) + insets.bottom };
+}
+
+export function useScreenPadding(tabs?: boolean) {
+  const insets = useSafeAreaInsets();
+  return { paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: (tabs ? 118 : 32) + insets.bottom };
+}
+
+export function Refresh({ refreshing, onRefresh, ...rest }: { refreshing?: boolean; onRefresh: () => void }) {
+  const theme = useTheme();
+  return <RefreshControl {...rest} refreshing={!!refreshing} onRefresh={onRefresh} tintColor={theme.accentSoft} colors={[theme.accent]} progressBackgroundColor="#15121f" />;
+}
+
+export function Screen({ title, subtitle, back, right, children, refreshing, onRefresh, tabs, contentStyle, scroll = true }: Props) {
+  const pad = useScreenPadding(tabs);
+  const head = <ScreenHead title={title} subtitle={subtitle} back={back} right={right} />;
   if (!scroll) {
     return (
       <View style={[{ flex: 1 }, pad, contentStyle]}>
@@ -59,7 +74,7 @@ export function Screen({ title, subtitle, back, right, children, refreshing, onR
       contentContainerStyle={[pad, contentStyle]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.violetSoft} progressBackgroundColor="#1b1636" /> : undefined}
+      refreshControl={onRefresh ? <Refresh refreshing={refreshing} onRefresh={onRefresh} /> : undefined}
     >
       {head}
       {children}

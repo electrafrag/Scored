@@ -1,23 +1,15 @@
 import { getJson } from './http';
-import type { Lineup, LineupPlayer, Match, MatchDetail, MatchEvent, MatchStatus, NewsItem, Odds, Sport, StatRow } from './types';
+import { BASKETBALL_LEAGUES, LeagueInfo, TOP_FOOTBALL, leagueDirectory } from './leagues';
+import type { BoxPlayer, Lineup, LineupPlayer, Match, MatchDetail, MatchEvent, MatchStatus, NewsItem, Odds, Sport, StatRow } from './types';
 
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports';
 
-type Feed = { sport: Sport; path: string; name: string };
-export const FEEDS: Feed[] = [
-  { sport: 'football', path: 'soccer/uefa.champions', name: 'Champions League' },
-  { sport: 'football', path: 'soccer/uefa.europa', name: 'Europa League' },
-  { sport: 'football', path: 'soccer/eng.1', name: 'Premier League' },
-  { sport: 'football', path: 'soccer/esp.1', name: 'La Liga' },
-  { sport: 'football', path: 'soccer/ita.1', name: 'Serie A' },
-  { sport: 'football', path: 'soccer/ger.1', name: 'Bundesliga' },
-  { sport: 'football', path: 'soccer/fra.1', name: 'Ligue 1' },
-  { sport: 'football', path: 'soccer/gre.1', name: 'Super League Greece' },
-  { sport: 'basketball', path: 'basketball/nba', name: 'NBA' },
-];
+type Feed = { sport: Sport; slug: string; name: string; logo?: string | null };
+const pathOf = (f: Feed) => `${f.sport === 'basketball' ? 'basketball' : 'soccer'}/${f.slug}`;
 
-const ymd = (d: Date) =>
-  `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+const two = (n: number) => String(n).padStart(2, '0');
+const ymd = (d: Date) => `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}`;
+const ym = (d: Date) => `${d.getFullYear()}${two(d.getMonth() + 1)}`;
 
 function americanToDecimal(v: number): number | null {
   if (v > 0) return Math.round((1 + v / 100) * 100) / 100;
@@ -29,8 +21,7 @@ function money(o: any): number | null {
   const n = Number(o.moneyLine);
   return Number.isFinite(n) && n !== 0 ? americanToDecimal(n) : null;
 }
-function parseOdds(comp: any): Odds | null {
-  const od = comp?.odds?.[0];
+function parseOdds(od: any): Odds | null {
   if (!od) return null;
   const home = money(od.homeTeamOdds);
   const away = money(od.awayTeamOdds);
@@ -42,75 +33,164 @@ function parseOdds(comp: any): Odds | null {
     away,
     draw,
     spread: od.details || null,
-    overUnder: Number.isFinite(ou) ? ou : null,
+    overUnder: Number.isFinite(ou) && ou !== 0 ? ou : null,
   };
   return home || away || draw || o.spread || o.overUnder ? o : null;
 }
 
-function parseMatch(feed: Feed, ev: any, leagueLogo: string | null): Match | null {
+const OFF: [RegExp, string][] = [
+  [/POSTPONED/i, 'Postp.'],
+  [/CANCEL/i, 'Canc.'],
+  [/ABANDON/i, 'Aband.'],
+  [/SUSPEND/i, 'Susp.'],
+  [/DELAY/i, 'Delayed'],
+];
+
+function parseMatch(feed: Feed, ev: any): Match | null {
   const comp = ev?.competitions?.[0];
   const cs: any[] = comp?.competitors ?? [];
   const h = cs.find((c) => c.homeAway === 'home');
   const a = cs.find((c) => c.homeAway === 'away');
   if (!h || !a) return null;
-  const type = ev.status?.type ?? {};
+  const type = ev.status?.type ?? comp.status?.type ?? {};
+  const off = OFF.find(([re]) => re.test(type.name ?? ''))?.[1] ?? null;
+  const notPlayed = off === 'Postp.' || off === 'Canc.';
   const status: MatchStatus =
-    type.state === 'pre'
+    notPlayed || type.state === 'pre'
       ? 'scheduled'
       : type.state === 'post'
         ? 'finished'
-        : /HALF/i.test(type.name ?? '')
+        : /HALF_?TIME|STATUS_HALFTIME/i.test(type.name ?? '')
           ? 'halftime'
           : 'live';
   const team = (c: any) => ({
-    id: c.team?.id,
-    espnId: String(c.team?.id),
+    id: c.team?.id ?? c.id,
+    espnId: String(c.team?.id ?? c.id),
     name: c.team?.displayName || c.team?.name || 'Team',
-    logo: c.team?.logo || null,
+    short: c.team?.shortDisplayName || undefined,
+    logo: c.team?.logo ?? c.team?.logos?.[0]?.href ?? null,
   });
-  const score = (c: any) => (status === 'scheduled' ? null : Number.isFinite(Number(c.score)) ? Number(c.score) : null);
+  const num = (v: any) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+  const score = (c: any) => (status === 'scheduled' ? null : num(c.score));
   const periods =
     feed.sport === 'basketball' && status !== 'scheduled'
       ? (h.linescores ?? []).map((l: any, i: number) => ({
           label: i < 4 ? `Q${i + 1}` : `OT${i - 3}`,
-          home: Number(l.value ?? 0),
-          away: Number(a.linescores?.[i]?.value ?? 0),
+          home: num(l.value ?? l.displayValue) ?? 0,
+          away: num(a.linescores?.[i]?.value ?? a.linescores?.[i]?.displayValue) ?? 0,
         }))
       : undefined;
   return {
     id: String(ev.id),
     sport: feed.sport,
-    feed: feed.path,
+    feed: pathOf(feed),
     league: feed.name,
-    leagueLogo,
+    leagueSlug: feed.slug,
+    leagueLogo: feed.logo ?? null,
     home: team(h),
     away: team(a),
     homeScore: score(h),
     awayScore: score(a),
     status,
+    off,
     clock: status === 'live' ? ev.status?.displayClock || type.shortDetail : null,
     kickoff: new Date(ev.date).getTime(),
     venue: comp?.venue?.fullName ?? null,
-    odds: parseOdds(comp),
+    odds: parseOdds(comp?.odds?.[0]),
     periods,
   };
 }
 
-async function fetchFeed(feed: Feed, date: Date): Promise<Match[]> {
-  const root = await getJson(`${BASE}/${feed.path}/scoreboard?dates=${ymd(date)}`);
-  const logo = root?.leagues?.[0]?.logos?.[0]?.href ?? null;
-  return (root?.events ?? []).map((e: any) => parseMatch(feed, e, logo)).filter(Boolean) as Match[];
+const byKickoff = (a: Match, b: Match) => a.kickoff - b.kickoff;
+
+async function fetchFeed(feed: Feed, query: string): Promise<Match[]> {
+  const root = await getJson(`${BASE}/${pathOf(feed)}/scoreboard?${query}`, undefined, 20000);
+  const logo = feed.logo ?? root?.leagues?.[0]?.logos?.[0]?.href ?? null;
+  return (root?.events ?? []).map((e: any) => parseMatch({ ...feed, logo }, e)).filter(Boolean) as Match[];
 }
 
-/** Scoreboard for a sport on a day. Throws only if every feed fails. */
-export async function matchesFor(sport: Sport, date: Date): Promise<Match[]> {
-  const feeds = FEEDS.filter((f) => f.sport === sport);
-  const res = await Promise.allSettled(feeds.map((f) => fetchFeed(f, date)));
+async function manyFeeds(feeds: Feed[], query: string): Promise<Match[]> {
+  const res = await Promise.allSettled(feeds.map((f) => fetchFeed(f, query)));
   if (res.length && res.every((r) => r.status === 'rejected')) throw (res[0] as PromiseRejectedResult).reason;
-  const order = new Map(feeds.map((f, i) => [f.name, i]));
-  return res
-    .flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
-    .sort((x, y) => (order.get(x.league)! - order.get(y.league)!) || x.kickoff - y.kickoff);
+  return res.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+}
+
+/** Every football match ESPN lists for a day: all leagues and cups, in one request. */
+async function footballDay(date: Date): Promise<Match[]> {
+  const directory = leagueDirectory().catch(() => [] as LeagueInfo[]);
+  let root: any;
+  try {
+    root = await getJson(`${BASE}/soccer/all/scoreboard?dates=${ymd(date)}&limit=500`, undefined, 20000);
+  } catch {
+    // fall back to asking the main competitions one by one
+    const known = await directory;
+    const feeds = TOP_FOOTBALL.map((slug): Feed => {
+      const info = known.find((l) => l.slug === slug);
+      return { sport: 'football', slug, name: info?.name ?? slug, logo: info?.logo };
+    });
+    return manyFeeds(feeds, `dates=${ymd(date)}`);
+  }
+  const byId = new Map((await directory).map((l) => [l.id, l]));
+  return (root?.events ?? [])
+    .map((e: any) => {
+      // each event's uid carries the id of its competition: s:600~l:700~e:401878737
+      const info = byId.get(/~l:(\d+)/.exec(e?.uid ?? '')?.[1] ?? '');
+      const note = String(e?.competitions?.[0]?.altGameNote ?? '').split(',')[0];
+      return parseMatch({ sport: 'football', slug: info?.slug ?? 'all', name: info?.name || note || 'Other matches', logo: info?.logo }, e);
+    })
+    .filter(Boolean) as Match[];
+}
+
+// Competitions that had nothing on a day are not asked again for ten minutes.
+const quiet = new Map<string, number>();
+
+async function basketballDay(date: Date): Promise<Match[]> {
+  const day = ymd(date);
+  const ask = BASKETBALL_LEAGUES.filter((l) => Date.now() - (quiet.get(`${l.slug}:${day}`) ?? 0) > 10 * 60_000);
+  const res = await Promise.allSettled(
+    ask.map(async (l) => {
+      const college = /college/.test(l.slug) ? '&groups=50&limit=400' : '';
+      const list = await fetchFeed({ sport: 'basketball', slug: l.slug, name: l.name }, `dates=${day}${college}`);
+      if (!list.length) quiet.set(`${l.slug}:${day}`, Date.now());
+      return list;
+    }),
+  );
+  if (res.length && res.every((r) => r.status === 'rejected')) throw (res[0] as PromiseRejectedResult).reason;
+  return res.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+}
+
+/** All matches of a sport on a day, in kick-off order. */
+export async function matchesFor(sport: Sport, date: Date): Promise<Match[]> {
+  if (sport === 'f1') return [];
+  const list = await (sport === 'basketball' ? basketballDay(date) : footballDay(date));
+  return list.sort(byKickoff);
+}
+
+/** Upcoming matches or recent results of one competition, a month at a time (ESPN rejects date ranges). */
+export async function leagueMatches(slug: string, name: string, which: 'fixtures' | 'results'): Promise<Match[]> {
+  const step = which === 'fixtures' ? 1 : -1;
+  const info = (await leagueDirectory().catch(() => [] as LeagueInfo[])).find((l) => l.slug === slug);
+  const feed: Feed = { sport: 'football', slug, name: info?.name ?? name, logo: info?.logo };
+  const now = new Date();
+  const month = (n: number) => fetchFeed(feed, `dates=${ym(new Date(now.getFullYear(), now.getMonth() + n * step, 1))}&limit=500`);
+  const wanted = (m: Match) => (which === 'results' ? m.status === 'finished' : m.status !== 'finished' && m.kickoff > Date.now() - 4 * 3600_000);
+  const found = new Map<string, Match>();
+  let failed = 0;
+  let last: unknown;
+  for (const span of [[0, 1], [2, 3], [4, 5, 6]]) {
+    const res = await Promise.allSettled(span.map(month));
+    for (const r of res) {
+      if (r.status === 'fulfilled') r.value.filter(wanted).forEach((m) => found.set(m.id, m));
+      else {
+        failed++;
+        last = r.reason;
+      }
+    }
+    if (found.size >= 10) break;
+  }
+  if (!found.size && failed) throw last;
+  const out = [...found.values()].sort(byKickoff);
+  return which === 'results' ? out.reverse().slice(0, 60) : out.slice(0, 60);
 }
 
 function eventType(text: string, scoring: boolean): MatchEvent['type'] | null {
@@ -125,6 +205,7 @@ function eventType(text: string, scoring: boolean): MatchEvent['type'] | null {
 
 function parseRoster(r: any): Lineup | undefined {
   const players: LineupPlayer[] = (r?.roster ?? []).map((p: any) => ({
+    id: p.athlete?.id ? String(p.athlete.id) : undefined,
     name: p.athlete?.displayName ?? '',
     number: String(p.jersey ?? ''),
     pos: p.position?.abbreviation ?? '',
@@ -137,30 +218,64 @@ function parseRoster(r: any): Lineup | undefined {
   return { formation: r.formation ?? '', players };
 }
 
-export async function matchDetail(m: Match): Promise<MatchDetail> {
-  const root = await getJson(`${BASE}/${m.feed}/summary?event=${m.id}`);
+function parseBox(root: any, homeId: string): MatchDetail['box'] {
+  const out: { home: BoxPlayer[]; away: BoxPlayer[] } = { home: [], away: [] };
+  for (const t of root?.boxscore?.players ?? []) {
+    const side = String(t.team?.id) === homeId ? out.home : out.away;
+    const s = t.statistics?.[0];
+    const names: string[] = s?.names ?? s?.labels ?? [];
+    for (const a of s?.athletes ?? []) {
+      const stats: Record<string, string> = {};
+      names.forEach((n, i) => {
+        if (a.stats?.[i] != null) stats[n] = String(a.stats[i]);
+      });
+      side.push({
+        id: String(a.athlete?.id ?? ''),
+        name: a.athlete?.displayName ?? '',
+        photo: a.athlete?.headshot?.href ?? null,
+        number: String(a.athlete?.jersey ?? ''),
+        pos: a.athlete?.position?.abbreviation ?? '',
+        starter: !!a.starter,
+        played: !a.didNotPlay,
+        stats,
+      });
+    }
+  }
+  return out.home.length || out.away.length ? out : undefined;
+}
+
+/** Everything about one match. Works for any competition, so it needs only the id and the feed path. */
+export async function loadMatchDetail(id: string, feedPath: string): Promise<MatchDetail> {
+  const [kind, slugInPath] = feedPath.split('/');
+  const sport: Sport = kind === 'basketball' ? 'basketball' : 'football';
+  const root = await getJson(`${BASE}/${feedPath}/summary?event=${id}`, undefined, 20000);
   const comp = root?.header?.competitions?.[0];
-  const homeId = String(m.home.espnId);
-  const events: MatchEvent[] = (comp?.details ?? root?.keyEvents ?? [])
+  if (!comp) throw new Error('Match not found');
+
+  const slug: string = root.header.league?.slug ?? slugInPath;
+  const info = sport === 'football' ? (await leagueDirectory().catch(() => [] as LeagueInfo[])).find((l) => l.slug === slug) : undefined;
+  const name = info?.name ?? BASKETBALL_LEAGUES.find((l) => l.slug === slug)?.name ?? root.header.league?.name ?? '';
+  const match = parseMatch(
+    { sport, slug, name, logo: info?.logo },
+    { id, date: comp.date, status: comp.status, competitions: [{ ...comp, venue: root.gameInfo?.venue }] },
+  );
+  if (!match) throw new Error('Match not found');
+  const homeId = String(match.home.espnId);
+
+  const events: MatchEvent[] = (comp.details ?? root.keyEvents ?? [])
     .map((d: any): MatchEvent | null => {
       const text = d.type?.text ?? '';
       const t = eventType(text, !!d.scoringPlay);
       if (!t || t === 'sub') return null;
       const teamId = String(d.team?.id ?? '');
       const player = d.athletesInvolved?.[0]?.displayName ?? d.participants?.[0]?.athlete?.displayName ?? '';
-      return {
-        minute: d.clock?.displayValue ?? '',
-        type: t,
-        side: teamId === homeId ? 'home' : 'away',
-        player,
-        detail: text,
-      };
+      return { minute: d.clock?.displayValue ?? '', type: t, side: teamId === homeId ? 'home' : 'away', player, detail: text };
     })
     .filter(Boolean) as MatchEvent[];
 
   let homeLineup: Lineup | undefined;
   let awayLineup: Lineup | undefined;
-  for (const r of root?.rosters ?? []) {
+  for (const r of root.rosters ?? []) {
     const l = parseRoster(r);
     if (!l) continue;
     if (r.homeAway === 'home') homeLineup = l;
@@ -168,36 +283,18 @@ export async function matchDetail(m: Match): Promise<MatchDetail> {
   }
 
   const stats: StatRow[] = [];
-  const teams: any[] = root?.boxscore?.teams ?? [];
-  const th = teams.find((t) => t.homeAway === 'home') ?? teams[0];
-  const ta = teams.find((t) => t.homeAway === 'away') ?? teams[1];
+  const teams: any[] = root.boxscore?.teams ?? [];
+  const th = teams.find((t) => String(t.team?.id) === homeId) ?? teams.find((t) => t.homeAway === 'home') ?? teams[0];
+  const ta = teams.find((t) => t !== th);
   if (th && ta) {
     for (const s of th.statistics ?? []) {
       const o = (ta.statistics ?? []).find((x: any) => x.name === s.name);
       if (o && s.displayValue != null) stats.push({ label: s.label || s.name, home: String(s.displayValue), away: String(o.displayValue) });
     }
   }
-  const pickcenter = root?.pickcenter?.[0] ?? null;
-  const odds: Odds | null = pickcenter
-    ? {
-        provider: pickcenter.provider?.name || 'Bookmaker',
-        home: money(pickcenter.homeTeamOdds),
-        away: money(pickcenter.awayTeamOdds),
-        draw: money(pickcenter.drawOdds),
-        spread: pickcenter.details ?? null,
-        overUnder: Number.isFinite(Number(pickcenter.overUnder)) ? Number(pickcenter.overUnder) : null,
-      }
-    : m.odds ?? null;
+  const odds = parseOdds(root.pickcenter?.[0]) ?? match.odds ?? null;
 
-  // refresh the live score/status from the summary header when available
-  let match = m;
-  const cs: any[] = comp?.competitors ?? [];
-  const hh = cs.find((c) => c.homeAway === 'home');
-  const aa = cs.find((c) => c.homeAway === 'away');
-  if (hh && aa && m.status !== 'scheduled') {
-    match = { ...m, homeScore: Number(hh.score), awayScore: Number(aa.score) };
-  }
-  return { match, events, stats, homeLineup, awayLineup, headToHead: [], odds };
+  return { match, events, stats, homeLineup, awayLineup, box: sport === 'basketball' ? parseBox(root, homeId) : undefined, odds };
 }
 
 const NEWS: Record<Sport, string[]> = {
@@ -228,25 +325,4 @@ export async function newsFor(sport: Sport): Promise<NewsItem[]> {
     }
   }
   return out.sort((x, y) => y.published - x.published).slice(0, 40);
-}
-
-/** All matches of one competition between two dates (inclusive), newest data from the public scoreboard. */
-export async function leagueWindow(slug: string, name: string, from: Date, to: Date): Promise<Match[]> {
-  const feed: Feed = { sport: 'football', path: `soccer/${slug}`, name };
-  // ESPN rejects date ranges (HTTP 400), so ask one day at a time, in parallel.
-  const days: Date[] = [];
-  for (let t = from.getTime(); t <= to.getTime(); t += 86400000) days.push(new Date(t));
-  const res = await Promise.allSettled(days.map((d) => getJson(`${BASE}/${feed.path}/scoreboard?dates=${ymd(d)}`)));
-  const ok = res.filter((r): r is PromiseFulfilledResult<any> => r.status === 'fulfilled').map((r) => r.value);
-  if (!ok.length) throw new Error('Could not reach ESPN. Check your connection.');
-  const seen = new Set<string>();
-  const out: Match[] = [];
-  for (const root of ok) {
-    const logo = root?.leagues?.[0]?.logos?.[0]?.href ?? null;
-    for (const e of root?.events ?? []) {
-      const m = parseMatch(feed, e, logo);
-      if (m && !seen.has(String(m.id))) { seen.add(String(m.id)); out.push(m); }
-    }
-  }
-  return out.sort((a, b) => a.kickoff - b.kickoff);
 }

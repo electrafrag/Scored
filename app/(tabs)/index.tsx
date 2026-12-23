@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { matchesFor, newsFor } from '@/data/espn';
+import { Group, followsTeam, groupMatches, isLive } from '@/data/order';
 import type { Match } from '@/data/types';
 import { useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
@@ -11,10 +11,12 @@ import { Glass } from '@/ui/Glass';
 import { Img } from '@/ui/Img';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
+import { Enter } from '@/ui/Enter';
 import { LiveDot } from '@/ui/LiveDot';
-import { LeagueGroup, groupByLeague } from '@/ui/LeagueGroup';
+import { LeagueGroup } from '@/ui/LeagueGroup';
 import { statusText } from '@/ui/MatchRow';
 import { ErrorCard, SkeletonList } from '@/ui/Skeleton';
+import { useTheme } from '@/theme/theme';
 import { colors } from '@/theme/tokens';
 
 function greeting(name: string) {
@@ -29,7 +31,8 @@ function HeroCard({ m }: { m: Match }) {
   return (
     <Press onPress={() => r.push({ pathname: '/match/[id]', params: { id: m.id, feed: m.feed } })} style={{ width: 250 }}>
       <Glass variant="liquid" radius={28} interactive contentStyle={{ padding: 18, gap: 14 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          {m.leagueLogo ? <Img uri={m.leagueLogo} size={16} label={m.league} /> : null}
           <T k="micro" numberOfLines={1} style={{ flex: 1 }}>{m.league}</T>
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
             {st.live && <LiveDot />}
@@ -39,7 +42,7 @@ function HeroCard({ m }: { m: Match }) {
         {[{ t: m.home, s: m.homeScore }, { t: m.away, s: m.awayScore }].map((x, i) => (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Img uri={x.t.logo} size={30} label={x.t.name} />
-            <T k="headline" numberOfLines={1} style={{ flex: 1 }}>{x.t.name}</T>
+            <T k="headline" numberOfLines={1} style={{ flex: 1 }}>{x.t.name.length > 15 ? x.t.short ?? x.t.name : x.t.name}</T>
             <T k="num" style={{ fontSize: 24 }}>{m.status === 'scheduled' ? '' : x.s ?? '-'}</T>
           </View>
         ))}
@@ -51,49 +54,61 @@ function HeroCard({ m }: { m: Match }) {
 export default function Home() {
   const name = useStore((s) => s.name);
   const favTeams = useStore((s) => s.favTeams);
+  const favLeagues = useStore((s) => s.favLeagues);
   const sport = useStore((s) => s.sport);
-  const q = useAsync(() => matchesFor(sport === 'f1' ? 'football' : sport, new Date()), [sport], { pollMs: 30000 });
-  const news = useAsync(() => newsFor(sport), [sport]);
+  const theme = useTheme();
   const r = useRouter();
+  const feed = sport === 'basketball' ? 'basketball' : 'football';
+  const q = useAsync(async () => ({ feed, list: await matchesFor(feed, new Date()) }), [feed], { pollMs: 45000 });
+  const news = useAsync(() => newsFor(sport), [sport]);
+  const all = q.data?.feed === feed ? q.data.list : null;
 
-  const all = q.data ?? [];
-  const live = all.filter((m) => m.status === 'live' || m.status === 'halftime');
-  const favNames = useMemo(() => new Set(favTeams.map((t) => t.name.toLowerCase())), [favTeams]);
-  const mine = all.filter((m) => favNames.has(m.home.name.toLowerCase()) || favNames.has(m.away.name.toLowerCase()));
-  const upcoming = all.filter((m) => m.status === 'scheduled').slice(0, 6);
+  const { live, mine, upcoming } = useMemo(() => {
+    const groups = groupMatches(all ?? [], favLeagues, favTeams);
+    const ours = groupMatches((all ?? []).filter((m) => followsTeam(m, favTeams)), favLeagues, favTeams);
+    // The next kick-offs, followed and big competitions first.
+    let room = 8;
+    const next: Group[] = [];
+    for (const g of groups) {
+      if (room <= 0) break;
+      const items = g.items.filter((m) => m.status === 'scheduled' && !m.off && !followsTeam(m, favTeams)).slice(0, Math.min(room, 4));
+      if (!items.length) continue;
+      next.push({ ...g, items });
+      room -= items.length;
+    }
+    return { live: groups.flatMap((g) => g.items).filter(isLive).slice(0, 10), mine: ours, upcoming: next };
+  }, [all, favLeagues, favTeams]);
+
+  const openLeague = (g: Group) => (g.sport === 'football' && g.slug ? () => r.push({ pathname: '/league/[id]', params: { id: g.slug! } }) : undefined);
+  const groupList = (groups: Group[]) => groups.map((g, i) => <LeagueGroup key={g.key} title={g.title} logo={g.logo} items={g.items} live={g.live} i={i} onOpen={openLeague(g)} />);
+  const allScores = (
+    <Press onPress={() => r.push('/scores')} hitSlop={10}>
+      <T k="caption" style={{ color: theme.accentSoft }}>All scores</T>
+    </Press>
+  );
 
   return (
-    <Screen tabs onRefresh={() => { q.reload(); news.reload(); }} refreshing={false}>
+    <Screen tabs onRefresh={() => { q.reload(); news.reload(); }}>
       <T k="caption">{new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</T>
       <T k="display" style={{ marginTop: 2 }}>{greeting(name)}</T>
 
-      {q.loading && !q.data ? (
-        <View style={{ marginTop: 24 }}><SkeletonList rows={3} h={110} /></View>
-      ) : q.error && !q.data ? (
-        <View style={{ marginTop: 24 }}><ErrorCard message={q.error} onRetry={q.reload} /></View>
+      {!all ? (
+        <View style={{ marginTop: 24 }}>{q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={110} />}</View>
       ) : (
         <>
           {live.length > 0 && (
-            <Section title="Live now">
+            <Section title="Live now" right={allScores}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 18 }} style={{ marginHorizontal: -18, paddingHorizontal: 18 }}>
                 {live.map((m) => <HeroCard key={m.id} m={m} />)}
               </ScrollView>
             </Section>
           )}
-          {mine.length > 0 && (
-            <Section title="Your teams">
-              {groupByLeague(mine).map((g, i) => <LeagueGroup key={g.league} {...g} i={i} />)}
-            </Section>
-          )}
-          {upcoming.length > 0 && (
-            <Section title="Coming up today" right={<Press onPress={() => r.push('/scores')}><T k="caption" style={{ color: colors.violetSoft }}>All scores</T></Press>}>
-              {groupByLeague(upcoming).map((g, i) => <LeagueGroup key={g.league} {...g} i={i} />)}
-            </Section>
-          )}
+          {mine.length > 0 && <Section title="Your teams">{groupList(mine)}</Section>}
+          {upcoming.length > 0 && <Section title="Coming up today" right={live.length ? undefined : allScores}>{groupList(upcoming)}</Section>}
           {!live.length && !mine.length && !upcoming.length && (
-            <Section title="Today">
+            <Section title="Today" right={allScores}>
               <Glass variant="frost" radius={24} contentStyle={{ padding: 20 }}>
-                <T k="body">Nothing scheduled today. Check the Scores tab for upcoming days.</T>
+                <T k="body">{all.length ? "Today's matches have finished. Open All scores for the results." : 'Nothing scheduled today. Pick another day under All scores.'}</T>
               </Glass>
             </Section>
           )}
@@ -102,7 +117,7 @@ export default function Home() {
 
       {news.data && news.data.length > 0 && (
         <Section title="Headlines">
-          <Animated.View entering={FadeInDown.duration(300)}>
+          <Enter>
             <Glass variant="frost" radius={26}>
               {news.data.slice(0, 5).map((n, i) => (
                 <Press key={n.url} onPress={() => Linking.openURL(n.url)} scale={0.99}>
@@ -112,7 +127,7 @@ export default function Home() {
                 </Press>
               ))}
             </Glass>
-          </Animated.View>
+          </Enter>
         </Section>
       )}
     </Screen>
