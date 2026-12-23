@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the APK on the emulator, launches it, walks the tabs and prints small screenshots (base64 JPEG) into the log.
+# Installs the APK on the emulator, walks the app and prints small screenshots (base64 JPEG) into the log.
 APK="$1"
 pip install -q pillow 2>/dev/null
 adb shell settings put global hide_error_dialogs 1
@@ -15,47 +15,85 @@ import sys,base64,io
 from PIL import Image
 n=sys.argv[1]
 im=Image.open(f'/tmp/{n}.png').convert('RGB')
-w=480; im=im.resize((w,int(im.height*w/im.width)))
-b=io.BytesIO(); im.save(b,'JPEG',quality=62)
+w=420; im=im.resize((w,int(im.height*w/im.width)))
+b=io.BytesIO(); im.save(b,'JPEG',quality=60)
 print(f'SHOT_BEGIN {n}'); print(base64.b64encode(b.getvalue()).decode()); print('SHOT_END')
 PY
 }
 W=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); WW=${W%x*}; HH=${W#*x}
-shot onboarding
-for i in 1 2 3 4; do adb shell input tap $((WW/2)) $((HH*915/1000)); sleep 5; done
-sleep 15
-shot home
-Y=$((HH*955/1000))
-for t in "scores 300" "search 500" "news 700" "profile 900"; do
-  set -- $t
-  adb shell input tap $((WW*$2/1000)) $Y
-  sleep 12
-  shot $1
-done
-# Profile further down, then the inner screens (deep links).
-adb shell input swipe $((WW/2)) $((HH*75/100)) $((WW/2)) $((HH*25/100)) 400; sleep 4; shot profile_more
 DPI=$(adb shell wm density | grep -oE '[0-9]+' | tail -1); echo "SCREEN ${WW}x${HH} density ${DPI}"
-tap_text() { # label fallback_x_dp fallback_y_dp
+find_xy() { # attribute value
   adb shell rm -f /sdcard/ui.xml
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  xy=$(adb shell cat /sdcard/ui.xml 2>/dev/null | python3 -c '
+  adb shell cat /sdcard/ui.xml 2>/dev/null | python3 -c '
 import sys,re
-m=re.search(r"text=\"%s\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"" % re.escape(sys.argv[1]), sys.stdin.read())
+a,v=sys.argv[1],sys.argv[2]
+m=re.search(r"%s=\"%s\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"" % (a, re.escape(v)), sys.stdin.read())
 if m:
-    a,b,c,d=map(int,m.groups()); print((a+c)//2,(b+d)//2)
-' "$1")
-  if [ -n "$xy" ]; then echo "TAP $1 found at $xy"; else xy="$(($2*DPI/160)) $(($3*DPI/160))"; echo "TAP $1 fallback $xy"; fi
-  adb shell input tap $xy
+    x1,y1,x2,y2=map(int,m.groups()); print((x1+x2)//2,(y1+y2)//2)
+' "$1" "$2"
+}
+tap_on() { # attribute value
+  xy=$(find_xy "$1" "$2")
+  if [ -n "$xy" ]; then echo "TAP $2 at $xy"; adb shell input tap $xy; return 0; fi
+  echo "TAP $2 NOT FOUND"; return 1
+}
+down() { adb shell input swipe $((WW/2)) $((HH*76/100)) $((WW/2)) $((HH*28/100)) 350; }
+up() { adb shell input swipe $((WW/2)) $((HH*30/100)) $((WW/2)) $((HH*90/100)) 150; }
+scroll_to() { # attribute value: scroll down until it is on screen, clear of the tab bar
+  for i in 1 2 3 4 5 6 7 8; do
+    xy=$(find_xy "$1" "$2"); y=${xy#* }
+    if [ -n "$xy" ] && [ "$y" -lt $((HH*85/100)) ]; then return 0; fi
+    down; sleep 2
+  done
+  return 1
 }
 open_link() { adb shell "am start -a android.intent.action.VIEW -d '$1' com.scored.rn" >/dev/null; }
-open_link 'scored://league/esp.1'; sleep 18; shot league_table
-tap_text Fixtures 130 117; sleep 22; shot league_fixtures
-tap_text Results 216 117; sleep 22; shot league_results
-tap_text Scorers 300 117; sleep 25; shot league_scorers
+Y=$((HH*955/1000))
+tab() { adb shell input tap $((WW*$1/1000)) $Y; }
+
+shot onboarding
+for i in 1 2 3 4; do adb shell input tap $((WW/2)) $((HH*915/1000)); sleep 5; done
+sleep 20
+shot home
+
+tab 300; sleep 20; shot scores
+down; sleep 4; shot scores_scrolled
+# a busy day: Saturday's fixtures
+up; up; sleep 3; tap_on text 26; sleep 15; shot scores_busy; down; sleep 4; shot scores_busy_scrolled
+up; up; up; sleep 3
+tap_on text Basketball; sleep 18; shot basketball
+# yesterday's games are finished: open one and look at its box score
+YDAY=$(( $(adb shell date +%-d | tr -d '\r') - 1 ))
+tap_on text $YDAY; sleep 15; tap_on text FT; sleep 20; shot nba_match
+tap_on text Players; sleep 20; shot nba_box
+adb shell input keyevent KEYCODE_BACK; sleep 4
+tap_on text "Formula 1"; sleep 25; shot f1; down; sleep 12; shot f1_drivers
+up; up; sleep 3; tap_on text Football; sleep 4
+
+tab 500; sleep 22; shot search; down; sleep 10; shot search_more
+tab 900; sleep 8; shot profile
+down; sleep 4; shot theme
+scroll_to content-desc Sunset && tap_on content-desc Sunset; sleep 2
+scroll_to text Waves && tap_on text Waves; sleep 5; shot theme_waves
+tab 100; sleep 8; shot home_waves
+tab 900; sleep 6
+up; up; up; sleep 3
+scroll_to text "One colour" && tap_on text "One colour"; sleep 2
+scroll_to content-desc "Colour #2AEA8A" && tap_on content-desc "Colour #2AEA8A"; sleep 2
+scroll_to text Aurora && tap_on text Aurora; sleep 5; shot theme_one
+
+open_link 'scored://league/eng.1'; sleep 18; shot league_table
+tap_on text Fixtures; sleep 18; shot league_fixtures
+open_link 'scored://league/eng.fa'; sleep 18; shot cup
 open_link 'scored://team/86?league=esp.1'; sleep 22; shot team
-open_link 'scored://player/253989'; sleep 22; shot player
+tap_on text Squad; sleep 25; shot squad
+up; sleep 3; tap_on text Results; sleep 6; tap_on text FT; sleep 20; shot match
+tap_on text Lineups; sleep 25; shot lineups; down; sleep 8; shot lineups_more
+open_link 'scored://player/253989'; sleep 25; shot player; down; sleep 6; shot player_more
+open_link 'scored://player/1966?sport=basketball&league=nba'; sleep 22; shot nba_player
 adb logcat -d > logcat.txt
 echo "--- process alive? ---"
 adb shell pidof com.scored.rn || echo "NOT RUNNING"
 echo "--- crash lines ---"
-grep -E "FATAL EXCEPTION|ReactNativeJS.*(Error|error)|SIGSEGV|Fatal signal" logcat.txt | head -40
+grep -E "FATAL EXCEPTION|ANR in com.scored|ReactNativeJS.*(Error|error|TypeError)|SIGSEGV|Fatal signal" logcat.txt | head -40
