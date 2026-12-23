@@ -86,9 +86,11 @@ export default function LeagueScreen() {
   const teamName = (id: string) => rows.find((x) => x.id === id)?.name ?? '';
   const board: Leader[] = tab === 'scorers' ? leaders.data?.goals ?? [] : leaders.data?.assists ?? [];
   const openTeam = (id: string) => r.push({ pathname: '/team/[id]', params: { id, league: slug } });
+  // ESPN's season name repeats the league ("2026-27 English Premier League"); the years are enough here
+  const years = /^\d{4}(-\d{2,4})?/.exec(table.data?.season ?? '')?.[0];
 
   return (
-    <Screen back title={name} subtitle={hasTable ? table.data?.season : undefined} right={<FollowButton compact on={fav} onPress={() => toggleLeague(slug)} />}>
+    <Screen back title={name} subtitle={hasTable ? (years ? `${years} season` : table.data?.season) : undefined} right={<FollowButton compact on={fav} onPress={() => toggleLeague(slug)} />}>
       <Chips<Tab> items={tabs.map((t) => ({ id: t, label: LABEL[t] }))} value={tab} onChange={setPicked} />
 
       <View style={{ marginTop: 18 }}>

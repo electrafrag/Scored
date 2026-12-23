@@ -101,7 +101,7 @@ export default function PlayerScreen() {
                   {stats.map((s) => (
                     <View key={s.name} style={{ width: '33.33%', marginBottom: 14, paddingRight: 6 }}>
                       <T k="num" style={{ fontSize: 24 }}>{s.value}</T>
-                      <T k="caption" numberOfLines={2} style={{ fontSize: 11 }}>{s.display}</T>
+                      <T k="caption" numberOfLines={3} style={{ fontSize: 11 }}>{s.display}</T>
                     </View>
                   ))}
                 </Glass>

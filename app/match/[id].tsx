@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronRight, CircleDot, Square } from 'lucide-react-native';
 import { loadMatchDetail } from '@/data/espn';
@@ -59,6 +59,7 @@ export default function MatchScreen() {
   const { id, feed = 'soccer/all' } = useLocalSearchParams<{ id: string; feed?: string }>();
   const r = useRouter();
   const theme = useTheme();
+  const { width } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('summary');
   const [done, setDone] = useState(false);
   const q = useAsync(() => loadMatchDetail(id, feed), [id, feed], { pollMs: done ? undefined : 25000 });
@@ -68,6 +69,11 @@ export default function MatchScreen() {
   const basketball = m?.sport === 'basketball';
   const big = Math.max(m?.homeScore ?? 0, m?.awayScore ?? 0) >= 100;
   useEffect(() => setDone(m?.status === 'finished'), [m?.status]);
+  // basketball has no goal-by-goal summary, so it opens on the box score
+  const shown: Tab = basketball && tab === 'summary' ? 'lineups' : tab;
+  // roughly how many letters fit on one line under each crest
+  const perLine = Math.floor((width - 76 - (big ? 116 : 96)) / 2 / 8);
+  const headName = (t: Team) => (t.short && (t.name.length > perLine * 2 || t.name.split(' ').some((w) => w.length > perLine)) ? t.short : t.name);
 
   const openTeam = (teamId?: string) => {
     if (teamId && m && !basketball) r.push({ pathname: '/team/[id]', params: { id: teamId, league: m.leagueSlug ?? 'all' } });
@@ -79,7 +85,7 @@ export default function MatchScreen() {
   const side = (team: Team) => (
     <Press onPress={() => openTeam(team.espnId)} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
       <Img uri={team.logo} size={56} label={team.name} />
-      <T k="headline" numberOfLines={2} style={{ textAlign: 'center', fontSize: 14 }}>{team.name}</T>
+      <T k="headline" numberOfLines={2} style={{ textAlign: 'center', fontSize: 14 }}>{headName(team)}</T>
     </Press>
   );
 
@@ -91,7 +97,7 @@ export default function MatchScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               {side(m.home)}
               <View style={{ alignItems: 'center', minWidth: 96 }}>
-                <T k="display" style={{ fontSize: big ? 28 : 40, lineHeight: big ? 34 : 44 }}>{m.status === 'scheduled' ? '-' : `${m.homeScore ?? 0} - ${m.awayScore ?? 0}`}</T>
+                <T k="display" style={{ fontSize: big ? (width < 360 ? 24 : 28) : 40, lineHeight: big ? 34 : 44 }}>{m.status === 'scheduled' ? '-' : `${m.homeScore ?? 0} - ${m.awayScore ?? 0}`}</T>
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 4 }}>
                   {st?.live && <LiveDot />}
                   <T k="caption" style={{ color: st?.live ? colors.live : colors.inkDim }}>{st?.text}</T>
@@ -115,12 +121,12 @@ export default function MatchScreen() {
           ) : null}
 
           <View style={{ marginTop: 18 }}>
-            <Chips<Tab> items={[{ id: 'summary', label: 'Summary' }, { id: 'lineups', label: basketball ? 'Players' : 'Lineups' }, { id: 'stats', label: 'Stats' }, { id: 'odds', label: 'Odds' }]} value={tab} onChange={setTab} />
+            <Chips<Tab> items={[...(basketball ? [] : [{ id: 'summary' as const, label: 'Summary' }]), { id: 'lineups', label: basketball ? 'Players' : 'Lineups' }, { id: 'stats', label: 'Stats' }, { id: 'odds', label: 'Odds' }]} value={shown} onChange={setTab} />
           </View>
 
-          {tab === 'summary' && (
+          {shown === 'summary' && (
             <Section title="Key events">
-              {d.events.length === 0 ? <Empty text={m.off ? `This match is marked ${m.off.toLowerCase().replace('.', '')}.` : m.status === 'scheduled' ? 'Kick-off is still to come.' : basketball ? 'Open Players and Stats for the numbers.' : 'No goals or cards recorded yet.'} /> : (
+              {d.events.length === 0 ? <Empty text={m.off ? `This match is marked ${m.off.toLowerCase().replace('.', '')}.` : m.status === 'scheduled' ? 'Kick-off is still to come.' : 'No goals or cards recorded yet.'} /> : (
                 <Enter>
                   <Glass variant="frost" radius={26}>
                     {d.events.map((e, i) => (
@@ -139,7 +145,7 @@ export default function MatchScreen() {
             </Section>
           )}
 
-          {tab === 'lineups' && basketball && (
+          {shown === 'lineups' && basketball && (
             <Section title="Box score">
               {d.box && (d.box.home.length || d.box.away.length) ? (
                 <Enter>
@@ -150,7 +156,7 @@ export default function MatchScreen() {
             </Section>
           )}
 
-          {tab === 'lineups' && !basketball && (
+          {shown === 'lineups' && !basketball && (
             <Section title="Starting XI">
               {d.homeLineup || d.awayLineup ? (
                 <Enter>
@@ -178,7 +184,7 @@ export default function MatchScreen() {
             </Section>
           )}
 
-          {tab === 'stats' && (
+          {shown === 'stats' && (
             <Section title="Match stats">
               {d.stats.length === 0 ? <Empty text="No statistics available yet." /> : (
                 <Enter>
@@ -207,7 +213,7 @@ export default function MatchScreen() {
             </Section>
           )}
 
-          {tab === 'odds' && (
+          {shown === 'odds' && (
             <Section title="Betting odds">
               {d.odds ? (
                 <Enter>

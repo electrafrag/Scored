@@ -45,7 +45,7 @@ function Row({ pos, name, sub, value, face, first }: RowProps) {
       <T k="headline" style={{ width: 24, color: colors.inkFaint }}>{pos}</T>
       {face}
       <View style={{ flex: 1 }}>
-        <T k="headline" numberOfLines={1} style={{ fontSize: 15 }}>{name}</T>
+        <T k="headline" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontSize: 15 }}>{name}</T>
         {sub ? <T k="caption" numberOfLines={1}>{sub}</T> : null}
       </View>
       <T k="headline" style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 15 }}>{value}</T>

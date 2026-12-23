@@ -63,14 +63,15 @@ export function Pitch({ home, away, homeName, awayName, onPlayer }: { home?: Lin
   const { width } = useWindowDimensions();
   const theme = useTheme();
   const w = width - 36;
-  const h = w * 1.62;
   const hr = home ? toRows(home) : [];
   const ar = away ? toRows(away).reverse() : [];
   const line = 'rgba(255,255,255,0.28)';
-  const half = h / 2;
+  // tall enough that faces and names in neighbouring lines never touch (62 per line)
+  const half = Math.max(w * 0.81, Math.max(hr.length, ar.length) * 62 + 40);
+  const h = half * 2;
   const rowsLayout = (rows: LineupPlayer[][], top: number, color: string) =>
     rows.map((row, ri) => (
-      <View key={ri} style={{ position: 'absolute', top: top + (half - 70) * ((ri + 0.5) / rows.length) + 12, left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-evenly', paddingHorizontal: 6 }}>
+      <View key={ri} style={{ position: 'absolute', top: top + ri * ((half - 36) / rows.length), left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-evenly', paddingHorizontal: 6 }}>
         {row.map((p) => <Dot key={p.name + p.number} p={p} color={color} onPress={onPlayer} />)}
       </View>
     ));
@@ -85,8 +86,8 @@ export function Pitch({ home, away, homeName, awayName, onPlayer }: { home?: Lin
       </Svg>
       <T k="micro" numberOfLines={1} style={{ position: 'absolute', top: 14, left: 18, right: 18, color: theme.accentSoft }}>{homeName} {home?.formation}</T>
       <T k="micro" numberOfLines={1} style={{ position: 'absolute', bottom: 14, left: 18, right: 18, color: theme.second }}>{awayName} {away?.formation}</T>
-      {rowsLayout(hr, 14, theme.accent)}
-      {rowsLayout(ar, half, theme.second)}
+      {rowsLayout(hr, 32, theme.accent)}
+      {rowsLayout(ar, half + 8, theme.second)}
     </Glass>
   );
 }

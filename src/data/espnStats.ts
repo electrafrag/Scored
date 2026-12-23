@@ -186,6 +186,9 @@ export type PlayerPage = {
   splits: StatSplit[]; games: GameLine[]; gameLabels: { name: string; label: string }[]; history: { id: string; name: string; logo: string; seasons: string; current: boolean }[];
 };
 
+const splitRank = (label: string) =>
+  /Nations League|World Cup|Friendl|Qualif|\bEuro\b|European Championship|Copa Am|Africa Cup|Asian Cup|Gold Cup|Olympic/i.test(label) ? 2 : /Champions|Europa|Conference|Cup|Copa|Coppa|Pokal|Coupe|Shield|Trophy/i.test(label) ? 1 : 0;
+
 export async function playerPage(id: string, sport: 'football' | 'basketball' = 'football', league = 'nba'): Promise<PlayerPage> {
   const base = sport === 'basketball' ? `${W}/common/v3/sports/basketball/${league}/athletes/${id}` : `${W}/common/v3/sports/soccer/athletes/${id}`;
   const [a, ov, gl, bio] = await Promise.all([
@@ -202,6 +205,7 @@ export async function playerPage(id: string, sport: 'football' | 'basketball' = 
     label: s.displayName,
     stats: (s.stats ?? []).map((v: string, i: number) => ({ name: names[i], label: labels[i], display: display[i] ?? labels[i], value: Number(v) })),
   }));
+  if (sport === 'football') splits.sort((a, b) => splitRank(a.label) - splitRank(b.label));
 
   const gNames: string[] = gl?.names ?? [];
   const gLabels = gNames.map((n, i) => ({ name: n, label: gl?.labels?.[i] ?? n }));

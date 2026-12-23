@@ -8,7 +8,6 @@ type Feed = { sport: Sport; slug: string; name: string; logo?: string | null };
 const pathOf = (f: Feed) => `${f.sport === 'basketball' ? 'basketball' : 'soccer'}/${f.slug}`;
 
 const two = (n: number) => String(n).padStart(2, '0');
-const ymd = (d: Date) => `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}`;
 const ym = (d: Date) => `${d.getFullYear()}${two(d.getMonth() + 1)}`;
 
 function americanToDecimal(v: number): number | null {
@@ -116,11 +115,11 @@ async function manyFeeds(feeds: Feed[], query: string): Promise<Match[]> {
 }
 
 /** Every football match ESPN lists for a day: all leagues and cups, in one request. */
-async function footballDay(date: Date): Promise<Match[]> {
+async function footballDay(day: string): Promise<Match[]> {
   const directory = leagueDirectory().catch(() => [] as LeagueInfo[]);
   let root: any;
   try {
-    root = await getJson(`${BASE}/soccer/all/scoreboard?dates=${ymd(date)}&limit=500`, undefined, 20000);
+    root = await getJson(`${BASE}/soccer/all/scoreboard?dates=${day}&limit=500`, undefined, 20000);
   } catch {
     // fall back to asking the main competitions one by one
     const known = await directory;
@@ -128,7 +127,7 @@ async function footballDay(date: Date): Promise<Match[]> {
       const info = known.find((l) => l.slug === slug);
       return { sport: 'football', slug, name: info?.name ?? slug, logo: info?.logo };
     });
-    return manyFeeds(feeds, `dates=${ymd(date)}`);
+    return manyFeeds(feeds, `dates=${day}`);
   }
   const byId = new Map((await directory).map((l) => [l.id, l]));
   return (root?.events ?? [])
@@ -144,8 +143,7 @@ async function footballDay(date: Date): Promise<Match[]> {
 // Competitions that had nothing on a day are not asked again for ten minutes.
 const quiet = new Map<string, number>();
 
-async function basketballDay(date: Date): Promise<Match[]> {
-  const day = ymd(date);
+async function basketballDay(day: string): Promise<Match[]> {
   const ask = BASKETBALL_LEAGUES.filter((l) => Date.now() - (quiet.get(`${l.slug}:${day}`) ?? 0) > 10 * 60_000);
   const res = await Promise.allSettled(
     ask.map(async (l) => {
@@ -159,11 +157,22 @@ async function basketballDay(date: Date): Promise<Match[]> {
   return res.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
 }
 
-/** All matches of a sport on a day, in kick-off order. */
+// ESPN files a match under its US Eastern date. East of America a night game belongs to the viewer's
+// next day, so ask for every Eastern date their day touches and keep what kicks off inside it.
+function espnDates(start: number, end: number): string[] {
+  const at = (ms: number, hoursBehind: number) => new Date(ms - hoursBehind * 3600_000).toISOString().slice(0, 10).replace(/-/g, '');
+  return [...new Set([at(start, 5), at(end - 1, 4)])];
+}
+
+/** All matches of a sport on the viewer's calendar day, in kick-off order. */
 export async function matchesFor(sport: Sport, date: Date): Promise<Match[]> {
   if (sport === 'f1') return [];
-  const list = await (sport === 'basketball' ? basketballDay(date) : footballDay(date));
-  return list.sort(byKickoff);
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
+  const load = sport === 'basketball' ? basketballDay : footballDay;
+  const days = await Promise.all(espnDates(start, end).map(load));
+  const found = new Map(days.flat().map((m) => [m.id, m]));
+  return [...found.values()].filter((m) => m.kickoff >= start && m.kickoff < end).sort(byKickoff);
 }
 
 /** Upcoming matches or recent results of one competition, a month at a time (ESPN rejects date ranges). */

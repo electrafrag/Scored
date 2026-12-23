@@ -10,6 +10,7 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { Backdrop } from '@/ui/Backdrop';
+import { TopScrim } from '@/ui/TopScrim';
 import { hydrate, useStore } from '@/state/store';
 import { registerBackgroundAlerts, setupNotifications } from '@/services/alerts';
 
@@ -60,6 +61,7 @@ export default function Root() {
               <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
               <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
             </Stack>
+            <TopScrim />
           </View>
         </BottomSheetModalProvider>
       </SafeAreaProvider>

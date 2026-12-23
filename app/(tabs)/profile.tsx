@@ -124,7 +124,7 @@ export default function Profile() {
         <Glass variant="frost" radius={26} contentStyle={{ padding: 16, gap: 12 }}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <KeyRound size={16} color={colors.inkDim} />
-            <T k="caption">Optional API-Sports key. Everything currently runs on free ESPN data, so no key is needed.</T>
+            <T k="caption" style={{ flex: 1 }}>Optional API-Sports key. Everything currently runs on free ESPN data, so no key is needed.</T>
           </View>
           <TextInput value={key} onChangeText={setKey} placeholder="Paste key" placeholderTextColor={colors.inkFaint} autoCapitalize="none" autoCorrect={false} secureTextEntry style={{ color: colors.ink, fontFamily: font.medium, fontSize: 14, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)' }} />
           <View style={{ flexDirection: 'row', gap: 10 }}>

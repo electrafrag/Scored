@@ -23,7 +23,7 @@ function Tile({ label, onPress, children }: { label: string; onPress: () => void
   return (
     <Press onPress={onPress} style={{ width: 82, alignItems: 'center', gap: 8 }}>
       {children}
-      <T k="caption" numberOfLines={1} style={{ textAlign: 'center', fontSize: 11 }}>{label}</T>
+      <T k="caption" numberOfLines={2} style={{ textAlign: 'center', fontSize: 11, lineHeight: 14 }}>{label}</T>
     </Press>
   );
 }
