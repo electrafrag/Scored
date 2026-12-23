@@ -12,11 +12,12 @@ import { FollowButton } from '@/ui/FollowButton';
 import { Glass } from '@/ui/Glass';
 import { Img, PlayerImg } from '@/ui/Img';
 import { Press } from '@/ui/Press';
+import { TeamOverview } from '@/ui/TeamOverview';
 import { T } from '@/ui/Text';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { colors } from '@/theme/tokens';
 
-type Tab = 'fixtures' | 'results' | 'squad' | 'injuries';
+type Tab = 'overview' | 'fixtures' | 'results' | 'squad' | 'injuries';
 const GROUPS = [
   { key: 'G', title: 'Goalkeepers' },
   { key: 'D', title: 'Defenders' },
@@ -71,7 +72,7 @@ function PlayerLine({ p, first, right, sub, onPress }: { p: SquadMember; first: 
 export default function TeamScreen() {
   const { id, league = 'all' } = useLocalSearchParams<{ id: string; league?: string }>();
   const r = useRouter();
-  const [tab, setTab] = useState<Tab>('fixtures');
+  const [tab, setTab] = useState<Tab>('overview');
   const favTeams = useStore((s) => s.favTeams);
   const q = useAsync(() => teamPage(league, id), [league, id]);
   const t = q.data;
@@ -102,9 +103,10 @@ export default function TeamScreen() {
             </Glass>
           </Enter>
           <View style={{ marginTop: 18 }}>
-            <Chips<Tab> items={[{ id: 'fixtures', label: 'Fixtures' }, { id: 'results', label: 'Results' }, { id: 'squad', label: 'Squad' }, { id: 'injuries', label: `Injuries${hurt.length ? ` (${hurt.length})` : ''}` }]} value={tab} onChange={setTab} />
+            <Chips<Tab> items={[{ id: 'overview', label: 'Overview' }, { id: 'fixtures', label: 'Fixtures' }, { id: 'results', label: 'Results' }, { id: 'squad', label: 'Squad' }, { id: 'injuries', label: `Injuries${hurt.length ? ` (${hurt.length})` : ''}` }]} value={tab} onChange={setTab} />
           </View>
           <View style={{ marginTop: 18 }}>
+            {tab === 'overview' ? <TeamOverview t={t} onMatch={openMatch} onPlayer={openPlayer} /> : null}
             {(tab === 'fixtures' || tab === 'results') && (list.length ? (
               <Enter key={tab}>
                 <Glass variant="frost" radius={26}>{list.map((f, i) => <FixtureLine key={f.id} f={f} last={i === list.length - 1} onPress={() => openMatch(f)} />)}</Glass>
