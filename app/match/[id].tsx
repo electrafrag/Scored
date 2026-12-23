@@ -16,6 +16,7 @@ import { T } from '@/ui/Text';
 import { LiveDot } from '@/ui/LiveDot';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { statusText } from '@/ui/MatchRow';
+import { fitName } from '@/ui/names';
 import { useTheme } from '@/theme/theme';
 import { colors } from '@/theme/tokens';
 
@@ -32,11 +33,12 @@ const COLS = ['MIN', 'PTS', 'REB', 'AST'];
 const byRole = (a: BoxPlayer, b: BoxPlayer) => Number(b.starter) - Number(a.starter) || Number(b.played) - Number(a.played) || (Number(b.stats.MIN) || 0) - (Number(a.stats.MIN) || 0);
 
 function BoxTeam({ team, players, onPlayer }: { team: Team; players: BoxPlayer[]; onPlayer: (p: BoxPlayer) => void }) {
+  const { width } = useWindowDimensions();
   return (
     <Glass variant="frost" radius={24} style={{ marginBottom: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 8 }}>
         <Img uri={team.logo} size={22} label={team.name} />
-        <T k="micro" numberOfLines={1} style={{ flex: 1 }}>{team.name}</T>
+        <T k="micro" numberOfLines={1} style={{ flex: 1 }}>{fitName(team, Math.floor((width - 224) / 7.5))}</T>
         {COLS.map((h) => <T key={h} k="micro" style={{ width: 27, textAlign: 'center', letterSpacing: 0.4 }}>{h}</T>)}
       </View>
       {[...players].sort(byRole).map((p) => (
@@ -86,12 +88,16 @@ export default function MatchScreen() {
     if (!playerId || !m) return;
     r.push({ pathname: '/player/[id]', params: basketball ? { id: playerId, sport: 'basketball', league: m.leagueSlug ?? 'nba' } : { id: playerId } });
   };
-  const side = (team: Team) => (
-    <Press onPress={() => openTeam(team.espnId)} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
-      <Img uri={team.logo} size={56} label={team.name} />
-      <T k="headline" numberOfLines={2} style={{ textAlign: 'center', fontSize: 14 }}>{headName(team)}</T>
-    </Press>
-  );
+  const side = (team: Team) => {
+    const label = headName(team);
+    const oneWord = !label.includes(' '); // shrink a single long word rather than splitting it
+    return (
+      <Press onPress={() => openTeam(team.espnId)} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+        <Img uri={team.logo} size={56} label={team.name} />
+        <T k="headline" numberOfLines={oneWord ? 1 : 2} adjustsFontSizeToFit={oneWord} minimumFontScale={0.7} style={{ textAlign: 'center', fontSize: 14, alignSelf: 'stretch' }}>{label}</T>
+      </Press>
+    );
+  };
 
   return (
     <Screen back title={m ? m.league || 'Match' : 'Match'} subtitle={m ? new Date(m.kickoff).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : undefined} onRefresh={q.reload}>

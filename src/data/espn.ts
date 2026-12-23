@@ -66,7 +66,8 @@ function parseMatch(feed: Feed, ev: any): Match | null {
     id: c.team?.id ?? c.id,
     espnId: String(c.team?.id ?? c.id),
     name: c.team?.displayName || c.team?.name || 'Team',
-    short: c.team?.shortDisplayName || undefined,
+    // the basketball match summary has no short name: use the nickname, or the school for college sides
+    short: c.team?.shortDisplayName || (feed.sport === 'basketball' ? (/college/.test(feed.slug) ? c.team?.location : c.team?.name) : undefined) || undefined,
     logo: c.team?.logo ?? c.team?.logos?.[0]?.href ?? null,
   });
   const num = (v: any) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
