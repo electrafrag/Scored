@@ -4,6 +4,7 @@ import { ScrollView } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import { Search as SearchIcon, Star } from 'lucide-react-native';
 import { type Hit, LEAGUES, espnSearch, featuredPlayers, leagueLogo, popularTeams } from '@/data/espnStats';
+import { findPeople } from '@/data/wiki';
 import { type LeagueInfo, TOP_FOOTBALL, leagueDirectory } from '@/data/leagues';
 import { toggleLeague, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
@@ -76,6 +77,8 @@ export default function SearchTab() {
   const teams = useAsync(popularTeams, []);
   const players = useAsync(() => featuredPlayers(sport), [sport]);
   const dir = useAsync(leagueDirectory, []);
+  const past = useAsync(async () => ({ term, people: term.length >= 3 ? await findPeople(term) : [] }), [term]);
+  const people = past.data?.term === term ? past.data.people : [];
 
   const competitions = useMemo(() => {
     const rank = (l: LeagueInfo) => (followed.includes(l.slug) ? 0 : TOP_FOOTBALL.includes(l.slug) ? 1 : 2);
@@ -115,7 +118,24 @@ export default function SearchTab() {
                 ))}
               </Glass>
             </Enter>
-          ) : !matching.length ? <Empty text={`No results for "${term}".`} /> : null}
+          ) : !matching.length && !people.length ? <Empty text={`No results for "${term}".`} /> : null}
+          {people.length ? (
+            <Section title="Careers and trophies, retired too">
+              <Glass variant="frost" radius={26}>
+                {people.map((p, i) => (
+                  <Press key={p.title} onPress={() => r.push({ pathname: '/legend', params: { title: p.title } } as never)} scale={0.99}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
+                      <Img uri={p.photo} size={40} label={p.title} />
+                      <View style={{ flex: 1 }}>
+                        <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{p.title}</T>
+                        <T k="caption" numberOfLines={1}>{p.about}</T>
+                      </View>
+                    </View>
+                  </Press>
+                ))}
+              </Glass>
+            </Section>
+          ) : null}
         </View>
       ) : (
         <>

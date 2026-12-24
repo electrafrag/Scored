@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { elSeasonPage } from '@/data/euroleague';
+import { elSeason, elSeasonPage } from '@/data/euroleague';
 import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
 import { Chips } from '@/ui/Chips';
@@ -11,6 +11,7 @@ import { LeagueGroup } from '@/ui/LeagueGroup';
 import { Screen } from '@/ui/Screen';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { T } from '@/ui/Text';
+import { YearPicker } from '@/ui/YearPicker';
 
 type Tab = 'table' | 'results' | 'fixtures';
 
@@ -18,8 +19,10 @@ export default function EuroLeague() {
   const [tab, setTab] = useState<Tab>('table');
   const theme = useTheme();
   const r = useRouter();
-  const q = useAsync(elSeasonPage, []);
-  const d = q.data;
+  const current = Number(elSeason().slice(1));
+  const [year, setYear] = useState(current);
+  const q = useAsync(async () => ({ year, ...(await elSeasonPage(year)) }), [year]);
+  const d = q.data?.year === year ? q.data : null;
   // one card per day, so dates are readable
   const byDay = new Map<string, NonNullable<typeof d>['results']>();
   for (const m of tab === 'table' ? [] : d?.[tab] ?? []) {
@@ -28,6 +31,7 @@ export default function EuroLeague() {
   }
   return (
     <Screen back title="EuroLeague" subtitle={d ? `Season ${d.season}` : undefined} onRefresh={q.reload}>
+      <View style={{ marginBottom: 10 }}><YearPicker from={2007} to={current} value={year} onChange={setYear} spans /></View>
       <Chips<Tab> items={[{ id: 'table', label: 'Table' }, { id: 'results', label: 'Results' }, { id: 'fixtures', label: 'Fixtures' }]} value={tab} onChange={setTab} />
       <View style={{ marginTop: 16 }}>
         {!d ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={4} h={90} />) : tab === 'table' ? (

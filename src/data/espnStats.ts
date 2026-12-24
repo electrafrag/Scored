@@ -64,8 +64,8 @@ const flat = (stats: any[] | undefined): Record<string, number> => {
 export type Row = { rank: number; id: string; name: string; short: string; logo: string; p: number; w: number; d: number; l: number; gf: number; ga: number; gd: number; pts: number; zone: string; zoneColor?: string };
 export type Table = { title: string; season: string; groups: { name: string; rows: Row[] }[] };
 
-export async function leagueTable(slug: string): Promise<Table> {
-  const j = await cached(`${S}/v2/sports/soccer/${slug}/standings`, 10 * MIN);
+export async function leagueTable(slug: string, season?: number): Promise<Table> {
+  const j = await cached(`${S}/v2/sports/soccer/${slug}/standings${season ? `?season=${season}` : ''}`, season ? 24 * 60 * MIN : 10 * MIN);
   const groups = (j.children ?? []).map((c: any) => ({
     name: (j.children.length > 1 ? c.name : '') as string,
     rows: (c.standings?.entries ?? []).map((e: any, i: number): Row => {

@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type AsyncState<T> = { data: T | null; error: string | null; loading: boolean; reload: () => void };
 
-export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], opts?: { pollMs?: number }): AsyncState<T> {
+export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], opts?: { pollMs?: number; fresh?: boolean }): AsyncState<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
   const alive = useRef(true);
+  const key = JSON.stringify(deps);
+  const [dataKey, setDataKey] = useState(key);
   const fnRef = useRef(fn);
   fnRef.current = fn;
 
@@ -20,6 +22,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], opts?: { poll
         .then((d) => {
           if (!alive.current) return;
           setData(d);
+          setDataKey(key);
           setError(null);
         })
         .catch((e) => alive.current && setError(e?.message ?? 'Something went wrong'))
@@ -35,5 +38,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], opts?: { poll
   }, [...deps, tick, opts?.pollMs]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
-  return { data, error, loading, reload };
+  // `fresh`: never show the previous selection's data under the new one
+  const stale = !!opts?.fresh && dataKey !== key;
+  return { data: stale ? null : data, error, loading, reload };
 }

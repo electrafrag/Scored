@@ -170,7 +170,7 @@ function espnDates(start: number, end: number): string[] {
 
 /** All matches of a sport on the viewer's calendar day, in kick-off order. */
 export async function matchesFor(sport: Sport, date: Date): Promise<Match[]> {
-  if (sport === 'f1') return [];
+  if (sport !== 'football' && sport !== 'basketball') return [];
   const start = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
   const load = sport === 'basketball' ? basketballDay : footballDay;
@@ -318,6 +318,8 @@ const NEWS: Record<Sport, string[]> = {
   football: ['soccer/eng.1', 'soccer/esp.1', 'soccer/ita.1', 'soccer/ger.1', 'soccer/uefa.champions'],
   basketball: ['basketball/nba'],
   f1: ['racing/f1'],
+  motogp: [], // ESPN has no MotoGP news
+  tennis: ['tennis/atp', 'tennis/wta'],
 };
 
 export async function newsFor(sport: Sport): Promise<NewsItem[]> {

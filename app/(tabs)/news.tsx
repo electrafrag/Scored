@@ -18,11 +18,12 @@ const ago = (ms: number) => {
 };
 
 export default function News() {
-  const sport = useStore((s) => s.sport);
+  const picked = useStore((s) => s.sport);
+  const sport = picked === 'motogp' ? 'f1' : picked; // ESPN has no MotoGP news
   const q = useAsync(() => newsFor(sport), [sport]);
   return (
     <Screen title="News" tabs onRefresh={q.reload} refreshing={false}>
-      <Chips items={SPORTS} value={sport} onChange={(s) => patch({ sport: s })} />
+      <Chips items={SPORTS.filter((s) => s.id !== 'motogp')} value={sport} onChange={(s) => patch({ sport: s })} />
       <View style={{ marginTop: 20, gap: 12 }}>
         {q.loading && !q.data ? <SkeletonList rows={5} h={110} /> : q.error && !q.data ? <ErrorCard message={q.error} onRetry={q.reload} /> : !q.data?.length ? <Empty text="No headlines right now." /> : q.data.map((n) => (
           <Press key={n.url} onPress={() => Linking.openURL(n.url)}>

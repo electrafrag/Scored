@@ -1,8 +1,10 @@
-export type Sport = 'football' | 'basketball' | 'f1';
+export type Sport = 'football' | 'basketball' | 'f1' | 'motogp' | 'tennis';
 export const SPORTS: { id: Sport; label: string }[] = [
   { id: 'football', label: 'Football' },
   { id: 'basketball', label: 'Basketball' },
   { id: 'f1', label: 'Formula 1' },
+  { id: 'motogp', label: 'MotoGP' },
+  { id: 'tennis', label: 'Tennis' },
 ];
 
 export type Team = { id: number | string; name: string; short?: string; logo?: string | null; espnId?: string };

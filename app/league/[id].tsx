@@ -16,6 +16,7 @@ import { Img } from '@/ui/Img';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { LeagueGroup } from '@/ui/LeagueGroup';
+import { YearPicker } from '@/ui/YearPicker';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 
 type Tab = 'table' | 'fixtures' | 'results' | 'scorers' | 'assists';
@@ -76,7 +77,11 @@ export default function LeagueScreen() {
   const tabs: Tab[] = hasTable ? ['table', 'fixtures', 'results', 'scorers', 'assists'] : ['fixtures', 'results', 'scorers', 'assists'];
   const fav = useStore((s) => s.favLeagues.includes(slug));
 
-  const table = useAsync(() => leagueTable(slug), [slug]);
+  const now = new Date();
+  const current = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+  const [season, setSeason] = useState<number | null>(null); // null is whatever ESPN calls current
+  const table = useAsync(async () => ({ year: season, ...(await leagueTable(slug, season ?? undefined)) }), [slug, season]);
+  const fresh = table.data?.year === season;
   const wanted = tab === 'fixtures' || tab === 'results' ? tab : null;
   const win = useAsync(async () => ({ tab: wanted, list: wanted ? await leagueMatches(slug, name, wanted) : [] }), [slug, wanted]);
   const matches = wanted && win.data?.tab === wanted ? win.data.list : null;
@@ -94,7 +99,8 @@ export default function LeagueScreen() {
       <Chips<Tab> items={tabs.map((t) => ({ id: t, label: LABEL[t] }))} value={tab} onChange={setPicked} />
 
       <View style={{ marginTop: 18 }}>
-        {tab === 'table' && (table.data ? (
+        {tab === 'table' ? <View style={{ marginBottom: 14 }}><YearPicker from={2001} to={current} value={season ?? current} onChange={setSeason} spans /></View> : null}
+        {tab === 'table' && (table.data && fresh ? (
           table.data.groups.length ? table.data.groups.map((g, gi) => (
             <Enter key={g.name + gi} i={gi} style={{ marginBottom: 14 }}>
               <Table rows={g.rows} title={g.name} onTeam={openTeam} />

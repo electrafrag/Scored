@@ -3,80 +3,19 @@ import { FlatList, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SPORTS } from '@/data/types';
 import { matchesFor } from '@/data/espn';
-import { calendar, constructorStandings, driverStandings, f1Headshots, lastRace } from '@/data/f1';
 import { Group, groupMatches, isLive } from '@/data/order';
 import { patch, toggleLeague, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
-import { Refresh, ScreenHead, Section, useScreenPadding } from '@/ui/Screen';
+import { Refresh, ScreenHead, useScreenPadding } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
 import { LeagueGroup } from '@/ui/LeagueGroup';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
-import { PlayerImg } from '@/ui/Img';
 import { Press } from '@/ui/Press';
 import { Glass } from '@/ui/Glass';
 import { T } from '@/ui/Text';
 import { DateStrip, dayAt } from '@/ui/DateStrip';
-import { colors } from '@/theme/tokens';
-
-type RowProps = { pos: string | number; name: string; sub: string; value: string | number; face?: React.ReactNode; first: boolean };
-function Row({ pos, name, sub, value, face, first }: RowProps) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: first ? 0 : 0.5, borderColor: 'rgba(255,255,255,0.08)' }}>
-      <T k="headline" style={{ width: 24, color: colors.inkFaint }}>{pos}</T>
-      {face}
-      <View style={{ flex: 1 }}>
-        <T k="headline" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontSize: 15 }}>{name}</T>
-        {sub ? <T k="caption" numberOfLines={1}>{sub}</T> : null}
-      </View>
-      <T k="headline" style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 15 }}>{value}</T>
-    </View>
-  );
-}
-
-function F1Block() {
-  const cal = useAsync(calendar, []);
-  const last = useAsync(lastRace, []);
-  const drivers = useAsync(driverStandings, []);
-  const cons = useAsync(constructorStandings, []);
-  const heads = useAsync(f1Headshots, []);
-  const next = cal.data?.find((r) => r.start > Date.now());
-  const face = (name: string, wiki?: string) => <PlayerImg name={name} lookup={wiki ?? name} direct={heads.data?.of(name)} sport="f1" wait={heads.loading} size={40} />;
-  return (
-    <View>
-      {next && (
-        <Section title="Next race">
-          <Glass variant="liquid" radius={28} contentStyle={{ padding: 20, gap: 4 }}>
-            <T k="micro">Round {next.round}</T>
-            <T k="title">{next.name}</T>
-            <T k="body">{next.circuit}, {next.locality}</T>
-            <T k="headline" style={{ marginTop: 8 }}>{new Date(next.start).toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</T>
-          </Glass>
-        </Section>
-      )}
-      <Section title={`Drivers ${drivers.data?.season ?? ''}`}>
-        {drivers.loading ? <SkeletonList rows={4} h={52} /> : drivers.error ? <ErrorCard message={drivers.error} onRetry={drivers.reload} /> : (
-          <Glass variant="frost" radius={26}>
-            {drivers.data!.rows.slice(0, 22).map((d, i) => <Row key={d.name} first={!i} pos={d.pos} name={d.name} sub={d.team} value={d.points} face={face(d.name, d.wiki)} />)}
-          </Glass>
-        )}
-      </Section>
-      <Section title="Constructors">
-        {cons.data && (
-          <Glass variant="frost" radius={26}>
-            {cons.data.map((c, i) => <Row key={c.name} first={!i} pos={c.pos} name={c.name} sub="" value={c.points} />)}
-          </Glass>
-        )}
-      </Section>
-      {last.data && (
-        <Section title={`Last race: ${last.data.name}`}>
-          <Glass variant="frost" radius={26}>
-            {last.data.results.slice(0, 10).map((r, i) => <Row key={r.driver} first={!i} pos={r.pos} name={r.driver} sub={r.team} value={r.time} face={face(r.driver, r.wiki)} />)}
-          </Glass>
-        </Section>
-      )}
-    </View>
-  );
-}
+import { RacingBlock } from '@/ui/RacingBlock';
+import { TennisBlock } from '@/ui/TennisBlock';
 
 export default function Scores() {
   const sport = useStore((s) => s.sport);
@@ -88,6 +27,7 @@ export default function Scores() {
   const [liveOnly, setLiveOnly] = useState(false);
   const [open, setOpen] = useState<Record<string, boolean>>({});
 
+  const teamSport = sport === 'football' || sport === 'basketball';
   const day = useMemo(() => dayAt(offset), [offset]);
   const want = `${sport}:${day.getTime()}`;
   const q = useAsync(async () => ({ key: `${sport}:${day.getTime()}`, list: await matchesFor(sport, day) }), [sport, day.getTime()], { pollMs: offset === 0 ? 30000 : undefined });
@@ -102,14 +42,21 @@ export default function Scores() {
 
   const header = (
     <View>
-      <ScreenHead title="Scores" subtitle={list && sport !== 'f1' ? `${list.length} matches in ${new Set(list.map((m) => m.league)).size} competitions` : undefined} />
+      <ScreenHead title="Scores" subtitle={list && teamSport ? `${list.length} matches in ${new Set(list.map((m) => m.league)).size} competitions` : undefined} />
       <Chips items={SPORTS} value={sport} onChange={(s) => patch({ sport: s })} />
-      {sport === 'f1' ? <F1Block /> : (
+      {sport === 'f1' || sport === 'motogp' ? <RacingBlock key={sport} series={sport} /> : sport === 'tennis' ? <TennisBlock /> : (
         <>
           {sport === 'basketball' ? (
             <Press onPress={() => router.push('/euroleague' as never)} style={{ marginTop: 14 }}>
               <Glass variant="flat" radius={20} tint="accent" contentStyle={{ paddingVertical: 13, paddingHorizontal: 16 }}>
                 <T k="headline" style={{ fontSize: 14, textAlign: 'center' }}>EuroLeague table, results and fixtures</T>
+              </Glass>
+            </Press>
+          ) : null}
+          {sport === 'basketball' ? (
+            <Press onPress={() => router.push('/nba' as never)} style={{ marginTop: 8 }}>
+              <Glass variant="flat" radius={20} contentStyle={{ paddingVertical: 13, paddingHorizontal: 16 }}>
+                <T k="headline" style={{ fontSize: 14, textAlign: 'center' }}>NBA standings, every season</T>
               </Glass>
             </Press>
           ) : null}
@@ -128,7 +75,7 @@ export default function Scores() {
     <FlatList
       style={{ flex: 1 }}
       contentContainerStyle={pad}
-      data={sport === 'f1' ? [] : groups}
+      data={teamSport ? groups : []}
       keyExtractor={(g) => g.key}
       ListHeaderComponent={header}
       showsVerticalScrollIndicator={false}

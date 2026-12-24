@@ -95,8 +95,8 @@ export async function elDay(date: Date): Promise<Match[]> {
 export type ElRow = { id: string; name: string; logo?: string | null; played: number; won: number; lost: number; diff: number };
 export type ElSeasonPage = { season: string; table: ElRow[]; results: Match[]; fixtures: Match[] };
 
-export async function elSeasonPage(): Promise<ElSeasonPage> {
-  const season = elSeason();
+export async function elSeasonPage(year?: number): Promise<ElSeasonPage> {
+  const season = year ? `E${year}` : elSeason();
   const games = await seasonGames(season);
   const rows = new Map<string, ElRow>();
   const row = (side: any) => {

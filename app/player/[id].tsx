@@ -91,6 +91,11 @@ export default function PlayerScreen() {
                 <Fact l="Birthplace" v={p.birthPlace} />
               </View>
             </Glass>
+            <Press onPress={() => r.push({ pathname: '/legend', params: { name: p.name } } as never)} style={{ marginTop: 10 }}>
+              <Glass variant="flat" radius={20} contentStyle={{ paddingVertical: 13 }}>
+                <T k="headline" style={{ fontSize: 14, textAlign: 'center' }}>Trophies and career history</T>
+              </Glass>
+            </Press>
           </Enter>
 
           {p.splits.length > 0 && stats.length > 0 && (
