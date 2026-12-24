@@ -5,7 +5,7 @@ import type { Match } from '@/data/types';
 import { Img } from './Img';
 import { Press } from './Press';
 import { T } from './Text';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 import { LiveDot } from './LiveDot';
 import { fitName } from './names';
 
@@ -31,7 +31,7 @@ export function MatchRow({ m, last }: { m: Match; last?: boolean }) {
   const dim = (win: boolean) => (m.status === 'finished' && !win ? colors.inkDim : colors.ink);
   return (
     <Press onPress={() => r.push({ pathname: '/match/[id]', params: { id: m.id, feed: m.feed } })} scale={0.985}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: last ? 0 : 0.5, borderColor: 'rgba(255,255,255,0.08)' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: last ? 0 : 0.5, borderColor: line(0.08) }}>
         <View style={{ width: 52, alignItems: 'flex-start' }}>
           {st.live ? <LiveDot /> : null}
           <T k="caption" style={{ color: st.live ? colors.live : colors.inkDim, fontFamily: 'Inter_600SemiBold' }}>{time}</T>

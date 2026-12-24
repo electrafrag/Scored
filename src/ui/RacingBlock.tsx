@@ -6,7 +6,7 @@ import { FIRST_YEAR, type Race, type Series, raceResults, races, riderStandings,
 import { f1Headshots } from '@/data/f1';
 import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 import { Chips } from './Chips';
 import { Glass } from './Glass';
 import { PlayerImg } from './Img';
@@ -17,12 +17,11 @@ import { T } from './Text';
 import { YearPicker } from './YearPicker';
 
 type Tab = 'races' | 'riders' | 'teams';
-const LINE = 'rgba(255,255,255,0.08)';
 
 function Row({ pos, name, sub, value, face, first, onPress }: { pos: string; name: string; sub: string; value: string | number; face?: React.ReactNode; first: boolean; onPress?: () => void }) {
   return (
     <Press onPress={onPress} scale={0.99}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: first ? 0 : 0.5, borderColor: LINE }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: first ? 0 : 0.5, borderColor: line(0.08) }}>
         <T k="headline" style={{ width: 26, color: colors.inkFaint, fontSize: 13 }}>{pos}</T>
         {face}
         <View style={{ flex: 1 }}>
@@ -84,7 +83,7 @@ export function RacingBlock({ series }: { series: Series }) {
         !cal.data ? (cal.error && !cal.loading ? <ErrorCard message={cal.error} onRetry={cal.reload} /> : <SkeletonList rows={5} h={56} />) : cal.data.length ? (
           <Glass variant="frost" radius={26}>
             {cal.data.map((x, i) => (
-              <View key={x.id} style={{ borderTopWidth: i ? 0.5 : 0, borderColor: LINE }}>
+              <View key={x.id} style={{ borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
                 <Press onPress={() => x.done && setOpen(open === x.id ? null : x.id)} scale={0.99}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}>
                     <T k="headline" style={{ width: 24, fontSize: 13, color: colors.inkFaint }}>{x.round}</T>

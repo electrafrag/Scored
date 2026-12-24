@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { line } from '@/theme/tokens';
 import { View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { leagueMatches } from '@/data/espn';
@@ -66,7 +67,7 @@ function Table({ rows, title, onTeam, extra, form }: { rows: Row[]; title: strin
       </View>
       {rows.map((row) => (
         <Press key={row.id} onPress={() => onTeam(row.id)} scale={0.99}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderTopWidth: 0.5, borderColor: 'rgba(255,255,255,0.07)' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderTopWidth: 0.5, borderColor: line(0.07) }}>
             <View style={{ width: 3, height: 22, borderRadius: 2, backgroundColor: row.zoneColor ?? 'transparent', marginRight: 7 }} />
             <T k="caption" style={{ width: 22 }}>{row.rank}</T>
             <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -147,7 +148,7 @@ export default function LeagueScreen() {
             <Glass variant="frost" radius={26}>
               {board.map((l, i) => (
                 <Press key={l.id + i} onPress={() => r.push({ pathname: '/player/[id]', params: { id: l.id } })} scale={0.99}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
                     <T k="caption" style={{ width: 20 }}>{i + 1}</T>
                     <Img uri={l.teamId ? teamLogo(l.teamId) : null} size={26} label={teamName(l.teamId) || l.name} />
                     <View style={{ flex: 1 }}>

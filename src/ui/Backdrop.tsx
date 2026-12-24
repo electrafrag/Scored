@@ -150,7 +150,7 @@ export function Backdrop() {
   const vivid = useStore((s) => s.vividness);
   const speed = useStore((s) => s.speed);
   const look: Look = useMemo(
-    () => ({ key: [anim, theme.colors.join(), vivid, speed].join('|'), anim, colors: theme.colors, base: theme.base, k: VIVID[vivid], speed: SPEEDS[speed] }),
+    () => ({ key: [anim, theme.colors.join(), vivid, speed].join('|'), anim, colors: theme.colors, base: theme.base, k: VIVID[vivid] * (theme.base.startsWith('#F') ? 0.34 : 1), speed: SPEEDS[speed] }),
     [anim, theme, vivid, speed],
   );
   const seq = useRef(0);

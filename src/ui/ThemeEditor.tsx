@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { ANIMS, PRESETS, AnimStyle, ColorMode, Speed, hsl, isHex, useTheme } from '@/theme/theme';
 import { patch, useStore } from '@/state/store';
-import { colors, font } from '@/theme/tokens';
+import { colors, font, line } from '@/theme/tokens';
 import { Chips } from './Chips';
 import { Press } from './Press';
 import { T } from './Text';
@@ -26,7 +26,7 @@ function Swatch({ c1, c2, size, on }: { c1: string; c2: string; size: number; on
           <Stop offset="0.6" stopColor={c2} />
         </LinearGradient>
       </Defs>
-      <Circle cx={size / 2} cy={size / 2} r={size / 2 - 2} fill={`url(#${id})`} stroke={on ? '#fff' : 'rgba(255,255,255,0.3)'} strokeWidth={on ? 2.5 : 1} />
+      <Circle cx={size / 2} cy={size / 2} r={size / 2 - 2} fill={`url(#${id})`} stroke={on ? colors.ink : line(0.3)} strokeWidth={on ? 2.5 : 1} />
     </Svg>
   );
 }
@@ -62,9 +62,9 @@ export function ThemeEditor() {
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {([1, 2] as const).map((n) => (
             <Press key={n} onPress={() => setSlot(n)} style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16, borderWidth: editing === n ? 2 : 0.6, borderColor: editing === n ? '#fff' : 'rgba(255,255,255,0.22)', backgroundColor: 'rgba(255,255,255,0.05)' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16, borderWidth: editing === n ? 2 : 0.6, borderColor: editing === n ? colors.ink : line(0.22), backgroundColor: line(0.05) }}>
                 <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: n === 1 ? c1 : c2 }} />
-                <T k="caption" style={{ color: editing === n ? '#fff' : colors.inkDim }}>Colour {n}</T>
+                <T k="caption" style={{ color: editing === n ? colors.ink : colors.inkDim }}>Colour {n}</T>
               </View>
             </Press>
           ))}
@@ -76,14 +76,14 @@ export function ThemeEditor() {
             {row.map((c) => {
               const on = c.toUpperCase() === current.toUpperCase();
               return (
-                <Pressable key={c} onPress={() => pick(c)} accessibilityLabel={`Colour ${c}`} style={{ flex: 1, aspectRatio: 1, borderRadius: 8, backgroundColor: c, borderWidth: on ? 2.5 : 0.5, borderColor: on ? '#fff' : 'rgba(255,255,255,0.18)' }} />
+                <Pressable key={c} onPress={() => pick(c)} accessibilityLabel={`Colour ${c}`} style={{ flex: 1, aspectRatio: 1, borderRadius: 8, backgroundColor: c, borderWidth: on ? 2.5 : 0.5, borderColor: on ? colors.ink : line(0.18) }} />
               );
             })}
           </View>
         ))}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: isHex(hexText) ? hexText : current, borderWidth: 0.6, borderColor: 'rgba(255,255,255,0.3)' }} />
+        <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: isHex(hexText) ? hexText : current, borderWidth: 0.6, borderColor: line(0.3) }} />
         <TextInput
           value={hexText}
           onChangeText={(t) => {
@@ -97,7 +97,7 @@ export function ThemeEditor() {
           autoCorrect={false}
           placeholder="#7C3AED"
           placeholderTextColor={colors.inkFaint}
-          style={{ flex: 1, color: colors.ink, fontFamily: font.medium, fontSize: 14, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)' }}
+          style={{ flex: 1, color: colors.ink, fontFamily: font.medium, fontSize: 14, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 14, backgroundColor: line(0.07) }}
           selectionColor={theme.accentSoft}
         />
         <T k="caption">Any hex code</T>

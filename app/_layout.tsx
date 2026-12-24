@@ -15,6 +15,8 @@ import { Launch } from '@/ui/Launch';
 import { getState, hydrate, useStore } from '@/state/store';
 import { newsFor } from '@/data/espn';
 import { prune } from '@/data/cache';
+import { useScheme } from '@/theme/theme';
+import { applyScheme, colors } from '@/theme/tokens';
 import { useMotion } from '@/state/useMotion';
 import { registerBackgroundAlerts, setupNotifications } from '@/services/alerts';
 
@@ -27,6 +29,9 @@ export default function Root() {
   const segments = useSegments();
   const router = useRouter();
   const motion = useMotion();
+  // set before anything below renders, so every screen reads the right palette
+  const scheme = useScheme();
+  applyScheme(scheme);
 
   useEffect(() => {
     hydrate().then(() => {
@@ -53,9 +58,9 @@ export default function Root() {
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <BottomSheetModalProvider>
-          <View style={styles.root}>
+          <View key={scheme} style={[styles.root, { backgroundColor: colors.base }]}>
             <Backdrop />
-            <StatusBar style="light" />
+            <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
             <Stack
               screenOptions={{
                 headerShown: false,

@@ -15,7 +15,7 @@ import { Press } from '@/ui/Press';
 import { TeamOverview } from '@/ui/TeamOverview';
 import { T } from '@/ui/Text';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 
 type Tab = 'overview' | 'fixtures' | 'results' | 'squad' | 'injuries';
 const GROUPS = [
@@ -32,7 +32,7 @@ function FixtureLine({ f, last, onPress }: { f: Fixture; last: boolean; onPress:
   const d = new Date(f.date);
   return (
     <Press onPress={onPress} scale={0.99}>
-      <View style={{ paddingVertical: 11, paddingHorizontal: 16, gap: 6, borderBottomWidth: last ? 0 : 0.5, borderColor: 'rgba(255,255,255,0.08)' }}>
+      <View style={{ paddingVertical: 11, paddingHorizontal: 16, gap: 6, borderBottomWidth: last ? 0 : 0.5, borderColor: line(0.08) }}>
         {f.league ? <T k="micro" numberOfLines={1} style={{ fontSize: 9 }}>{f.league}</T> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ width: 48 }}>
@@ -57,7 +57,7 @@ function FixtureLine({ f, last, onPress }: { f: Fixture; last: boolean; onPress:
 function PlayerLine({ p, first, right, sub, onPress }: { p: SquadMember; first: boolean; right: React.ReactNode; sub: string; onPress: () => void }) {
   return (
     <Press onPress={onPress} scale={0.99}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingHorizontal: 14, borderTopWidth: first ? 0 : 0.5, borderColor: 'rgba(255,255,255,0.07)' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingHorizontal: 14, borderTopWidth: first ? 0 : 0.5, borderColor: line(0.07) }}>
         <PlayerImg name={p.name} direct={p.photo} age={p.age} size={44} />
         <View style={{ flex: 1 }}>
           <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{p.name}</T>

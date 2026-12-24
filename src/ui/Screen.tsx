@@ -54,7 +54,7 @@ export function useScreenPadding(tabs?: boolean) {
 
 export function Refresh({ refreshing, onRefresh, ...rest }: { refreshing?: boolean; onRefresh: () => void }) {
   const theme = useTheme();
-  return <RefreshControl {...rest} refreshing={!!refreshing} onRefresh={onRefresh} tintColor={theme.accentSoft} colors={[theme.accent]} progressBackgroundColor="#15121f" />;
+  return <RefreshControl {...rest} refreshing={!!refreshing} onRefresh={onRefresh} tintColor={theme.accentSoft} colors={[theme.accent]} progressBackgroundColor={colors.sheet} />;
 }
 
 export function Screen({ title, subtitle, back, right, children, refreshing, onRefresh, tabs, contentStyle, scroll = true }: Props) {
@@ -86,7 +86,7 @@ export function Section({ title, right, children }: { title: string; right?: Rea
   return (
     <View style={{ marginTop: 26 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 4 }}>
-        <T k="micro">{title}</T>
+        <T k="headline" style={{ fontSize: 15, color: colors.inkDim }}>{title}</T>
         {right}
       </View>
       {children}

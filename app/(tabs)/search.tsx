@@ -16,7 +16,7 @@ import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { useTheme } from '@/theme/theme';
-import { colors, font } from '@/theme/tokens';
+import { colors, font, line } from '@/theme/tokens';
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const H = { marginHorizontal: -18, paddingHorizontal: 18 } as const;
@@ -46,7 +46,7 @@ function Competitions({ items, followed, onOpen }: { items: LeagueInfo[]; follow
         const on = followed.includes(l.slug);
         return (
           <Press key={l.slug} onPress={() => onOpen(l.slug)} scale={0.99}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
               <Img uri={l.logo} size={28} label={l.name} />
               <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>{l.name}</T>
               <Press onPress={() => toggleLeague(l.slug)} hitSlop={12} accessibilityLabel={on ? `Unfollow ${l.name}` : `Follow ${l.name}`}>
@@ -107,7 +107,7 @@ export default function SearchTab() {
               <Glass variant="frost" radius={26}>
                 {hits.map((h, i) => (
                   <Press key={h.kind + h.id} onPress={() => (h.kind === 'team' ? openTeam(h.id, h.league || 'all') : openPlayer(h))} scale={0.99}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
                       {h.kind === 'team' ? <Img uri={h.logo} size={40} label={h.name} /> : <PlayerImg name={h.name} direct={h.logo} sport={h.sport} size={40} />}
                       <View style={{ flex: 1 }}>
                         <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{h.name}</T>
@@ -124,7 +124,7 @@ export default function SearchTab() {
               <Glass variant="frost" radius={26}>
                 {people.map((p, i) => (
                   <Press key={p.title} onPress={() => r.push({ pathname: '/legend', params: { title: p.title } } as never)} scale={0.99}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
                       <Img uri={p.photo} size={40} label={p.title} />
                       <View style={{ flex: 1 }}>
                         <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{p.title}</T>
@@ -164,7 +164,7 @@ export default function SearchTab() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 18 }} style={H}>
                 {players.data.map((p) => (
                   <Tile key={p.id} label={p.name} onPress={() => openPlayer(p)}>
-                    <PlayerImg name={p.name} direct={p.logo} sport={p.sport} size={72} style={{ borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }} />
+                    <PlayerImg name={p.name} direct={p.logo} sport={p.sport} size={72} style={{ borderWidth: 1, borderColor: line(0.25) }} />
                   </Tile>
                 ))}
               </ScrollView>

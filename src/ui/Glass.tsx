@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { LiquidGlassView, isLiquidGlassAvailable } from '@sbaiahmed1/react-native-blur';
 import Svg, { Defs, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg';
-import { radius as R } from '@/theme/tokens';
+import { colors, radius as R, line, scheme } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
 import { CardKind, Surface, resolveSurface } from '@/theme/look';
@@ -48,16 +48,17 @@ export function Rim({ radius, strength = 1 }: { radius: number; strength?: numbe
   const id = useRef(`rim${Math.random().toString(36).slice(2, 8)}`).current;
   // SVG clamps rx and ry separately, which turns a pill into an ellipse, so clamp both to the same value here.
   const r = Math.max(0, Math.min(radius, sz.w / 2, sz.h / 2) - 0.75);
+  const k = strength * (scheme === 'light' ? 0.3 : 1); // a dark edge on a light card needs far less
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setSz({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {sz.w > 2 && sz.h > 2 && (
         <Svg width={sz.w} height={sz.h}>
           <Defs>
             <SvgGradient id={id} x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#fff" stopOpacity={0.6 * strength} />
-              <Stop offset="0.35" stopColor="#fff" stopOpacity={0.07} />
-              <Stop offset="0.7" stopColor="#fff" stopOpacity={0.05} />
-              <Stop offset="1" stopColor="#fff" stopOpacity={0.34 * strength} />
+              <Stop offset="0" stopColor={colors.rim} stopOpacity={0.6 * k} />
+              <Stop offset="0.35" stopColor={colors.rim} stopOpacity={0.07 * (scheme === 'light' ? 0.6 : 1)} />
+              <Stop offset="0.7" stopColor={colors.rim} stopOpacity={0.05} />
+              <Stop offset="1" stopColor={colors.rim} stopOpacity={0.34 * k} />
             </SvgGradient>
           </Defs>
           <Rect x={0.75} y={0.75} width={sz.w - 1.5} height={sz.h - 1.5} rx={r} ry={r} fill="none" stroke={`url(#${id})`} strokeWidth={1.5} />
@@ -101,13 +102,13 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
   else if (look === 'translucent') inner = fill(rgba(paint, STRENGTH[sf.strength]));
   else if (sf.color) inner = fill(rgba(sf.color, 0.18)); // minimal
   const rim = sf.border === 'auto' && look !== 'minimal' && look !== 'solid';
-  const line = sf.border === 'thin' ? 1 : sf.border === 'thick' ? 2.5 : 0;
+  const stroke = sf.border === 'thin' ? 1 : sf.border === 'thick' ? 2.5 : 0;
   return (
     <View style={[base, style]}>
       {inner}
       {rim ? <Rim radius={radius} strength={variant === 'flat' ? 0.7 : 1} /> : null}
-      {line ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: line, borderColor: 'rgba(255,255,255,0.2)' }]} /> : null}
-      {sf.contrast === 'high' ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: 'rgba(0,0,0,0.38)' }]} /> : null}
+      {stroke ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: stroke, borderColor: line(0.2) }]} /> : null}
+      {sf.contrast === 'high' ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: scheme === 'light' ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.38)' }]} /> : null}
       <View style={spaced(contentStyle, SPACE[sf.padding])}>{children}</View>
     </View>
   );

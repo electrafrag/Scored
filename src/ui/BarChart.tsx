@@ -1,4 +1,5 @@
 import React from 'react';
+import { line } from '@/theme/tokens';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { T } from './Text';
@@ -11,7 +12,7 @@ function Bar({ pct, i, color }: { pct: number; i: number; color: string }) {
   }, [pct, i, w]);
   const a = useAnimatedStyle(() => ({ width: `${w.value * 100}%` }));
   return (
-    <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+    <View style={{ height: 8, borderRadius: 4, backgroundColor: line(0.08), overflow: 'hidden' }}>
       <Animated.View style={[{ height: 8, borderRadius: 4, backgroundColor: color }, a]} />
     </View>
   );

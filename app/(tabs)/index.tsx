@@ -19,7 +19,7 @@ import { LeagueGroup } from '@/ui/LeagueGroup';
 import { statusText } from '@/ui/MatchRow';
 import { ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { useTheme } from '@/theme/theme';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 
 function greeting(name: string) {
   const h = new Date().getHours();
@@ -108,7 +108,7 @@ export default function Home() {
           <Glass kind="news" variant="frost" radius={26}>
             {news.data.slice(0, layout.headlines).map((n, i) => (
               <Press key={n.url} onPress={() => Linking.openURL(n.url)} scale={0.99}>
-                <View style={{ padding: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.08)' }}>
+                <View style={{ padding: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
                   <T k="headline" numberOfLines={2}>{n.title}</T>
                 </View>
               </Press>

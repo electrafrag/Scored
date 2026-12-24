@@ -6,7 +6,7 @@ import { playerMatchStats, rate } from '@/data/lineupInfo';
 import type { LineupPlayer, StatRow, Team } from '@/data/types';
 import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 import { Enter } from './Enter';
 import { Glass } from './Glass';
 import { Img, PlayerImg } from './Img';
@@ -17,7 +17,6 @@ import { T } from './Text';
 
 const IN = '#34D399';
 const OUT = '#F87171';
-const LINE = 'rgba(255,255,255,0.08)';
 const short = (d: string) => (d ? new Date(d).toLocaleDateString([], { day: 'numeric', month: 'short', year: '2-digit' }) : '');
 
 function Icon({ k }: { k: TimelineEvent['kind'] }) {
@@ -33,7 +32,7 @@ export function Timeline({ events, onPlayer }: { events: TimelineEvent[]; onPlay
       {events.map((e, i) => {
         if (e.kind === 'mark') {
           return (
-            <View key={i} style={{ paddingVertical: 8, alignItems: 'center', borderTopWidth: i ? 0.5 : 0, borderColor: LINE }}>
+            <View key={i} style={{ paddingVertical: 8, alignItems: 'center', borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
               <T k="micro" style={{ fontSize: 9 }}>{e.detail}</T>
             </View>
           );
@@ -42,7 +41,7 @@ export function Timeline({ events, onPlayer }: { events: TimelineEvent[]; onPlay
         const align = home ? 'flex-start' : 'flex-end';
         return (
           <Press key={i} onPress={() => onPlayer(e.playerId)} scale={0.99}>
-            <View style={{ flexDirection: home ? 'row' : 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderTopWidth: i ? 0.5 : 0, borderColor: LINE }}>
+            <View style={{ flexDirection: home ? 'row' : 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
               <T k="caption" style={{ width: 42, textAlign: home ? 'left' : 'right' }}>{e.minute}</T>
               <View style={{ width: 16, alignItems: 'center' }}><Icon k={e.kind} /></View>
               <View style={{ flex: 1, alignItems: align }}>
@@ -121,7 +120,7 @@ export function MatchInfo({ extra, home, away, venue, kickoff, competition }: { 
       <Section title="Match info">
         <Glass variant="frost" radius={26} contentStyle={{ paddingHorizontal: 16, paddingVertical: 6 }}>
           {rows.filter((r) => r[1]).map(([k, v], i) => (
-            <View key={k} style={{ flexDirection: 'row', gap: 12, paddingVertical: 10, borderTopWidth: i ? 0.5 : 0, borderColor: LINE }}>
+            <View key={k} style={{ flexDirection: 'row', gap: 12, paddingVertical: 10, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
               <T k="caption" style={{ width: 92 }}>{k}</T>
               <T k="headline" style={{ flex: 1, fontSize: 13, textAlign: 'right' }}>{v}</T>
             </View>
@@ -140,7 +139,7 @@ export function MatchInfo({ extra, home, away, venue, kickoff, competition }: { 
         <Section title="Previous meetings">
           <Glass variant="frost" radius={26} contentStyle={{ paddingHorizontal: 14, paddingVertical: 6 }}>
             {extra.meetings.slice(0, 8).map((m, i) => (
-              <View key={i} style={{ paddingVertical: 9, borderTopWidth: i ? 0.5 : 0, borderColor: LINE, gap: 3 }}>
+              <View key={i} style={{ paddingVertical: 9, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08), gap: 3 }}>
                 <T k="caption" style={{ fontSize: 10 }}>{[short(m.date), m.competition].filter(Boolean).join(' · ')}</T>
                 <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                   <T k="body" numberOfLines={1} style={{ flex: 1, color: colors.ink, textAlign: 'right' }}>{m.home}</T>
@@ -216,7 +215,7 @@ export function Commentary({ items }: { items: Extra['commentary'] }) {
     <Section title="Commentary">
       <Glass variant="frost" radius={26} contentStyle={{ paddingHorizontal: 14, paddingVertical: 6 }}>
         {(all ? items : items.slice(0, 30)).map((c, i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: 10, paddingVertical: 10, borderTopWidth: i ? 0.5 : 0, borderColor: LINE }}>
+          <View key={i} style={{ flexDirection: 'row', gap: 10, paddingVertical: 10, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
             <T k="headline" style={{ width: 42, fontSize: 12 }}>{c.minute}</T>
             <T k="body" style={{ flex: 1, fontSize: 13, color: colors.ink }}>{c.text}</T>
           </View>
@@ -303,7 +302,7 @@ export function PlayerSheet({ league, event, teamId, player, onClose, onProfile 
   return (
     <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
-        <Pressable style={{ maxHeight: '78%', backgroundColor: theme.base, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', padding: 18, paddingBottom: 30 }}>
+        <Pressable style={{ maxHeight: '78%', backgroundColor: theme.base, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderWidth: 1, borderColor: line(0.16), padding: 18, paddingBottom: 30 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
             <PlayerImg name={player.name} direct={player.photo} size={52} />
             <View style={{ flex: 1 }}>
@@ -314,7 +313,7 @@ export function PlayerSheet({ league, event, teamId, player, onClose, onProfile 
           </View>
           <ScrollView showsVerticalScrollIndicator={false}>
             {!s ? <T k="caption">{q.loading ? 'Loading...' : 'No match numbers for this player.'}</T> : PLAYER_STATS.filter(([k]) => s[k] != null && (s[k] !== 0 || k === 'minutes')).map(([k, label]) => (
-              <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 9, borderBottomWidth: 0.5, borderColor: LINE }}>
+              <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 9, borderBottomWidth: 0.5, borderColor: line(0.08) }}>
                 <T k="caption">{label}</T>
                 <T k="headline" style={{ fontSize: 14 }}>{k === 'passPct' ? `${Math.round(s[k] * 100)}%` : s[k]}</T>
               </View>

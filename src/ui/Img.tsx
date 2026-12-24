@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { line } from '@/theme/tokens';
 import { PixelRatio, View, StyleProp, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { T } from './Text';
@@ -34,7 +35,7 @@ export function Img({ uri, fallback, size, round, label, style, fit = 'contain',
   const src = [uri, fallback].flatMap((u) => (u ? [darkVariant(u), u] : [])).find((u): u is string => !!u && !bad.includes(u));
   if (src) {
     return (
-      <View style={[{ width: size, height: size, borderRadius: radius, overflow: 'hidden', backgroundColor: round ? 'rgba(255,255,255,0.08)' : 'transparent' }, style]}>
+      <View style={[{ width: size, height: size, borderRadius: radius, overflow: 'hidden', backgroundColor: round ? line(0.08) : 'transparent' }, style]}>
         <Image
           source={src.includes('wikimedia.org') ? { uri: src, headers: { 'User-Agent': WIKI_UA } } : { uri: src }}
           style={{ width: size, height: size }}
@@ -52,7 +53,7 @@ export function Img({ uri, fallback, size, round, label, style, fit = 'contain',
   }
   const initials = (label ?? '?').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   return (
-    <View style={[{ width: size, height: size, borderRadius: radius, backgroundColor: 'rgba(255,255,255,0.09)', alignItems: 'center', justifyContent: 'center' }, style]}>
+    <View style={[{ width: size, height: size, borderRadius: radius, backgroundColor: line(0.09), alignItems: 'center', justifyContent: 'center' }, style]}>
       <T k="caption" style={{ fontSize: size * 0.34, lineHeight: size * 0.46 }}>{initials}</T>
     </View>
   );

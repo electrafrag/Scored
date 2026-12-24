@@ -5,7 +5,7 @@ import { T } from './Text';
 import { Glass } from './Glass';
 import { Press } from './Press';
 import { AlertCircle } from 'lucide-react-native';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 import { useMotion } from '@/state/useMotion';
 import { useTheme } from '@/theme/theme';
 
@@ -16,7 +16,7 @@ export function Skeleton({ h = 16, w = '100%', r = 10 }: { h?: number; w?: Dimen
     o.value = shimmer ? withRepeat(withTiming(0.8, { duration: 900 }), -1, true) : 0.55;
   }, [o, shimmer]);
   const a = useAnimatedStyle(() => ({ opacity: o.value }));
-  return <Animated.View style={[{ height: h, width: w, borderRadius: r, backgroundColor: 'rgba(255,255,255,0.12)' }, a]} />;
+  return <Animated.View style={[{ height: h, width: w, borderRadius: r, backgroundColor: line(0.12) }, a]} />;
 }
 
 export function SkeletonList({ rows = 5, h = 64 }: { rows?: number; h?: number }) {

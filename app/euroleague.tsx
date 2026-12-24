@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { line } from '@/theme/tokens';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { elSeason, elSeasonPage } from '@/data/euroleague';
@@ -44,7 +45,7 @@ export default function EuroLeague() {
                   {['P', 'W', 'L', '+/-'].map((h) => <T key={h} k="micro" style={{ width: h === '+/-' ? 40 : 24, textAlign: 'right' }}>{h}</T>)}
                 </View>
                 {d.table.map((t, i) => (
-                  <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 9, gap: 8, borderTopWidth: 0.5, borderColor: 'rgba(255,255,255,0.08)' }}>
+                  <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 9, gap: 8, borderTopWidth: 0.5, borderColor: line(0.08) }}>
                     <T k="caption" style={{ width: 22, color: i < 6 ? theme.accentSoft : undefined }}>{i + 1}</T>
                     <Img uri={t.logo} size={20} label={t.name} />
                     <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 13 }}>{t.name}</T>

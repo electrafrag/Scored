@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
+import { useColorScheme } from 'react-native';
 import { useStore } from '@/state/store';
+import type { Scheme } from './tokens';
 
 import { ColorMode } from './presets';
 
@@ -53,27 +55,36 @@ export type Theme = {
   glassFlat: string;
 };
 
-export function buildTheme(mode: ColorMode, c1: string, c2: string): Theme {
+export function buildTheme(mode: ColorMode, c1: string, c2: string, scheme: Scheme = 'dark'): Theme {
+  const light = scheme === 'light';
   const a = isHex(c1) ? c1 : '#7C3AED';
   const b = mode === 'two' && isHex(c2) ? c2 : mix(a, '#FFFFFF', 0.22);
   const colors = mode === 'two' ? [a, b, a, b] : [a, mix(a, '#FFFFFF', 0.22), mix(a, '#000000', 0.22), mix(a, '#FFFFFF', 0.38)];
-  const accent = accentFrom(a);
+  const accent = accentFrom(a, light ? 0.48 : 0.6);
   return {
     colors,
-    base: mix('#050508', a, 0.055),
+    base: light ? mix('#F6F6F9', a, 0.04) : mix('#050508', a, 0.055),
     accent,
-    accentSoft: accentFrom(a, 0.76),
-    accentFill: rgba(accent, 0.55),
-    second: mode === 'two' ? accentFrom(b, 0.64) : accentFrom(a, 0.8),
-    glass: rgba(mix(a, '#0B0B14', 0.6), 0.14),
-    glassDeep: rgba(mix(a, '#08080F', 0.78), 0.36),
-    glassFlat: rgba(mix(a, '#0A0A12', 0.74), 0.34),
+    accentSoft: accentFrom(a, light ? 0.4 : 0.76), // the accent as text
+    accentFill: rgba(accent, light ? 0.92 : 0.55),
+    second: mode === 'two' ? accentFrom(b, light ? 0.45 : 0.64) : accentFrom(a, light ? 0.55 : 0.8),
+    glass: light ? rgba('#FFFFFF', 0.45) : rgba(mix(a, '#0B0B14', 0.6), 0.14),
+    glassDeep: light ? rgba(mix(a, '#FFFFFF', 0.96), 0.78) : rgba(mix(a, '#08080F', 0.78), 0.36),
+    glassFlat: light ? rgba('#FFFFFF', 0.66) : rgba(mix(a, '#0A0A12', 0.74), 0.34),
   };
+}
+
+/** The theme to show: the chosen one, or the phone's when set to automatic. */
+export function useScheme(): Scheme {
+  const picked = useStore((s) => s.appearance);
+  const system = useColorScheme();
+  return picked === 'system' ? (system === 'light' ? 'light' : 'dark') : picked;
 }
 
 export function useTheme(): Theme {
   const mode = useStore((s) => s.colorMode);
   const c1 = useStore((s) => s.color1);
   const c2 = useStore((s) => s.color2);
-  return useMemo(() => buildTheme(mode, c1, c2), [mode, c1, c2]);
+  const scheme = useScheme();
+  return useMemo(() => buildTheme(mode, c1, c2, scheme), [mode, c1, c2, scheme]);
 }

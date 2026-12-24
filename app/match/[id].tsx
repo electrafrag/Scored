@@ -19,7 +19,7 @@ import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { statusText } from '@/ui/MatchRow';
 import { fitName } from '@/ui/names';
 import { useTheme } from '@/theme/theme';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 
 type Tab = 'summary' | 'lineups' | 'stats' | 'commentary' | 'odds';
 
@@ -37,7 +37,7 @@ function BoxTeam({ team, players, onPlayer }: { team: Team; players: BoxPlayer[]
       </View>
       {[...players].sort(byRole).map((p) => (
         <Press key={p.id || p.name} onPress={() => onPlayer(p)} scale={0.99}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 14, borderTopWidth: 0.5, borderColor: 'rgba(255,255,255,0.07)', opacity: p.played ? 1 : 0.55 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 14, borderTopWidth: 0.5, borderColor: line(0.07), opacity: p.played ? 1 : 0.55 }}>
             <PlayerImg name={p.name} direct={p.photo} sport="basketball" size={36} />
             <View style={{ flex: 1 }}>
               <T k="headline" numberOfLines={1} style={{ fontSize: 13 }}>{p.name}</T>

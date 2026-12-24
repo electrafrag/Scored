@@ -21,6 +21,7 @@ export type State = {
   favLeagues: string[];
   alerts: { goals: boolean; kickoff: boolean; final: boolean; updates: boolean };
   notices: Notice[];
+  appearance: 'dark' | 'light' | 'system';
   colorMode: ColorMode;
   color1: string;
   color2: string;
@@ -46,6 +47,7 @@ const initial: State = {
   favLeagues: [],
   alerts: { goals: true, kickoff: true, final: true, updates: true },
   notices: [],
+  appearance: 'dark',
   colorMode: 'two',
   color1: PRESETS[0].c1,
   color2: PRESETS[0].c2,

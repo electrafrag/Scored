@@ -5,7 +5,7 @@ import { Trophy } from 'lucide-react-native';
 import { findPeople, legend } from '@/data/wiki';
 import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 import { Glass } from '@/ui/Glass';
 import { Img } from '@/ui/Img';
 import { Press } from '@/ui/Press';
@@ -35,7 +35,7 @@ export default function LegendScreen() {
             <Section title="Career">
               <Glass variant="frost" radius={26} contentStyle={{ paddingHorizontal: 16, paddingVertical: 6 }}>
                 {d.facts.map(([k, v], i) => (
-                  <View key={k} style={{ flexDirection: 'row', gap: 12, paddingVertical: 10, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.08)' }}>
+                  <View key={k} style={{ flexDirection: 'row', gap: 12, paddingVertical: 10, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
                     <T k="caption" style={{ width: 120 }}>{k}</T>
                     <T k="headline" style={{ flex: 1, fontSize: 13, textAlign: 'right' }}>{v}</T>
                   </View>
@@ -47,7 +47,7 @@ export default function LegendScreen() {
             <Section title="Clubs, year by year">
               <Glass variant="frost" radius={26} contentStyle={{ paddingHorizontal: 16, paddingVertical: 6 }}>
                 {d.clubs.map((c, i) => (
-                  <View key={i} style={{ flexDirection: 'row', gap: 10, paddingVertical: 9, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.08)' }}>
+                  <View key={i} style={{ flexDirection: 'row', gap: 10, paddingVertical: 9, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
                     <T k="caption" style={{ width: 82 }}>{c.years}</T>
                     <T k="headline" style={{ flex: 1, fontSize: 13 }}>{c.team}</T>
                     {c.apps ? <T k="caption">{c.apps}{c.goals ? ` (${c.goals.replace(/[()]/g, '')})` : ''}</T> : null}

@@ -37,7 +37,7 @@ jobs:
         run: |
           node -e "
           const fs=require('fs');const a=JSON.parse(fs.readFileSync('app.json'));
-          a.expo.version='1.0.${{ github.run_number }}';
+          a.expo.version='2.0.${{ github.run_number }}';
           a.expo.android.versionCode=${{ github.run_number }};
           fs.writeFileSync('app.json',JSON.stringify(a,null,2));"
 
@@ -58,6 +58,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.0.${{ github.run_number }}"
+          TAG="v2.0.${{ github.run_number }}"
           cp android/app/build/outputs/apk/release/app-release.apk "Scored-$TAG.apk"
           gh release create "$TAG" "Scored-$TAG.apk" --title "Scored $TAG" --notes "Automated build of commit ${GITHUB_SHA::7}."

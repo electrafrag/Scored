@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { type TennisMatch, type Tour, tennisDay, tennisRankings } from '@/data/tennis';
 import { useAsync } from '@/state/useAsync';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 import { Chips } from './Chips';
 import { DateStrip, dayAt } from './DateStrip';
 import { Glass } from './Glass';
@@ -13,11 +13,10 @@ import { Section } from './Screen';
 import { Empty, ErrorCard, SkeletonList } from './Skeleton';
 import { T } from './Text';
 
-const LINE = 'rgba(255,255,255,0.08)';
 
 function Match({ m, first, onWho }: { m: TennisMatch; first: boolean; onWho: (n: string) => void }) {
   return (
-    <View style={{ padding: 14, gap: 6, borderTopWidth: first ? 0 : 0.5, borderColor: LINE }}>
+    <View style={{ padding: 14, gap: 6, borderTopWidth: first ? 0 : 0.5, borderColor: line(0.08) }}>
       <T k="caption" style={{ fontSize: 10, color: m.state === 'in' ? colors.live : colors.inkFaint }}>{[m.round, m.state === 'pre' ? new Date(m.start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : m.detail].filter(Boolean).join(' · ')}</T>
       {m.sides.map((s, i) => (
         <Press key={i} onPress={() => !s.name.includes('/') && onWho(s.name)} scale={0.99}>
@@ -60,7 +59,7 @@ export function TennisBlock() {
         <Glass variant="frost" radius={26}>
           {ranks.data.map((x, i) => (
             <Press key={x.name + i} onPress={() => onWho(x.name)} scale={0.99}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: i ? 0.5 : 0, borderColor: LINE }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
                 <T k="caption" style={{ width: 28 }}>{x.rank}</T>
                 {x.flag ? <Img uri={x.flag} size={18} label={x.name} /> : null}
                 <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>{x.name}</T>

@@ -17,7 +17,7 @@ import { Img, PlayerImg } from '@/ui/Img';
 import { ThemeEditor } from '@/ui/ThemeEditor';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
-import { colors, font } from '@/theme/tokens';
+import { colors, font, line } from '@/theme/tokens';
 
 function Btn({ label, onPress, Icon }: { label: string; onPress: () => void; Icon?: any }) {
   return (
@@ -61,7 +61,7 @@ export default function Profile() {
           <T k="headline" style={{ fontSize: 14 }}>Liquid glass on every card</T>
           <T k="caption">Looks richer, scrolls slower</T>
         </View>
-        <Switch value={s.fullGlass} onValueChange={(v) => patch({ fullGlass: v })} trackColor={{ true: theme.accent, false: 'rgba(255,255,255,0.15)' }} thumbColor="#fff" />
+        <Switch value={s.fullGlass} onValueChange={(v) => patch({ fullGlass: v })} trackColor={{ true: theme.accent, false: line(0.15) }} thumbColor="#fff" />
       </Glass>
 
       <Section title="Following">
@@ -111,7 +111,7 @@ export default function Profile() {
             </View>
           ) : (
             s.notices.slice(0, 8).map((n, i) => (
-              <View key={n.id} style={{ padding: 14, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.08)' }}>
+              <View key={n.id} style={{ padding: 14, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
                 <T k="caption" style={{ color: n.read ? colors.inkDim : theme.accentSoft }}>{n.title} · {new Date(n.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</T>
                 <T k="headline" style={{ marginTop: 2 }}>{n.body}</T>
               </View>
@@ -122,7 +122,7 @@ export default function Profile() {
           {([['goals', 'Goals'], ['kickoff', 'Kick-off'], ['final', 'Full time'], ['updates', 'App updates']] as const).map(([k, label]) => (
             <View key={k} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12 }}>
               <T k="headline" style={{ flex: 1 }}>{label}</T>
-              <Switch value={s.alerts[k]} onValueChange={() => toggle(k)} trackColor={{ true: theme.accent, false: 'rgba(255,255,255,0.15)' }} thumbColor="#fff" />
+              <Switch value={s.alerts[k]} onValueChange={() => toggle(k)} trackColor={{ true: theme.accent, false: line(0.15) }} thumbColor="#fff" />
             </View>
           ))}
         </Glass>
@@ -137,7 +137,7 @@ export default function Profile() {
             <KeyRound size={16} color={colors.inkDim} />
             <T k="caption" style={{ flex: 1 }}>Optional API-Sports key. Everything currently runs on free ESPN data, so no key is needed.</T>
           </View>
-          <TextInput value={key} onChangeText={setKey} placeholder="Paste key" placeholderTextColor={colors.inkFaint} autoCapitalize="none" autoCorrect={false} secureTextEntry style={{ color: colors.ink, fontFamily: font.medium, fontSize: 14, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)' }} />
+          <TextInput value={key} onChangeText={setKey} placeholder="Paste key" placeholderTextColor={colors.inkFaint} autoCapitalize="none" autoCorrect={false} secureTextEntry style={{ color: colors.ink, fontFamily: font.medium, fontSize: 14, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: line(0.07) }} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}><Btn label="Save key" onPress={() => { patch({ apiKey: key.trim() }); setMsg('Key saved'); }} /></View>
             <View style={{ flex: 1 }}><Btn label="Clear cache" onPress={async () => { await clearApiCache(); await clearEspnCache(); setMsg('Cache cleared'); }} /></View>

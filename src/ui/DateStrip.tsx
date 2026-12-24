@@ -4,7 +4,7 @@ import { ScrollView } from 'react-native-gesture-handler';
 import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '@/theme/theme';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 import { Glass } from './Glass';
 import { Press } from './Press';
 import { T } from './Text';
@@ -36,7 +36,7 @@ function Month({ offset, onPick, onClose }: { offset: number; onPick: (n: number
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', padding: 18 }}>
         <Animated.View entering={ZoomIn.duration(220)}>
-          <Pressable style={{ borderRadius: 30, backgroundColor: theme.base, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', padding: 14 }}>
+          <Pressable style={{ borderRadius: 30, backgroundColor: theme.base, borderWidth: 1, borderColor: line(0.18), padding: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               {arrow(-1)}
               <T k="title" style={{ fontSize: 18 }}>{month.toLocaleDateString([], { month: 'long', year: 'numeric' })}</T>

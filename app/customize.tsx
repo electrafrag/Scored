@@ -9,7 +9,7 @@ import { Chips } from '@/ui/Chips';
 import { Glass } from '@/ui/Glass';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
-import { colors, font } from '@/theme/tokens';
+import { colors, font, line } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
 
 const COLORS: (string | null)[] = [null, '#111118', '#1E293B', '#3B0764', '#0C4A6E', '#064E3B', '#7F1D1D'];
@@ -34,7 +34,7 @@ function Action({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-const input = { color: colors.ink, fontFamily: font.medium, fontSize: 14, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)' } as const;
+const inputStyle = () => ({ color: colors.ink, fontFamily: font.medium, fontSize: 14, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: line(0.07) }) as const;
 
 function CardStyles() {
   const theme = useTheme();
@@ -77,7 +77,7 @@ function CardStyles() {
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {COLORS.map((c) => (
               <Press key={c ?? 'theme'} onPress={() => set({ color: c })} accessibilityLabel={c ? `Colour ${c}` : 'Theme colour'}>
-                <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c ?? theme.accent, borderWidth: sf.color === c ? 2.5 : 0.5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c ?? theme.accent, borderWidth: sf.color === c ? 2.5 : 0.5, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
                   {c === null ? <T k="micro" style={{ color: '#fff' }}>A</T> : null}
                 </View>
               </Press>
@@ -125,7 +125,7 @@ function Presets() {
         {BUILT_IN.map((p) => <Action key={p.id} label={p.name} onPress={() => { setSelected(null); patch(p.look); }} />)}
         {presets.map((p) => <Action key={p.id} label={p.id === selected ? `• ${p.name}` : p.name} onPress={() => { setSelected(p.id); setName(p.name); patch(p.look); }} />)}
       </View>
-      <TextInput value={name} onChangeText={setName} placeholder="Preset name" placeholderTextColor={colors.inkFaint} maxLength={30} style={[input, { marginTop: 14 }]} />
+      <TextInput value={name} onChangeText={setName} placeholder="Preset name" placeholderTextColor={colors.inkFaint} maxLength={30} style={[inputStyle(), { marginTop: 14 }]} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
         <Action label="Save as new" onPress={() => add({ name: name.trim() || `My preset ${presets.length + 1}`, look: lookOf(getState()) })} />
         {current ? (
@@ -167,7 +167,7 @@ function BackupReset() {
           ])}
         />
       </View>
-      <TextInput value={text} onChangeText={setText} placeholder="Paste a backup here" placeholderTextColor={colors.inkFaint} multiline autoCorrect={false} autoCapitalize="none" style={[input, { marginTop: 12, maxHeight: 110 }]} />
+      <TextInput value={text} onChangeText={setText} placeholder="Paste a backup here" placeholderTextColor={colors.inkFaint} multiline autoCorrect={false} autoCapitalize="none" style={[inputStyle(), { marginTop: 12, maxHeight: 110 }]} />
       {text.trim() ? <View style={{ flexDirection: 'row', marginTop: 10 }}><Action label="Restore" onPress={restore} /></View> : null}
       {msg ? <T k="caption" style={{ marginTop: 10 }}>{msg}</T> : null}
     </Section>
@@ -176,11 +176,15 @@ function BackupReset() {
 
 export default function Customize() {
   const r = useRouter();
+  const appearance = useStore((s) => s.appearance);
   return (
     <Screen title="Customize" back>
       <View style={{ flexDirection: 'row' }}>
         <Action label="Edit Home layout" onPress={() => r.push('/home-editor' as never)} />
       </View>
+      <Section title="Theme">
+        <Chips<'dark' | 'light' | 'system'> items={[{ id: 'dark', label: 'Dark' }, { id: 'light', label: 'Light' }, { id: 'system', label: 'Follow phone' }]} value={appearance} onChange={(v) => patch({ appearance: v })} />
+      </Section>
       <CardStyles />
       <MotionSettings />
       <Presets />

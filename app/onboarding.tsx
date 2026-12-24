@@ -12,7 +12,7 @@ import { Img } from '@/ui/Img';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { rgba, useTheme } from '@/theme/theme';
-import { colors, font } from '@/theme/tokens';
+import { colors, font, line } from '@/theme/tokens';
 
 export default function Onboarding() {
   const insets = useSafeAreaInsets();
@@ -36,7 +36,7 @@ export default function Onboarding() {
     <View style={{ flex: 1, paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24, paddingHorizontal: 22 }}>
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {Array.from({ length: last + 1 }).map((_, i) => (
-          <View key={i} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i <= step ? theme.accentSoft : 'rgba(255,255,255,0.14)' }} />
+          <View key={i} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i <= step ? theme.accentSoft : line(0.14) }} />
         ))}
       </View>
       <Animated.View key={step} entering={FadeInDown.duration(300)} exiting={FadeOut.duration(120)} style={{ flex: 1, marginTop: 48 }}>

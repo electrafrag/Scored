@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { ChevronDown, ChevronRight, ChevronUp, Star } from 'lucide-react-native';
 import type { Match } from '@/data/types';
 import { useTheme } from '@/theme/theme';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 import { Glass } from './Glass';
 import { Img } from './Img';
 import { T } from './Text';
@@ -47,7 +47,7 @@ export function LeagueGroup({ title, logo, items, i = 0, live = 0, collapsed, on
       {collapsed ? null : items.map((m, n) => <MatchRow key={m.id} m={m} last={n === items.length - 1 && !onOpen} />)}
       {!collapsed && onOpen ? (
         <Press onPress={onOpen} scale={0.99}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 12, borderTopWidth: 0.5, borderColor: 'rgba(255,255,255,0.08)' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 12, borderTopWidth: 0.5, borderColor: line(0.08) }}>
             <T k="caption" style={{ color: theme.accentSoft }}>{openLabel}</T>
             <ChevronRight size={14} color={theme.accentSoft} />
           </View>

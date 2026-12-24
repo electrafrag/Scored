@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { line } from '@/theme/tokens';
 import { View } from 'react-native';
 import { getJson } from '@/data/http';
 import { useAsync } from '@/state/useAsync';
@@ -36,7 +37,7 @@ export default function Nba() {
         <Section key={g.name} title={g.name}>
           <Glass kind="table" variant="frost" radius={26} contentStyle={{ paddingVertical: 6 }}>
             {g.rows.map((t, i) => (
-              <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 14, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.08)' }}>
+              <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 14, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
                 <T k="caption" style={{ width: 22 }}>{i + 1}</T>
                 <Img uri={t.logo} size={22} label={t.name} />
                 <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 13 }}>{t.name}</T>

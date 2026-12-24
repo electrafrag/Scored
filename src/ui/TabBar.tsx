@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { Glass } from './Glass';
 import { Press } from './Press';
 import { T } from './Text';
-import { colors } from '@/theme/tokens';
+import { colors, line, scheme } from '@/theme/tokens';
 import { rgba, useTheme } from '@/theme/theme';
 
 const ICONS: Record<string, any> = { index: Home, scores: Radio, search: Search, news: Newspaper, profile: User };
@@ -41,7 +41,7 @@ export function TabBar({ state, emitter, navigateToTab, position }: MaterialTopT
         <View style={{ flexDirection: 'row' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
           {cell > 0 ? (
             // one highlight that follows the pager while you drag
-            <RNAnimated.View style={{ position: 'absolute', top: 4, left: (cell - 62) / 2, width: 62, height: 46, borderRadius: 23, backgroundColor: rgba(theme.accent, 0.4), borderWidth: 0.6, borderColor: 'rgba(255,255,255,0.28)', transform: [{ translateX: position.interpolate({ inputRange: at, outputRange: at.map((i) => i * cell) }) }] }} />
+            <RNAnimated.View style={{ position: 'absolute', top: 4, left: (cell - 62) / 2, width: 62, height: 46, borderRadius: 23, backgroundColor: rgba(theme.accent, scheme === 'light' ? 0.92 : 0.4), borderWidth: 0.6, borderColor: line(0.28), transform: [{ translateX: position.interpolate({ inputRange: at, outputRange: at.map((i) => i * cell) }) }] }} />
           ) : null}
           {state.routes.map((route, i) => (
             <Tab

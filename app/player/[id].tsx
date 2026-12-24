@@ -14,7 +14,7 @@ import { Img, PlayerImg } from '@/ui/Img';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 
 const METRICS = {
   football: ['totalGoals', 'goalAssists', 'totalShots', 'shotsOnTarget', 'foulsCommitted', 'yellowCards', 'saves'],
@@ -128,7 +128,7 @@ export default function PlayerScreen() {
               ) : null}
               <Glass kind="profile" variant="frost" radius={26} style={{ marginTop: 12 }}>
                 {p.games.slice(0, 8).map((g, i) => (
-                  <View key={g.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
+                  <View key={g.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
                     <Img uri={g.oppLogo} size={22} label={g.opp} />
                     <View style={{ flex: 1 }}>
                       <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{g.home ? 'vs' : '@'} {g.opp}</T>
@@ -146,7 +146,7 @@ export default function PlayerScreen() {
               <Glass kind="profile" variant="frost" radius={26}>
                 {p.history.map((h, i) => (
                   <Press key={h.id + i} disabled={p.sport !== 'football'} onPress={() => r.push({ pathname: '/team/[id]', params: { id: h.id, league: 'all' } })} scale={0.99}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
                       <Img uri={h.logo} size={28} label={h.name} />
                       <View style={{ flex: 1 }}>
                         <T k="headline" style={{ fontSize: 14 }}>{h.name}</T>

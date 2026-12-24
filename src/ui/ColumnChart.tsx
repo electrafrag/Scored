@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { T } from './Text';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
 
 function Col({ pct, i, color, value }: { pct: number; i: number; color: string; value: string }) {
@@ -28,7 +28,7 @@ export function ColumnChart({ data, color: custom }: { data: { label: string; va
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-        {data.map((d, i) => <Col key={i} i={i} pct={d.value / max} color={d.value > 0 ? color : 'rgba(255,255,255,0.18)'} value={String(d.value)} />)}
+        {data.map((d, i) => <Col key={i} i={i} pct={d.value / max} color={d.value > 0 ? color : line(0.18)} value={String(d.value)} />)}
       </View>
       <View style={{ flexDirection: 'row', marginTop: 6 }}>
         {data.map((d, i) => <T key={i} k="micro" numberOfLines={1} style={{ flex: 1, fontSize: 8, letterSpacing: 0, textAlign: 'center' }}>{d.label}</T>)}
