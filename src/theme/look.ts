@@ -4,6 +4,7 @@ export type SurfaceStyle = 'auto' | 'glass' | 'solid' | 'opaque' | 'translucent'
 export type Surface = {
   style: SurfaceStyle; // 'auto' is the original Scored look
   strength: 'low' | 'medium' | 'high';
+  blur: 'light' | 'strong'; // the two blur levels the native glass offers
   corners: 'sharp' | 'default' | 'round';
   border: 'auto' | 'thin' | 'thick' | 'none';
   shadow: 'none' | 'soft' | 'deep';
@@ -27,7 +28,7 @@ export const CARD_KINDS: { id: CardKind; label: string }[] = [
 ];
 export const SECTION_LABEL: Record<SectionId, string> = { live: 'Live now', mine: 'Your teams', upcoming: 'Coming up today', headlines: 'Headlines' };
 
-export const SURFACE: Surface = { style: 'auto', strength: 'medium', corners: 'default', border: 'auto', shadow: 'none', color: null };
+export const SURFACE: Surface = { style: 'auto', strength: 'medium', blur: 'light', corners: 'default', border: 'auto', shadow: 'none', color: null };
 export const MOTION: Motion = { speed: 'normal', reduce: 'system', transition: 'slide', press: true, entrance: true };
 export const HOME: HomeLayout = { sections: (['live', 'mine', 'upcoming', 'headlines'] as const).map((id) => ({ id, hidden: false })), headlines: 5 };
 
@@ -40,6 +41,7 @@ const obj = (v: unknown): Record<string, any> => (v && typeof v === 'object' && 
 const FIELDS = {
   style: ['auto', 'glass', 'solid', 'opaque', 'translucent', 'minimal'],
   strength: ['low', 'medium', 'high'],
+  blur: ['light', 'strong'],
   corners: ['sharp', 'default', 'round'],
   border: ['auto', 'thin', 'thick', 'none'],
   shadow: ['none', 'soft', 'deep'],

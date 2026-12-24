@@ -79,7 +79,7 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
     inner = (
       <LiquidGlassView
         style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
-        glassType="clear"
+        glassType={look === 'glass' && sf.blur === 'strong' ? 'regular' : 'clear'}
         glassTintColor={color ?? (sf.color ? rgba(sf.color, 0.3) : variant === 'liquid' ? theme.glass : theme.glassDeep)}
         glassOpacity={intensity * (look === 'glass' ? GLASS[sf.strength] : 1)}
         isInteractive={interactive}

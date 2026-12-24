@@ -66,6 +66,7 @@ function CardStyles() {
         {sf.style === 'glass' || sf.style === 'translucent' ? (
           <Field label={sf.style === 'glass' ? 'Glass strength' : 'Opacity'} items={opts('low', 'medium', 'high')} value={sf.strength} onChange={(strength) => set({ strength })} />
         ) : null}
+        {sf.style === 'glass' ? <Field label="Blur" items={opts('light', 'strong')} value={sf.blur} onChange={(blur) => set({ blur })} /> : null}
         <Field label="Corners" items={opts('sharp', 'default', 'round')} value={sf.corners} onChange={(corners) => set({ corners })} />
         <Field label="Border" items={[{ id: 'auto', label: 'Scored' }, ...opts('thin', 'thick', 'none')]} value={sf.border} onChange={(border) => set({ border })} />
         <Field label="Shadow" items={opts('none', 'soft', 'deep')} value={sf.shadow} onChange={(shadow) => set({ shadow })} />

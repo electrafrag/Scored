@@ -8,7 +8,7 @@
 
 ## Decisions
 - Card styles apply per group (matches, tables, news, navigation, profiles, other), not per single card.
-- No blur slider: the Android glass view has no blur amount to set.
+- Blur has two levels (the glass view's `clear` and `regular`); there is no continuous amount.
 - Release = one merge of `overhaul` into `main`, only on the owner's go-ahead.
 
 ## Tested
