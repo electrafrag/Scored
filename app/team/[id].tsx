@@ -89,7 +89,7 @@ export default function TeamScreen() {
       {!t ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={110} />) : (
         <>
           <Enter>
-            <Glass variant="liquid" radius={30} contentStyle={{ padding: 20, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Glass kind="profile" variant="liquid" radius={30} contentStyle={{ padding: 20, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
               <Img uri={t.logo} size={76} label={t.name} />
               <View style={{ flex: 1, gap: 5 }}>
                 {t.record ? <T k="headline" style={{ fontSize: 16, fontFamily: 'SpaceGrotesk_700Bold' }}>{t.record}</T> : null}
@@ -109,7 +109,7 @@ export default function TeamScreen() {
             {tab === 'overview' ? <TeamOverview t={t} onMatch={openMatch} onPlayer={openPlayer} /> : null}
             {(tab === 'fixtures' || tab === 'results') && (list.length ? (
               <Enter key={tab}>
-                <Glass variant="frost" radius={26}>{list.map((f, i) => <FixtureLine key={f.id} f={f} last={i === list.length - 1} onPress={() => openMatch(f)} />)}</Glass>
+                <Glass kind="match" variant="frost" radius={26}>{list.map((f, i) => <FixtureLine key={f.id} f={f} last={i === list.length - 1} onPress={() => openMatch(f)} />)}</Glass>
               </Enter>
             ) : <Empty text={tab === 'fixtures' ? 'No upcoming matches published.' : 'No results published yet.'} />)}
             {tab === 'squad' && (t.squad.length ? GROUPS.map((g, gi) => {
@@ -117,7 +117,7 @@ export default function TeamScreen() {
               return ps.length ? (
                 <Enter key={g.title} i={gi} style={{ marginBottom: 14 }}>
                   <T k="micro" style={{ marginBottom: 8, marginLeft: 4 }}>{g.title}</T>
-                  <Glass variant="frost" radius={26}>
+                  <Glass kind="profile" variant="frost" radius={26}>
                     {ps.map((p, i) => (
                       <PlayerLine key={p.id} p={p} first={!i} onPress={() => openPlayer(p.id)} sub={[p.nation, p.age ? `${p.age} yrs` : null].filter(Boolean).join(' · ')} right={
                         <View style={{ alignItems: 'flex-end' }}>
@@ -132,7 +132,7 @@ export default function TeamScreen() {
             }) : <Empty text="ESPN does not publish a squad for this team." />)}
             {tab === 'injuries' && (hurt.length ? (
               <Enter>
-                <Glass variant="frost" radius={26}>
+                <Glass kind="profile" variant="frost" radius={26}>
                   {hurt.map((p, i) => (
                     <PlayerLine key={p.id} p={p} first={!i} onPress={() => openPlayer(p.id)} sub={[p.injury!.status, p.injury!.detail].filter(Boolean).join(' · ')} right={
                       <View style={{ alignItems: 'flex-end', gap: 2 }}>

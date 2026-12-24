@@ -13,6 +13,7 @@ import { Backdrop } from '@/ui/Backdrop';
 import { TopScrim } from '@/ui/TopScrim';
 import { Launch } from '@/ui/Launch';
 import { hydrate, useStore } from '@/state/store';
+import { useMotion } from '@/state/useMotion';
 import { registerBackgroundAlerts, setupNotifications } from '@/services/alerts';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -23,6 +24,7 @@ export default function Root() {
   const onboarded = useStore((s) => s.onboarded);
   const segments = useSegments();
   const router = useRouter();
+  const motion = useMotion();
 
   useEffect(() => {
     hydrate().then(() => {
@@ -51,12 +53,12 @@ export default function Root() {
               screenOptions={{
                 headerShown: false,
                 contentStyle: { backgroundColor: 'transparent' },
-                animation: 'slide_from_right',
-                animationDuration: 320,
+                animation: motion.transition === 'slide' ? 'slide_from_right' : motion.transition,
+                animationDuration: 320 * motion.scale,
               }}
             >
-              <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-              <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+              <Stack.Screen name="(tabs)" options={{ animation: motion.transition === 'none' ? 'none' : 'fade' }} />
+              <Stack.Screen name="onboarding" options={{ animation: motion.transition === 'none' ? 'none' : 'fade' }} />
             </Stack>
             <TopScrim />
             <Launch />

@@ -4,6 +4,7 @@ import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, wi
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { AnimStyle, SPEEDS, VIVID, useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
+import { useMotion } from '@/state/useMotion';
 
 type Motion = 'drift' | 'orbit' | 'pulse' | 'sway' | 'none';
 
@@ -143,7 +144,9 @@ function Layer({ look, w, h, fade, onShown }: { look: Look; w: number; h: number
 export function Backdrop() {
   const { width: w, height: h } = useWindowDimensions();
   const theme = useTheme();
-  const anim = useStore((s) => s.anim);
+  const picked = useStore((s) => s.anim);
+  const { reduced } = useMotion();
+  const anim: AnimStyle = reduced ? 'still' : picked;
   const vivid = useStore((s) => s.vividness);
   const speed = useStore((s) => s.speed);
   const look: Look = useMemo(

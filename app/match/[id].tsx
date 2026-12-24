@@ -107,7 +107,7 @@ export default function MatchScreen() {
     <Screen back title={m ? m.league || 'Match' : 'Match'} subtitle={m ? new Date(m.kickoff).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : undefined} onRefresh={q.reload}>
       {!d || !m ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
-          <Glass variant="liquid" radius={32} contentStyle={{ padding: pad }}>
+          <Glass kind="match" variant="liquid" radius={32} contentStyle={{ padding: pad }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               {side(m.home)}
               <View style={{ alignItems: 'center', minWidth: mid }}>

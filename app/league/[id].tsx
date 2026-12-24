@@ -39,7 +39,7 @@ function Table({ rows, title, onTeam }: { rows: Row[]; title: string; onTeam: (i
   const size = (h: string) => (h === 'GD' || h === 'Pts' ? 32 : 22);
   const value = (row: Row, h: string) => (h === 'P' ? row.p : h === 'W' ? row.w : h === 'D' ? row.d : h === 'L' ? row.l : h === 'GD' ? (row.gd > 0 ? `+${row.gd}` : row.gd) : row.pts);
   return (
-    <Glass variant="frost" radius={26}>
+    <Glass kind="table" variant="frost" radius={26}>
       {title ? <T k="micro" style={{ paddingHorizontal: 16, paddingTop: 16 }}>{title}</T> : null}
       <View style={{ flexDirection: 'row', paddingHorizontal: 12, paddingTop: 14, paddingBottom: 6 }}>
         <T k="micro" style={{ width: 32 }}>#</T>

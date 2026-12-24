@@ -20,7 +20,7 @@ const ago = (ms: number) => {
 const Article = memo(function Article({ n }: { n: NewsItem }) {
   return (
     <Press onPress={() => Linking.openURL(n.url)} style={{ marginBottom: 12 }}>
-      <Glass variant="frost" radius={24} contentStyle={{ flexDirection: 'row', gap: 14, padding: 14 }}>
+      <Glass kind="news" variant="frost" radius={24} contentStyle={{ flexDirection: 'row', gap: 14, padding: 14 }}>
         {n.image ? <Img uri={thumb(n.image, 84)} fallback={n.image} size={84} fit="cover" style={{ borderRadius: 16 }} /> : null}
         <View style={{ flex: 1, gap: 6 }}>
           <T k="headline" numberOfLines={3}>{n.title}</T>

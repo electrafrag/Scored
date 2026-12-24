@@ -6,6 +6,7 @@ import { matchesFor, newsFor } from '@/data/espn';
 import { Group, followsTeam, groupMatches, isLive } from '@/data/order';
 import type { Match } from '@/data/types';
 import { useStore } from '@/state/store';
+import type { SectionId } from '@/theme/look';
 import { useAsync } from '@/state/useAsync';
 import { Screen, Section } from '@/ui/Screen';
 import { Glass } from '@/ui/Glass';
@@ -31,7 +32,7 @@ function HeroCard({ m }: { m: Match }) {
   const st = statusText(m);
   return (
     <Press onPress={() => r.push({ pathname: '/match/[id]', params: { id: m.id, feed: m.feed } })} style={{ width: 250 }}>
-      <Glass variant="liquid" radius={28} interactive contentStyle={{ padding: 18, gap: 14 }}>
+      <Glass kind="match" variant="liquid" radius={28} interactive contentStyle={{ padding: 18, gap: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           {m.leagueLogo ? <Img uri={m.leagueLogo} size={16} label={m.league} /> : null}
           <T k="micro" numberOfLines={1} style={{ flex: 1 }}>{m.league}</T>
@@ -57,6 +58,7 @@ export default function Home() {
   const favTeams = useStore((s) => s.favTeams);
   const favLeagues = useStore((s) => s.favLeagues);
   const sport = useStore((s) => s.sport);
+  const layout = useStore((s) => s.home);
   const theme = useTheme();
   const r = useRouter();
   const feed = sport === 'basketball' ? 'basketball' : 'football';
@@ -88,6 +90,35 @@ export default function Home() {
     </Press>
   );
 
+  const sections = layout.sections.filter((x) => !x.hidden).map((x) => x.id);
+  const liveShown = live.length > 0 && sections.includes('live');
+  const blocks: Record<SectionId, React.ReactNode> = {
+    live: live.length > 0 && (
+      <Section title="Live now" right={allScores}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 18 }} style={{ marginHorizontal: -18, paddingHorizontal: 18 }}>
+          {live.map((m) => <HeroCard key={m.id} m={m} />)}
+        </ScrollView>
+      </Section>
+    ),
+    mine: mine.length > 0 && <Section title="Your teams">{groupList(mine)}</Section>,
+    upcoming: upcoming.length > 0 && <Section title="Coming up today" right={liveShown ? undefined : allScores}>{groupList(upcoming)}</Section>,
+    headlines: news.data && news.data.length > 0 && (
+      <Section title="Headlines">
+        <Enter>
+          <Glass kind="news" variant="frost" radius={26}>
+            {news.data.slice(0, layout.headlines).map((n, i) => (
+              <Press key={n.url} onPress={() => Linking.openURL(n.url)} scale={0.99}>
+                <View style={{ padding: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.08)' }}>
+                  <T k="headline" numberOfLines={2}>{n.title}</T>
+                </View>
+              </Press>
+            ))}
+          </Glass>
+        </Enter>
+      </Section>
+    ),
+  };
+
   return (
     <Screen tabs onRefresh={() => { q.reload(); newsFor(sport, true).catch(() => {}).finally(news.reload); }}>
       <T k="caption">{new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</T>
@@ -97,15 +128,7 @@ export default function Home() {
         <View style={{ marginTop: 24 }}>{q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={110} />}</View>
       ) : (
         <>
-          {live.length > 0 && (
-            <Section title="Live now" right={allScores}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 18 }} style={{ marginHorizontal: -18, paddingHorizontal: 18 }}>
-                {live.map((m) => <HeroCard key={m.id} m={m} />)}
-              </ScrollView>
-            </Section>
-          )}
-          {mine.length > 0 && <Section title="Your teams">{groupList(mine)}</Section>}
-          {upcoming.length > 0 && <Section title="Coming up today" right={live.length ? undefined : allScores}>{groupList(upcoming)}</Section>}
+          {sections.map((id) => <React.Fragment key={id}>{blocks[id]}</React.Fragment>)}
           {!live.length && !mine.length && !upcoming.length && (
             <Section title="Today" right={allScores}>
               <Glass variant="frost" radius={24} contentStyle={{ padding: 20 }}>
@@ -115,22 +138,8 @@ export default function Home() {
           )}
         </>
       )}
-
-      {news.data && news.data.length > 0 && (
-        <Section title="Headlines">
-          <Enter>
-            <Glass variant="frost" radius={26}>
-              {news.data.slice(0, 5).map((n, i) => (
-                <Press key={n.url} onPress={() => Linking.openURL(n.url)} scale={0.99}>
-                  <View style={{ padding: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.08)' }}>
-                    <T k="headline" numberOfLines={2}>{n.title}</T>
-                  </View>
-                </Press>
-              ))}
-            </Glass>
-          </Enter>
-        </Section>
-      )}
+      {/* headlines can be shown before the scores have arrived */}
+      {!all && sections.includes('headlines') ? blocks.headlines : null}
     </Screen>
   );
 }

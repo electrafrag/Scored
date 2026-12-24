@@ -34,7 +34,7 @@ export default function Nba() {
       <YearPicker from={1970} to={current} value={year} onChange={setYear} spans />
       {!groups ? <View style={{ marginTop: 14 }}>{q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={6} h={46} />}</View> : groups.length ? groups.map((g) => (
         <Section key={g.name} title={g.name}>
-          <Glass variant="frost" radius={26} contentStyle={{ paddingVertical: 6 }}>
+          <Glass kind="table" variant="frost" radius={26} contentStyle={{ paddingVertical: 6 }}>
             {g.rows.map((t, i) => (
               <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 14, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.08)' }}>
                 <T k="caption" style={{ width: 22 }}>{i + 1}</T>

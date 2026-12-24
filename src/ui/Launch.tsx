@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { useMotion } from '@/state/useMotion';
 import { useTheme } from '@/theme/theme';
 import { T } from './Text';
 
@@ -20,6 +21,10 @@ export function Launch() {
   const slide = useSharedValue(0);
   const line = useSharedValue(0);
   const exit = useSharedValue(0);
+  const { reduced } = useMotion();
+  useEffect(() => {
+    if (reduced) SplashScreen.hideAsync().catch(() => {});
+  }, [reduced]);
 
   // hold the splash until the first screen has had time to draw, so nothing stutters or plays unseen
   const reveal = () => {
@@ -45,7 +50,7 @@ export function Launch() {
   const word = useAnimatedStyle(() => ({ opacity: Math.min(1, slide.value * 1.6), transform: [{ translateX: (slide.value - 1) * wordW }] }), [wordW]);
   const rule = useAnimatedStyle(() => ({ transform: [{ scaleX: line.value }] }));
 
-  if (gone) return null;
+  if (gone || reduced) return null;
   return (
     <Animated.View onLayout={reveal} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#06050C' }, sheet]}>
       <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }, stage]}>

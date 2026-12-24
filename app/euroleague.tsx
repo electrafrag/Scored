@@ -37,7 +37,7 @@ export default function EuroLeague() {
         {!d ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={4} h={90} />) : tab === 'table' ? (
           d.table.length ? (
             <>
-              <Glass variant="frost" radius={26} contentStyle={{ paddingVertical: 8 }}>
+              <Glass kind="table" variant="frost" radius={26} contentStyle={{ paddingVertical: 8 }}>
                 <View style={{ flexDirection: 'row', paddingHorizontal: 14, paddingVertical: 6, gap: 8 }}>
                   <T k="micro" style={{ width: 22 }}>#</T>
                   <T k="micro" style={{ flex: 1 }}>Team</T>

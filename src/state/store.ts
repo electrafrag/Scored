@@ -3,6 +3,8 @@ import { readJson, writeJson } from '@/data/storage';
 import { setApiKey } from '@/data/apisports';
 import type { Sport } from '@/data/types';
 import { AnimStyle, ColorMode, PRESETS, Speed } from '@/theme/presets';
+import { HOME, HomeLayout, MOTION, Motion, Overrides, SURFACE, Surface, cleanHome, cleanMotion, cleanOverrides, cleanSurface } from '@/theme/look';
+import type { UserPreset } from './presets';
 
 export type FavTeam = { id: number | string; name: string; logo?: string | null; source: 'espn' | 'api'; league?: string };
 export type FavPlayer = { id: number; name: string; photo?: string | null; sport?: 'football' | 'basketball'; league?: string };
@@ -26,6 +28,11 @@ export type State = {
   speed: Speed;
   vividness: 'soft' | 'normal' | 'vivid';
   fullGlass: boolean;
+  surface: Surface;
+  overrides: Overrides;
+  motion: Motion;
+  home: HomeLayout;
+  presets: UserPreset[];
 };
 
 const initial: State = {
@@ -46,6 +53,11 @@ const initial: State = {
   speed: 'normal',
   vividness: 'normal',
   fullGlass: false,
+  surface: SURFACE,
+  overrides: {},
+  motion: MOTION,
+  home: HOME,
+  presets: [],
 };
 
 let state: State = initial;
@@ -63,14 +75,22 @@ export function patch(p: Partial<State>) {
   void writeJson(KEY, persist);
 }
 export async function hydrate() {
-  const saved = await readJson<Partial<State> & { palette?: string; motion?: boolean }>(KEY);
-  state = { ...initial, ...(saved ?? {}), ready: true };
+  const saved = await readJson<Partial<Omit<State, 'motion'>> & { palette?: string; motion?: Motion | boolean }>(KEY);
+  state = { ...initial, ...((saved ?? {}) as Partial<State>), ready: true };
   // Carry over the palette and motion switch from earlier versions.
   if (saved && !saved.color1 && saved.palette) {
     const old = PRESETS.find((p) => p.id === saved.palette);
     if (old) state = { ...state, color1: old.c1, color2: old.c2 };
   }
   if (saved && !saved.anim && saved.motion === false) state = { ...state, anim: 'still' };
+  state = {
+    ...state,
+    surface: cleanSurface(state.surface),
+    overrides: cleanOverrides(state.overrides),
+    motion: cleanMotion(state.motion), // older versions stored a true/false here; it becomes the defaults
+    home: cleanHome(state.home),
+    presets: Array.isArray(state.presets) ? state.presets : [],
+  };
   if (state.apiKey) setApiKey(state.apiKey);
   emit();
 }

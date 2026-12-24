@@ -67,7 +67,7 @@ export default function PlayerScreen() {
       {!p ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
           <Enter>
-            <Glass variant="liquid" radius={32} contentStyle={{ padding: 20 }}>
+            <Glass kind="profile" variant="liquid" radius={32} contentStyle={{ padding: 20 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 18 }}>
                 <PlayerImg name={p.name} direct={p.photo} sport={p.sport} age={p.age} size={104} />
                 <View style={{ flex: 1, gap: 8 }}>
@@ -92,7 +92,7 @@ export default function PlayerScreen() {
               </View>
             </Glass>
             <Press onPress={() => r.push({ pathname: '/legend', params: { name: p.name } } as never)} style={{ marginTop: 10 }}>
-              <Glass variant="flat" radius={20} contentStyle={{ paddingVertical: 13 }}>
+              <Glass kind="profile" variant="flat" radius={20} contentStyle={{ paddingVertical: 13 }}>
                 <T k="headline" style={{ fontSize: 14, textAlign: 'center' }}>Trophies and career history</T>
               </Glass>
             </Press>
@@ -102,7 +102,7 @@ export default function PlayerScreen() {
             <Section title="Season stats">
               <Chips<number> items={p.splits.map((s, i) => ({ id: i, label: s.label.replace(/^\d{4}(-\d{2})?\s*/, '') }))} value={Math.min(split, p.splits.length - 1)} onChange={setSplit} />
               <Enter key={split} style={{ marginTop: 12 }}>
-                <Glass variant="frost" radius={26} contentStyle={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap' }}>
+                <Glass kind="profile" variant="frost" radius={26} contentStyle={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap' }}>
                   {stats.map((s) => (
                     <View key={s.name} style={{ width: '33.33%', marginBottom: 14, paddingRight: 6 }}>
                       <T k="num" style={{ fontSize: 24 }}>{s.value}</T>
@@ -120,13 +120,13 @@ export default function PlayerScreen() {
                 <>
                   <Chips<string> items={metrics.map((m) => ({ id: m.name, label: m.label }))} value={active} onChange={setMetric} />
                   <Enter style={{ marginTop: 12 }}>
-                    <Glass variant="frost" radius={26} contentStyle={{ padding: 16 }}>
+                    <Glass kind="profile" variant="frost" radius={26} contentStyle={{ padding: 16 }}>
                       <ColumnChart data={chart} />
                     </Glass>
                   </Enter>
                 </>
               ) : null}
-              <Glass variant="frost" radius={26} style={{ marginTop: 12 }}>
+              <Glass kind="profile" variant="frost" radius={26} style={{ marginTop: 12 }}>
                 {p.games.slice(0, 8).map((g, i) => (
                   <View key={g.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>
                     <Img uri={g.oppLogo} size={22} label={g.opp} />
@@ -143,7 +143,7 @@ export default function PlayerScreen() {
 
           {p.history.length > 0 && (
             <Section title="Career clubs">
-              <Glass variant="frost" radius={26}>
+              <Glass kind="profile" variant="frost" radius={26}>
                 {p.history.map((h, i) => (
                   <Press key={h.id + i} disabled={p.sport !== 'football'} onPress={() => r.push({ pathname: '/team/[id]', params: { id: h.id, league: 'all' } })} scale={0.99}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.07)' }}>

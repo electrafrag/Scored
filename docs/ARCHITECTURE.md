@@ -5,3 +5,4 @@
 - `src/state/` `store.ts` (settings and follows, AsyncStorage key `scored:state:v1`), `useAsync.ts`.
 - `src/services/` background match alerts, APK updater.
 - `.github/workflows/` release build, launch smoke test, data probe.
+- Customisation: settings shape in `src/theme/look.ts`; presets and backup in `src/state/presets.ts`; `Glass` takes `kind` to pick a card group.

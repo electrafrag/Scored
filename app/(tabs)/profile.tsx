@@ -48,6 +48,9 @@ export default function Profile() {
   return (
     <Screen title={s.name || 'Profile'} subtitle="Scored" tabs>
       <Section title="Appearance">
+        <View style={{ marginBottom: 12 }}>
+          <Btn label="Customize cards, motion, Home and presets" onPress={() => r.push('/customize' as never)} />
+        </View>
         <Glass variant="frost" radius={26} contentStyle={{ padding: 14 }}>
           <ThemeEditor />
         </Glass>

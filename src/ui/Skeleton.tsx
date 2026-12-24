@@ -6,13 +6,15 @@ import { Glass } from './Glass';
 import { Press } from './Press';
 import { AlertCircle } from 'lucide-react-native';
 import { colors } from '@/theme/tokens';
+import { useMotion } from '@/state/useMotion';
 import { useTheme } from '@/theme/theme';
 
 export function Skeleton({ h = 16, w = '100%', r = 10 }: { h?: number; w?: DimensionValue; r?: number }) {
   const o = useSharedValue(0.35);
+  const { reduced } = useMotion();
   useEffect(() => {
-    o.value = withRepeat(withTiming(0.8, { duration: 900 }), -1, true);
-  }, [o]);
+    o.value = reduced ? 0.55 : withRepeat(withTiming(0.8, { duration: 900 }), -1, true);
+  }, [o, reduced]);
   const a = useAnimatedStyle(() => ({ opacity: o.value }));
   return <Animated.View style={[{ height: h, width: w, borderRadius: r, backgroundColor: 'rgba(255,255,255,0.12)' }, a]} />;
 }

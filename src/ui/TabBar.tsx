@@ -37,7 +37,7 @@ export function TabBar({ state, emitter, navigateToTab, position }: MaterialTopT
   const at = state.routes.map((_, i) => i);
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 12) + 6 }}>
-      <Glass variant="liquid" radius={34} interactive={false} contentStyle={{ padding: 6 }}>
+      <Glass kind="nav" variant="liquid" radius={34} interactive={false} contentStyle={{ padding: 6 }}>
         <View style={{ flexDirection: 'row' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
           {cell > 0 ? (
             // one highlight that follows the pager while you drag

@@ -1,0 +1,99 @@
+// Everything the Customize screen can change, as plain data: no React, so it can be checked under Node.
+
+export type SurfaceStyle = 'auto' | 'glass' | 'solid' | 'opaque' | 'translucent' | 'minimal';
+export type Surface = {
+  style: SurfaceStyle; // 'auto' is the original Scored look
+  strength: 'low' | 'medium' | 'high';
+  corners: 'sharp' | 'default' | 'round';
+  border: 'auto' | 'thin' | 'thick' | 'none';
+  shadow: 'none' | 'soft' | 'deep';
+  color: string | null; // null follows the theme
+};
+export type CardKind = 'match' | 'table' | 'news' | 'nav' | 'profile' | 'other';
+export type Overrides = Partial<Record<CardKind, Partial<Surface>>>;
+
+export type Motion = { speed: 'fast' | 'normal' | 'slow'; reduce: 'system' | 'on' | 'off'; transition: 'slide' | 'fade' | 'none'; press: boolean; entrance: boolean };
+
+export type SectionId = 'live' | 'mine' | 'upcoming' | 'headlines';
+export type HomeLayout = { sections: { id: SectionId; hidden: boolean }[]; headlines: 3 | 5 | 8 };
+
+export const CARD_KINDS: { id: CardKind; label: string }[] = [
+  { id: 'match', label: 'Matches' },
+  { id: 'table', label: 'Tables' },
+  { id: 'news', label: 'News' },
+  { id: 'nav', label: 'Navigation' },
+  { id: 'profile', label: 'Profiles' },
+  { id: 'other', label: 'Other' },
+];
+export const SECTION_LABEL: Record<SectionId, string> = { live: 'Live now', mine: 'Your teams', upcoming: 'Coming up today', headlines: 'Headlines' };
+
+export const SURFACE: Surface = { style: 'auto', strength: 'medium', corners: 'default', border: 'auto', shadow: 'none', color: null };
+export const MOTION: Motion = { speed: 'normal', reduce: 'system', transition: 'slide', press: true, entrance: true };
+export const HOME: HomeLayout = { sections: (['live', 'mine', 'upcoming', 'headlines'] as const).map((id) => ({ id, hidden: false })), headlines: 5 };
+
+/** A card's own settings win over the global ones, field by field. */
+export const resolveSurface = (global: Surface, own?: Partial<Surface>): Surface => (own ? { ...global, ...own } : global);
+
+const oneOf = <V>(v: unknown, list: readonly V[], fallback: V): V => (list.includes(v as V) ? (v as V) : fallback);
+const obj = (v: unknown): Record<string, any> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, any>) : {});
+
+const FIELDS = {
+  style: ['auto', 'glass', 'solid', 'opaque', 'translucent', 'minimal'],
+  strength: ['low', 'medium', 'high'],
+  corners: ['sharp', 'default', 'round'],
+  border: ['auto', 'thin', 'thick', 'none'],
+  shadow: ['none', 'soft', 'deep'],
+} as const;
+const isColor = (v: unknown) => v === null || (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v));
+
+/** Keeps only valid fields, so old or hand-edited data can never break the screen. */
+function partialSurface(v: unknown): Partial<Surface> {
+  const o = obj(v);
+  const out: Record<string, unknown> = {};
+  for (const [k, list] of Object.entries(FIELDS)) if ((list as readonly string[]).includes(o[k])) out[k] = o[k];
+  if ('color' in o && isColor(o.color)) out.color = o.color;
+  return out as Partial<Surface>;
+}
+export const cleanSurface = (v: unknown): Surface => ({ ...SURFACE, ...partialSurface(v) });
+
+export function cleanOverrides(v: unknown): Overrides {
+  const o = obj(v);
+  const out: Overrides = {};
+  for (const { id } of CARD_KINDS) {
+    const p = partialSurface(o[id]);
+    if (Object.keys(p).length) out[id] = p;
+  }
+  return out;
+}
+
+export function cleanMotion(v: unknown): Motion {
+  const o = obj(v);
+  return {
+    speed: oneOf(o.speed, ['fast', 'normal', 'slow'] as const, MOTION.speed),
+    reduce: oneOf(o.reduce, ['system', 'on', 'off'] as const, MOTION.reduce),
+    transition: oneOf(o.transition, ['slide', 'fade', 'none'] as const, MOTION.transition),
+    press: typeof o.press === 'boolean' ? o.press : true,
+    entrance: typeof o.entrance === 'boolean' ? o.entrance : true,
+  };
+}
+
+/** Saved order is kept; unknown sections are dropped and ones added by an update go to the end. */
+export function cleanHome(v: unknown): HomeLayout {
+  const o = obj(v);
+  const seen = new Set<SectionId>();
+  const sections: HomeLayout['sections'] = [];
+  for (const s of Array.isArray(o.sections) ? o.sections : []) {
+    const id = obj(s).id as SectionId;
+    if (!(id in SECTION_LABEL) || seen.has(id)) continue;
+    seen.add(id);
+    sections.push({ id, hidden: !!obj(s).hidden });
+  }
+  for (const s of HOME.sections) if (!seen.has(s.id)) sections.push({ ...s });
+  return { sections, headlines: oneOf(o.headlines, [3, 5, 8] as const, HOME.headlines) };
+}
+
+export const move = <V>(list: V[], from: number, to: number): V[] => {
+  const next = [...list];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+};

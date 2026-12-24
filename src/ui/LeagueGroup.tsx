@@ -42,7 +42,7 @@ export function LeagueGroup({ title, logo, items, i = 0, live = 0, collapsed, on
     </View>
   );
   const body = (
-    <Glass variant={collapsed ? 'flat' : 'frost'} radius={collapsed ? 20 : 26}>
+    <Glass kind="match" variant={collapsed ? 'flat' : 'frost'} radius={collapsed ? 20 : 26}>
       {onToggle ? <Press onPress={onToggle} scale={0.99}>{head}</Press> : head}
       {collapsed ? null : items.map((m, n) => <MatchRow key={m.id} m={m} last={n === items.length - 1 && !onOpen} />)}
       {!collapsed && onOpen ? (
