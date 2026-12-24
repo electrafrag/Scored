@@ -22,9 +22,10 @@ type Props = {
   followed?: boolean;
   onFollow?: () => void;
   onOpen?: () => void; // opens the competition page
+  openLabel?: string;
 };
 
-export function LeagueGroup({ title, logo, items, i = 0, live = 0, collapsed, onToggle, followed, onFollow, onOpen }: Props) {
+export function LeagueGroup({ title, logo, items, i = 0, live = 0, collapsed, onToggle, followed, onFollow, onOpen, openLabel = 'Table, fixtures and scorers' }: Props) {
   const theme = useTheme();
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: collapsed ? 13 : 14, paddingBottom: collapsed ? 13 : 6 }}>
@@ -47,7 +48,7 @@ export function LeagueGroup({ title, logo, items, i = 0, live = 0, collapsed, on
       {!collapsed && onOpen ? (
         <Press onPress={onOpen} scale={0.99}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 12, borderTopWidth: 0.5, borderColor: 'rgba(255,255,255,0.08)' }}>
-            <T k="caption" style={{ color: theme.accentSoft }}>Table, fixtures and scorers</T>
+            <T k="caption" style={{ color: theme.accentSoft }}>{openLabel}</T>
             <ChevronRight size={14} color={theme.accentSoft} />
           </View>
         </Press>

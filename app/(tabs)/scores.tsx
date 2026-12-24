@@ -106,6 +106,13 @@ export default function Scores() {
       <Chips items={SPORTS} value={sport} onChange={(s) => patch({ sport: s })} />
       {sport === 'f1' ? <F1Block /> : (
         <>
+          {sport === 'basketball' ? (
+            <Press onPress={() => router.push('/euroleague' as never)} style={{ marginTop: 14 }}>
+              <Glass variant="flat" radius={20} tint="accent" contentStyle={{ paddingVertical: 13, paddingHorizontal: 16 }}>
+                <T k="headline" style={{ fontSize: 14, textAlign: 'center' }}>EuroLeague table, results and fixtures</T>
+              </Glass>
+            </Press>
+          ) : null}
           <DateStrip offset={offset} onChange={setOffset} />
           <View style={{ marginTop: 14, marginBottom: 14 }}>
             {liveCount ? <Chips<'all' | 'live'> items={[{ id: 'all', label: 'All' }, { id: 'live', label: `Live (${liveCount})` }]} value={onlyLive ? 'live' : 'all'} onChange={(v) => setLiveOnly(v === 'live')} /> : null}
@@ -140,7 +147,8 @@ export default function Scores() {
           onToggle={() => setOpen((o) => ({ ...o, [g.key]: !isOpen(g, index) }))}
           followed={g.followed}
           onFollow={g.slug ? () => toggleLeague(g.slug!) : undefined}
-          onOpen={g.sport === 'football' && g.slug ? () => router.push({ pathname: '/league/[id]', params: { id: g.slug! } }) : undefined}
+          onOpen={g.slug === 'euroleague' ? () => router.push('/euroleague' as never) : g.sport === 'football' && g.slug ? () => router.push({ pathname: '/league/[id]', params: { id: g.slug! } }) : undefined}
+          openLabel={g.slug === 'euroleague' ? 'Table, results and fixtures' : undefined}
         />
       )}
     />

@@ -9,6 +9,7 @@ const pathOf = (f: Feed) => `${f.sport === 'basketball' ? 'basketball' : 'soccer
 
 const two = (n: number) => String(n).padStart(2, '0');
 import { parseExtra } from './matchExtra';
+import { EL_FEED, elDay, elMatch } from './euroleague';
 
 const ym = (d: Date) => `${d.getFullYear()}${two(d.getMonth() + 1)}`;
 
@@ -147,7 +148,7 @@ async function footballDay(day: string): Promise<Match[]> {
 const quiet = new Map<string, number>();
 
 async function basketballDay(day: string): Promise<Match[]> {
-  const ask = BASKETBALL_LEAGUES.filter((l) => Date.now() - (quiet.get(`${l.slug}:${day}`) ?? 0) > 10 * 60_000);
+  const ask = BASKETBALL_LEAGUES.filter((l) => l.slug !== 'euroleague' && Date.now() - (quiet.get(`${l.slug}:${day}`) ?? 0) > 10 * 60_000);
   const res = await Promise.allSettled(
     ask.map(async (l) => {
       const college = /college/.test(l.slug) ? '&groups=50&limit=400' : '';
@@ -174,7 +175,9 @@ export async function matchesFor(sport: Sport, date: Date): Promise<Match[]> {
   const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
   const load = sport === 'basketball' ? basketballDay : footballDay;
   const days = await Promise.all(espnDates(start, end).map(load));
-  const found = new Map(days.flat().map((m) => [m.id, m]));
+  // EuroLeague has its own feed; if it is unreachable the other competitions still show
+  const europe = sport === 'basketball' ? await elDay(date).catch(() => [] as Match[]) : [];
+  const found = new Map([...days.flat(), ...europe].map((m) => [m.id, m]));
   return [...found.values()].filter((m) => m.kickoff >= start && m.kickoff < end).sort(byKickoff);
 }
 
@@ -259,6 +262,7 @@ function parseBox(root: any, homeId: string): MatchDetail['box'] {
 
 /** Everything about one match. Works for any competition, so it needs only the id and the feed path. */
 export async function loadMatchDetail(id: string, feedPath: string): Promise<MatchDetail> {
+  if (feedPath === EL_FEED) return elMatch(id);
   const [kind, slugInPath] = feedPath.split('/');
   const sport: Sport = kind === 'basketball' ? 'basketball' : 'football';
   const root = await getJson(`${BASE}/${feedPath}/summary?event=${id}`, undefined, 20000);

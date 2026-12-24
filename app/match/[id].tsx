@@ -127,15 +127,15 @@ export default function MatchScreen() {
             ) : null}
           </Glass>
 
-          {!basketball && m.leagueSlug && m.leagueSlug !== 'all' ? (
-            <Press onPress={() => r.push({ pathname: '/league/[id]', params: { id: m.leagueSlug! } })} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingTop: 14 }}>
+          {m.leagueSlug === 'euroleague' || (!basketball && m.leagueSlug && m.leagueSlug !== 'all') ? (
+            <Press onPress={() => r.push(basketball ? ('/euroleague' as never) : { pathname: '/league/[id]', params: { id: m.leagueSlug! } })} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingTop: 14 }}>
               <T k="caption" style={{ color: theme.accentSoft }}>{m.league} table and fixtures</T>
               <ChevronRight size={14} color={theme.accentSoft} />
             </Press>
           ) : null}
 
           <View style={{ marginTop: 18 }}>
-            <Chips<Tab> items={[...(basketball ? [] : [{ id: 'summary' as const, label: 'Summary' }]), { id: 'lineups', label: basketball ? 'Players' : 'Lineups' }, { id: 'stats', label: 'Stats' }, ...(basketball ? [] : [{ id: 'commentary' as const, label: 'Commentary' }]), { id: 'odds', label: 'Odds' }]} value={shown} onChange={setTab} />
+            <Chips<Tab> items={[...(basketball ? [] : [{ id: 'summary' as const, label: 'Summary' }]), { id: 'lineups', label: basketball ? 'Players' : 'Lineups' }, { id: 'stats', label: 'Stats' }, ...(basketball ? [] : [{ id: 'commentary' as const, label: 'Commentary' }]), ...(m.leagueSlug === 'euroleague' ? [] : [{ id: 'odds' as const, label: 'Odds' }])]} value={shown} onChange={setTab} />
           </View>
 
           {shown === 'summary' && (
