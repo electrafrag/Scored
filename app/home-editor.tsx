@@ -90,6 +90,9 @@ export default function HomeEditor() {
       <Section title="Headlines shown">
         <Chips<3 | 5 | 8> items={[{ id: 3, label: '3' }, { id: 5, label: '5' }, { id: 8, label: '8' }]} value={draft.headlines} onChange={(headlines) => setDraft((d) => ({ ...d, headlines }))} />
       </Section>
+      <Section title="Live match cards">
+        <Chips<'compact' | 'large'> items={[{ id: 'compact', label: 'Compact' }, { id: 'large', label: 'Large' }]} value={draft.liveSize} onChange={(liveSize) => setDraft((d) => ({ ...d, liveSize }))} />
+      </Section>
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 26 }}>
         {button('Cancel', close)}
         {button('Default', () => setDraft(HOME))}

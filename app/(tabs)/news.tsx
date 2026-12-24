@@ -24,7 +24,8 @@ const Article = memo(function Article({ n }: { n: NewsItem }) {
         {n.image ? <Img uri={thumb(n.image, 84)} fallback={n.image} size={84} fit="cover" style={{ borderRadius: 16 }} /> : null}
         <View style={{ flex: 1, gap: 6 }}>
           <T k="headline" numberOfLines={3}>{n.title}</T>
-          <T k="caption">{n.source} · {ago(n.published)}</T>
+          {n.summary ? <T k="body" numberOfLines={2} style={{ fontSize: 12, lineHeight: 17 }}>{n.summary}</T> : null}
+          <T k="caption">{[n.category, n.source, ago(n.published)].filter(Boolean).join(' · ')}</T>
         </View>
       </Glass>
     </Press>
@@ -37,6 +38,12 @@ export default function News() {
   const pad = useScreenPadding(true);
   const [pulling, setPulling] = useState(false);
   const q = useAsync(() => newsFor(sport), [sport], { fresh: true, saved: () => savedNews(sport) });
+
+  const [category, setCategory] = useState('All');
+  const categories = [...new Set((q.data ?? []).map((n) => n.category).filter((c): c is string => !!c))];
+  // a category from another sport must not leave the list empty
+  const active = categories.includes(category) ? category : 'All';
+  const shown = active === 'All' ? q.data ?? [] : (q.data ?? []).filter((n) => n.category === active);
 
   const refresh = () => {
     setPulling(true);
@@ -53,7 +60,7 @@ export default function News() {
     <FlatList
       style={{ flex: 1 }}
       contentContainerStyle={pad}
-      data={q.data ?? []}
+      data={shown}
       keyExtractor={(n) => n.url}
       renderItem={({ item }) => <Article n={item} />}
       showsVerticalScrollIndicator={false}
@@ -65,6 +72,7 @@ export default function News() {
         <View style={{ marginBottom: 20 }}>
           <ScreenHead title="News" />
           <Chips items={SPORTS.filter((s) => s.id !== 'motogp')} value={sport} onChange={(s) => patch({ sport: s })} />
+          {categories.length > 1 ? <View style={{ marginTop: 10 }}><Chips items={['All', ...categories].map((c) => ({ id: c, label: c }))} value={active} onChange={setCategory} /></View> : null}
         </View>
       }
       ListEmptyComponent={

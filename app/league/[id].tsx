@@ -33,11 +33,28 @@ function byDay(ms: Match[]): [string, Match[]][] {
   return [...map];
 }
 
-function Table({ rows, title, onTeam }: { rows: Row[]; title: string; onTeam: (id: string) => void }) {
+type Form = Map<string, ('W' | 'D' | 'L')[]>;
+
+/** Each team's last five results, oldest first, worked out from the finished matches. */
+function formOf(results: Match[]): Form {
+  const out: Form = new Map();
+  for (const m of [...results].sort((a, b) => b.kickoff - a.kickoff)) {
+    if (m.homeScore == null || m.awayScore == null) continue;
+    for (const [team, mine, theirs] of [[m.home, m.homeScore, m.awayScore], [m.away, m.awayScore, m.homeScore]] as const) {
+      const list = out.get(String(team.espnId)) ?? [];
+      if (list.length < 5) list.unshift(mine > theirs ? 'W' : mine < theirs ? 'L' : 'D');
+      out.set(String(team.espnId), list);
+    }
+  }
+  return out;
+}
+const RESULT = { W: '#34D399', D: '#94A3B8', L: '#FF4D6D' };
+
+function Table({ rows, title, onTeam, extra, form }: { rows: Row[]; title: string; onTeam: (id: string) => void; extra: boolean; form: Form | null }) {
   const { width } = useWindowDimensions();
-  const cols = width < 360 ? (['P', 'GD', 'Pts'] as const) : (['P', 'W', 'D', 'L', 'GD', 'Pts'] as const);
+  const cols: ('P' | 'W' | 'D' | 'L' | 'GF' | 'GA' | 'GD' | 'Pts')[] = extra ? ['GF', 'GA', 'Pts'] : width < 360 ? ['P', 'GD', 'Pts'] : ['P', 'W', 'D', 'L', 'GD', 'Pts'];
   const size = (h: string) => (h === 'GD' || h === 'Pts' ? 32 : 22);
-  const value = (row: Row, h: string) => (h === 'P' ? row.p : h === 'W' ? row.w : h === 'D' ? row.d : h === 'L' ? row.l : h === 'GD' ? (row.gd > 0 ? `+${row.gd}` : row.gd) : row.pts);
+  const value = (row: Row, h: string) => (h === 'GF' ? row.gf : h === 'GA' ? row.ga : h === 'P' ? row.p : h === 'W' ? row.w : h === 'D' ? row.d : h === 'L' ? row.l : h === 'GD' ? (row.gd > 0 ? `+${row.gd}` : row.gd) : row.pts);
   return (
     <Glass kind="table" variant="frost" radius={26}>
       {title ? <T k="micro" style={{ paddingHorizontal: 16, paddingTop: 16 }}>{title}</T> : null}
@@ -45,6 +62,7 @@ function Table({ rows, title, onTeam }: { rows: Row[]; title: string; onTeam: (i
         <T k="micro" style={{ width: 32 }}>#</T>
         <T k="micro" style={{ flex: 1 }}>Team</T>
         {cols.map((h) => <T key={h} k="micro" style={{ width: size(h), textAlign: 'center' }}>{h}</T>)}
+        {extra && form ? <T k="micro" style={{ width: 66, textAlign: 'center' }}>Last 5</T> : null}
       </View>
       {rows.map((row) => (
         <Press key={row.id} onPress={() => onTeam(row.id)} scale={0.99}>
@@ -58,6 +76,11 @@ function Table({ rows, title, onTeam }: { rows: Row[]; title: string; onTeam: (i
             {cols.map((h) => (
               <T key={h} k={h === 'Pts' ? 'headline' : 'caption'} style={[{ width: size(h), textAlign: 'center' }, h === 'Pts' && { fontSize: 14, fontFamily: 'SpaceGrotesk_700Bold' }]}>{value(row, h)}</T>
             ))}
+            {extra && form ? (
+              <View style={{ width: 66, flexDirection: 'row', justifyContent: 'flex-end', gap: 3 }} accessibilityLabel={`Last results ${(form.get(row.id) ?? []).join(' ')}`}>
+                {(form.get(row.id) ?? []).map((x, i) => <View key={i} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: RESULT[x] }} />)}
+              </View>
+            ) : null}
           </View>
         </Press>
       ))}
@@ -82,6 +105,12 @@ export default function LeagueScreen() {
   const [season, setSeason] = useState<number | null>(null); // null is whatever ESPN calls current
   const table = useAsync(async () => ({ year: season, ...(await leagueTable(slug, season ?? undefined)) }), [slug, season]);
   const fresh = table.data?.year === season;
+  const [view, setView] = useState<'standings' | 'form'>('standings');
+  const extra = view === 'form';
+  // form comes from recent results, so it only means something for the season being played
+  const thisSeason = season === null || season === current;
+  const recent = useAsync(async () => ({ slug, list: extra && thisSeason ? await leagueMatches(slug, name, 'results') : [] }), [slug, extra, thisSeason]);
+  const form = extra && thisSeason && recent.data?.slug === slug && recent.data.list.length ? formOf(recent.data.list) : null;
   const wanted = tab === 'fixtures' || tab === 'results' ? tab : null;
   const win = useAsync(async () => ({ tab: wanted, list: wanted ? await leagueMatches(slug, name, wanted) : [] }), [slug, wanted]);
   const matches = wanted && win.data?.tab === wanted ? win.data.list : null;
@@ -100,10 +129,11 @@ export default function LeagueScreen() {
 
       <View style={{ marginTop: 18 }}>
         {tab === 'table' ? <View style={{ marginBottom: 14 }}><YearPicker from={2001} to={current} value={season ?? current} onChange={setSeason} spans /></View> : null}
+        {tab === 'table' ? <View style={{ marginBottom: 14 }}><Chips<'standings' | 'form'> items={[{ id: 'standings', label: 'Standings' }, { id: 'form', label: thisSeason ? 'Goals and form' : 'Goals' }]} value={view} onChange={setView} /></View> : null}
         {tab === 'table' && (table.data && fresh ? (
           table.data.groups.length ? table.data.groups.map((g, gi) => (
             <Enter key={g.name + gi} i={gi} style={{ marginBottom: 14 }}>
-              <Table rows={g.rows} title={g.name} onTeam={openTeam} />
+              <Table rows={g.rows} title={g.name} onTeam={openTeam} extra={extra} form={form} />
             </Enter>
           )) : <Empty text="No table for this competition right now." />
         ) : table.error && !table.loading ? <ErrorCard message={table.error} onRetry={table.reload} /> : <SkeletonList rows={6} h={46} />)}

@@ -323,6 +323,10 @@ const NEWS: Record<Sport, string[]> = {
   tennis: ['tennis/atp', 'tennis/wta'],
 };
 
+const CATEGORY: Record<string, string> = {
+  'soccer/eng.1': 'Premier League', 'soccer/esp.1': 'La Liga', 'soccer/ita.1': 'Serie A', 'soccer/ger.1': 'Bundesliga', 'soccer/uefa.champions': 'Champions League',
+  'basketball/nba': 'NBA', 'racing/f1': 'Formula 1', 'tennis/atp': 'ATP', 'tennis/wta': 'WTA',
+};
 const NEWS_TTL = 5 * 60_000;
 const newsKey = (sport: Sport) => `espn:news:${sport}`;
 
@@ -333,11 +337,12 @@ export const savedNews = (sport: Sport) => peek<NewsItem[]>(newsKey(sport));
 export const newsFor = (sport: Sport, force = false) => cached(newsKey(sport), NEWS_TTL, () => fetchNews(sport), force);
 
 async function fetchNews(sport: Sport): Promise<NewsItem[]> {
-  const res = await Promise.allSettled(NEWS[sport].map((p) => getJson(`${BASE}/${p}/news?limit=15`)));
+  if (!NEWS[sport].length) return [];
+  const res = await Promise.allSettled(NEWS[sport].map((p) => getJson(`${BASE}/${p}/news?limit=30`)));
   if (res.every((r) => r.status === 'rejected')) throw (res[0] as PromiseRejectedResult).reason;
   const seen = new Set<string>();
   const out: NewsItem[] = [];
-  for (const r of res) {
+  for (const [i, r] of res.entries()) {
     if (r.status !== 'fulfilled') continue;
     for (const a of r.value?.articles ?? []) {
       const url = a?.links?.web?.href;
@@ -350,8 +355,9 @@ async function fetchNews(sport: Sport): Promise<NewsItem[]> {
         image: a.images?.[0]?.url ?? null,
         published: Date.parse(a.published) || 0,
         source: 'ESPN',
+        category: CATEGORY[NEWS[sport][i]],
       });
     }
   }
-  return out.sort((x, y) => y.published - x.published).slice(0, 40);
+  return out.sort((x, y) => y.published - x.published).slice(0, 100);
 }

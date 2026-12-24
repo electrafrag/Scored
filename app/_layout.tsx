@@ -12,7 +12,9 @@ import { SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from '@expo-google-fonts
 import { Backdrop } from '@/ui/Backdrop';
 import { TopScrim } from '@/ui/TopScrim';
 import { Launch } from '@/ui/Launch';
-import { hydrate, useStore } from '@/state/store';
+import { getState, hydrate, useStore } from '@/state/store';
+import { newsFor } from '@/data/espn';
+import { prune } from '@/data/cache';
 import { useMotion } from '@/state/useMotion';
 import { registerBackgroundAlerts, setupNotifications } from '@/services/alerts';
 
@@ -30,6 +32,11 @@ export default function Root() {
     hydrate().then(() => {
       setupNotifications().catch(() => {});
       registerBackgroundAlerts().catch(() => {});
+      // once the first screen is up: tidy old saved data and have headlines ready for the News tab
+      setTimeout(() => {
+        prune();
+        newsFor(getState().sport).catch(() => {});
+      }, 2500);
     });
   }, []);
 

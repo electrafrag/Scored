@@ -27,12 +27,12 @@ function greeting(name: string) {
   return name ? `${g}, ${name}` : g;
 }
 
-function HeroCard({ m }: { m: Match }) {
+function HeroCard({ m, small }: { m: Match; small: boolean }) {
   const r = useRouter();
   const st = statusText(m);
   return (
-    <Press onPress={() => r.push({ pathname: '/match/[id]', params: { id: m.id, feed: m.feed } })} style={{ width: 250 }}>
-      <Glass kind="match" variant="liquid" radius={28} interactive contentStyle={{ padding: 18, gap: 14 }}>
+    <Press onPress={() => r.push({ pathname: '/match/[id]', params: { id: m.id, feed: m.feed } })} style={{ width: small ? 180 : 250 }}>
+      <Glass kind="match" variant="liquid" radius={28} interactive contentStyle={{ padding: small ? 12 : 18, gap: small ? 8 : 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           {m.leagueLogo ? <Img uri={m.leagueLogo} size={16} label={m.league} /> : null}
           <T k="micro" numberOfLines={1} style={{ flex: 1 }}>{m.league}</T>
@@ -43,9 +43,9 @@ function HeroCard({ m }: { m: Match }) {
         </View>
         {[{ t: m.home, s: m.homeScore }, { t: m.away, s: m.awayScore }].map((x, i) => (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Img uri={x.t.logo} size={30} label={x.t.name} />
-            <T k="headline" numberOfLines={1} style={{ flex: 1 }}>{x.t.name.length > 15 ? x.t.short ?? x.t.name : x.t.name}</T>
-            <T k="num" style={{ fontSize: 24 }}>{m.status === 'scheduled' ? '' : x.s ?? '-'}</T>
+            <Img uri={x.t.logo} size={small ? 20 : 30} label={x.t.name} />
+            <T k="headline" numberOfLines={1} style={{ flex: 1 }}>{x.t.name.length > (small ? 10 : 15) ? x.t.short ?? x.t.name : x.t.name}</T>
+            <T k="num" style={{ fontSize: small ? 18 : 24 }}>{m.status === 'scheduled' ? '' : x.s ?? '-'}</T>
           </View>
         ))}
       </Glass>
@@ -96,7 +96,7 @@ export default function Home() {
     live: live.length > 0 && (
       <Section title="Live now" right={allScores}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 18 }} style={{ marginHorizontal: -18, paddingHorizontal: 18 }}>
-          {live.map((m) => <HeroCard key={m.id} m={m} />)}
+          {live.map((m) => <HeroCard key={m.id} m={m} small={layout.liveSize === 'compact'} />)}
         </ScrollView>
       </Section>
     ),

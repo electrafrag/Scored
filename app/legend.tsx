@@ -43,6 +43,20 @@ export default function LegendScreen() {
               </Glass>
             </Section>
           ) : null}
+          {d.clubs.length ? (
+            <Section title="Clubs, year by year">
+              <Glass variant="frost" radius={26} contentStyle={{ paddingHorizontal: 16, paddingVertical: 6 }}>
+                {d.clubs.map((c, i) => (
+                  <View key={i} style={{ flexDirection: 'row', gap: 10, paddingVertical: 9, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.08)' }}>
+                    <T k="caption" style={{ width: 82 }}>{c.years}</T>
+                    <T k="headline" style={{ flex: 1, fontSize: 13 }}>{c.team}</T>
+                    {c.apps ? <T k="caption">{c.apps}{c.goals ? ` (${c.goals.replace(/[()]/g, '')})` : ''}</T> : null}
+                  </View>
+                ))}
+              </Glass>
+              {d.clubs.some((c) => c.apps) ? <T k="caption" style={{ marginTop: 8, paddingHorizontal: 4 }}>Appearances, with goals or points in brackets.</T> : null}
+            </Section>
+          ) : null}
           {d.honours.map((h, hi) => (
             <Section key={h.heading + hi} title={h.heading}>
               <Glass variant="frost" radius={26} contentStyle={{ padding: 14, gap: 10 }}>
@@ -55,7 +69,7 @@ export default function LegendScreen() {
               </Glass>
             </Section>
           ))}
-          {!d.honours.length && !d.facts.length ? <Section title="Trophies"><Empty text="The article has no trophy list the app can read." /></Section> : null}
+          {!d.honours.length && !d.facts.length && !d.clubs.length ? <Section title="Trophies"><Empty text="The article has no trophy list the app can read." /></Section> : null}
           <Press onPress={() => Linking.openURL(d.url)} style={{ alignSelf: 'center', padding: 14 }}>
             <T k="caption" style={{ color: theme.accentSoft }}>Text from Wikipedia (CC BY-SA). Read the full article</T>
           </Press>

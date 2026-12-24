@@ -70,6 +70,8 @@ function CardStyles() {
         <Field label="Corners" items={opts('sharp', 'default', 'round')} value={sf.corners} onChange={(corners) => set({ corners })} />
         <Field label="Border" items={[{ id: 'auto', label: 'Scored' }, ...opts('thin', 'thick', 'none')]} value={sf.border} onChange={(border) => set({ border })} />
         <Field label="Shadow" items={opts('none', 'soft', 'deep')} value={sf.shadow} onChange={(shadow) => set({ shadow })} />
+        <Field label="Spacing inside cards" items={opts('compact', 'default', 'roomy')} value={sf.padding} onChange={(padding) => set({ padding })} />
+        <Field label="Contrast" items={opts('normal', 'high')} value={sf.contrast} onChange={(contrast) => set({ contrast })} />
         <View style={{ gap: 6 }}>
           <T k="micro">Surface colour</T>
           <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -102,6 +104,8 @@ function MotionSettings() {
         <Field label="Page transitions" items={opts('slide', 'fade', 'none')} value={m.transition} onChange={(transition) => set({ transition })} />
         <Field label="Button press effect" items={onOff} value={m.press ? 'on' : 'off'} onChange={(v) => set({ press: v === 'on' })} />
         <Field label="Card entrance" items={onOff} value={m.entrance ? 'on' : 'off'} onChange={(v) => set({ entrance: v === 'on' })} />
+        <Field label="Swipe animation between tabs" items={onOff} value={m.tabs ? 'on' : 'off'} onChange={(v) => set({ tabs: v === 'on' })} />
+        <Field label="Loading pulse" items={onOff} value={m.shimmer ? 'on' : 'off'} onChange={(v) => set({ shimmer: v === 'on' })} />
       </View>
     </Section>
   );

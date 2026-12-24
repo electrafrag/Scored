@@ -100,4 +100,4 @@ export type TableGroup = { name: string; rows: TableRow[] };
 
 export type Fetched<T> = { data: T; at: number; stale: boolean; season?: number };
 
-export type NewsItem = { title: string; summary: string; url: string; image?: string | null; published: number; source: string };
+export type NewsItem = { title: string; summary: string; url: string; image?: string | null; published: number; source: string; category?: string };

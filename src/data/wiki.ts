@@ -8,7 +8,8 @@ const UA = { headers: { 'Api-User-Agent': WIKI_UA, 'User-Agent': WIKI_UA } };
 const SPORTSPERSON = /football|soccer|basketball|tennis|racing|driver|rider|motorcycl|volleyball|athlete|coach|manager/i;
 
 export type Person = { title: string; about: string; photo?: string };
-export type Legend = { title: string; about: string; summary: string; photo?: string; facts: [string, string][]; honours: { heading: string; items: string[] }[]; url: string };
+export type Legend = { title: string; about: string; summary: string; photo?: string; facts: [string, string][]; honours: { heading: string; items: string[] }[]; clubs: Club[]; url: string };
+export type Club = { years: string; team: string; apps?: string; goals?: string };
 
 export async function findPeople(q: string): Promise<Person[]> {
   const r = await getJson(`${API}&action=query&generator=search&gsrlimit=8&gsrsearch=${encodeURIComponent(q)}&prop=description|pageimages&piprop=thumbnail&pithumbsize=200`, UA);
@@ -61,6 +62,19 @@ export async function legend(title: string): Promise<Legend> {
       if (value && !facts.some((f) => f[0] === label)) facts.push([label, value]);
     }
   }
+  const height = box.get('height');
+  if (height) {
+    const m = /\bm\s*=\s*([12](?:\.\d+)?)/.exec(height) ?? /\b([12]\.\d{2})\s*m\b/.exec(height);
+    const value = m ? `${Number(m[1]).toFixed(2)} m` : plain(height);
+    if (value) facts.push(['Height', value]);
+  }
+  const clubs: Club[] = [];
+  for (let n = 1; n <= 30; n++) {
+    const years = plain(box.get(`years${n}`) ?? '');
+    const team = plain(box.get(`clubs${n}`) ?? box.get(`team${n}`) ?? '');
+    if (!years || !team) continue;
+    clubs.push({ years, team, apps: plain(box.get(`caps${n}`) ?? '') || undefined, goals: plain(box.get(`goals${n}`) ?? '') || undefined });
+  }
   const highlights = (box.get('highlights') ?? '').split('\n').map((l) => plain(l.replace(/^\s*\*+/, ''))).filter((l) => l.length > 2);
   if (highlights.length) honours.push({ heading: 'Career highlights', items: highlights });
 
@@ -81,5 +95,5 @@ export async function legend(title: string): Promise<Legend> {
     }
     push();
   }
-  return { title: sum?.title ?? title, about: sum?.description ?? '', summary: sum?.extract ?? '', photo: sum?.thumbnail?.source, facts, honours, url: sum?.content_urls?.mobile?.page ?? `https://en.wikipedia.org/wiki/${enc}` };
+  return { title: sum?.title ?? title, about: sum?.description ?? '', summary: sum?.extract ?? '', photo: sum?.thumbnail?.source, facts, honours, clubs, url: sum?.content_urls?.mobile?.page ?? `https://en.wikipedia.org/wiki/${enc}` };
 }

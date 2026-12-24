@@ -9,6 +9,21 @@ const MAX_PERSIST = 400_000;
 
 export const clearMemory = () => mem.clear();
 
+const MAX_SAVED = 120;
+const MAX_AGE = 30 * 24 * 3600_000;
+/** Which saved entries to delete: anything older than a month, then the oldest beyond the limit. */
+export function stale(entries: [string, string | null][], now = Date.now()): string[] {
+  const dated = entries.map(([key, raw]) => ({ key, t: Number(/^\{"t":(\d+)/.exec(raw ?? '')?.[1] ?? 0) })).sort((a, b) => b.t - a.t);
+  return dated.filter((e, i) => i >= MAX_SAVED || now - e.t > MAX_AGE).map((e) => e.key);
+}
+export async function prune() {
+  try {
+    const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('espn:'));
+    const drop = stale((await AsyncStorage.multiGet(keys)) as [string, string | null][]);
+    if (drop.length) await AsyncStorage.multiRemove(drop);
+  } catch {}
+}
+
 /** The last saved copy, however old, for showing something while a refresh runs. */
 export async function peek<T>(key: string): Promise<T | null> {
   const hit = mem.get(key);

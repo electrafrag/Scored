@@ -9,14 +9,16 @@ export type Surface = {
   border: 'auto' | 'thin' | 'thick' | 'none';
   shadow: 'none' | 'soft' | 'deep';
   color: string | null; // null follows the theme
+  padding: 'compact' | 'default' | 'roomy'; // space inside and between the contents of a card
+  contrast: 'normal' | 'high'; // 'high' puts a darker backing behind the text
 };
 export type CardKind = 'match' | 'table' | 'news' | 'nav' | 'profile' | 'other';
 export type Overrides = Partial<Record<CardKind, Partial<Surface>>>;
 
-export type Motion = { speed: 'fast' | 'normal' | 'slow'; reduce: 'system' | 'on' | 'off'; transition: 'slide' | 'fade' | 'none'; press: boolean; entrance: boolean };
+export type Motion = { speed: 'fast' | 'normal' | 'slow'; reduce: 'system' | 'on' | 'off'; transition: 'slide' | 'fade' | 'none'; press: boolean; entrance: boolean; tabs: boolean; shimmer: boolean };
 
 export type SectionId = 'live' | 'mine' | 'upcoming' | 'headlines';
-export type HomeLayout = { sections: { id: SectionId; hidden: boolean }[]; headlines: 3 | 5 | 8 };
+export type HomeLayout = { sections: { id: SectionId; hidden: boolean }[]; headlines: 3 | 5 | 8; liveSize: 'compact' | 'large' };
 
 export const CARD_KINDS: { id: CardKind; label: string }[] = [
   { id: 'match', label: 'Matches' },
@@ -28,9 +30,9 @@ export const CARD_KINDS: { id: CardKind; label: string }[] = [
 ];
 export const SECTION_LABEL: Record<SectionId, string> = { live: 'Live now', mine: 'Your teams', upcoming: 'Coming up today', headlines: 'Headlines' };
 
-export const SURFACE: Surface = { style: 'auto', strength: 'medium', blur: 'light', corners: 'default', border: 'auto', shadow: 'none', color: null };
-export const MOTION: Motion = { speed: 'normal', reduce: 'system', transition: 'slide', press: true, entrance: true };
-export const HOME: HomeLayout = { sections: (['live', 'mine', 'upcoming', 'headlines'] as const).map((id) => ({ id, hidden: false })), headlines: 5 };
+export const SURFACE: Surface = { style: 'auto', strength: 'medium', blur: 'light', corners: 'default', border: 'auto', shadow: 'none', color: null, padding: 'default', contrast: 'normal' };
+export const MOTION: Motion = { speed: 'normal', reduce: 'system', transition: 'slide', press: true, entrance: true, tabs: true, shimmer: true };
+export const HOME: HomeLayout = { sections: (['live', 'mine', 'upcoming', 'headlines'] as const).map((id) => ({ id, hidden: false })), headlines: 5, liveSize: 'large' };
 
 /** A card's own settings win over the global ones, field by field. */
 export const resolveSurface = (global: Surface, own?: Partial<Surface>): Surface => (own ? { ...global, ...own } : global);
@@ -45,6 +47,8 @@ const FIELDS = {
   corners: ['sharp', 'default', 'round'],
   border: ['auto', 'thin', 'thick', 'none'],
   shadow: ['none', 'soft', 'deep'],
+  padding: ['compact', 'default', 'roomy'],
+  contrast: ['normal', 'high'],
 } as const;
 const isColor = (v: unknown) => v === null || (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v));
 
@@ -76,6 +80,8 @@ export function cleanMotion(v: unknown): Motion {
     transition: oneOf(o.transition, ['slide', 'fade', 'none'] as const, MOTION.transition),
     press: typeof o.press === 'boolean' ? o.press : true,
     entrance: typeof o.entrance === 'boolean' ? o.entrance : true,
+    tabs: typeof o.tabs === 'boolean' ? o.tabs : true,
+    shimmer: typeof o.shimmer === 'boolean' ? o.shimmer : true,
   };
 }
 
@@ -91,7 +97,7 @@ export function cleanHome(v: unknown): HomeLayout {
     sections.push({ id, hidden: !!obj(s).hidden });
   }
   for (const s of HOME.sections) if (!seen.has(s.id)) sections.push({ ...s });
-  return { sections, headlines: oneOf(o.headlines, [3, 5, 8] as const, HOME.headlines) };
+  return { sections, headlines: oneOf(o.headlines, [3, 5, 8] as const, HOME.headlines), liveSize: oneOf(o.liveSize, ['compact', 'large'] as const, HOME.liveSize) };
 }
 
 export const move = <V>(list: V[], from: number, to: number): V[] => {

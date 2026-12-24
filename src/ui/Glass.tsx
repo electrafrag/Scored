@@ -30,6 +30,15 @@ type Props = {
 
 const STRENGTH = { low: 0.3, medium: 0.6, high: 0.85 };
 const GLASS = { low: 0.6, medium: 0.85, high: 1 };
+const SPACE = { compact: 0.65, default: 1, roomy: 1.3 };
+const SPACED = ['padding', 'paddingHorizontal', 'paddingVertical', 'paddingTop', 'paddingBottom', 'gap'] as const;
+/** Scales a card's own inner spacing, so each card keeps its proportions. */
+function spaced(style: StyleProp<ViewStyle>, k: number): StyleProp<ViewStyle> {
+  if (k === 1 || !style) return style;
+  const flat = { ...(StyleSheet.flatten(style) as Record<string, unknown>) };
+  for (const key of SPACED) if (typeof flat[key] === 'number') flat[key] = Math.round((flat[key] as number) * k);
+  return flat as ViewStyle;
+}
 const CORNERS = { sharp: 0.35, default: 1, round: 1.35 };
 const SHADOW = { none: undefined, soft: '0px 4px 14px rgba(0,0,0,0.28)', deep: '0px 10px 26px rgba(0,0,0,0.5)' };
 
@@ -98,7 +107,8 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
       {inner}
       {rim ? <Rim radius={radius} strength={variant === 'flat' ? 0.7 : 1} /> : null}
       {line ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: line, borderColor: 'rgba(255,255,255,0.2)' }]} /> : null}
-      <View style={contentStyle}>{children}</View>
+      {sf.contrast === 'high' ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: 'rgba(0,0,0,0.38)' }]} /> : null}
+      <View style={spaced(contentStyle, SPACE[sf.padding])}>{children}</View>
     </View>
   );
 }

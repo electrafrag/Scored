@@ -13,6 +13,8 @@ export function useMotion() {
     scale: SCALE[m.speed],
     press: m.press && !reduced,
     entrance: m.entrance && !reduced,
+    tabs: m.tabs && !reduced,
+    shimmer: m.shimmer && !reduced,
     transition: reduced ? ('none' as const) : m.transition,
   };
 }
