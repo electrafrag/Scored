@@ -1,11 +1,19 @@
 import React, { useState } from 'react';
-import { View, StyleProp, ViewStyle } from 'react-native';
+import { PixelRatio, View, StyleProp, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { T } from './Text';
 import { PhotoSport, WIKI_UA, usePlayerPhoto } from '@/data/photos';
 
 /** ESPN ships lighter logo artwork for dark backgrounds; dark red and navy crests are unreadable without it. */
 const darkVariant = (u: string) => (/\/i\/(teamlogos|leaguelogos)\/[^/]+\/500\//.test(u) ? u.replace('/500/', '/500-dark/') : null);
+
+/** ESPN article photos are far larger than a thumbnail; its image service can send a small crop. */
+export function thumb(uri: string, px: number) {
+  const m = /^https?:\/\/a\.espncdn\.com(\/(?:photo|media)\/[^?]+)/.exec(uri);
+  if (!m) return uri;
+  const side = Math.round(PixelRatio.getPixelSizeForLayoutSize(px));
+  return `https://a.espncdn.com/combiner/i?img=${m[1]}&w=${side}&h=${side}&scale=crop`;
+}
 
 type ImgProps = {
   uri?: string | null;

@@ -1,3 +1,4 @@
+import { cached as fromCache, clearMemory } from './cache';
 import { getJson } from './http';
 import { clearLeagueCache } from './leagues';
 import { clearPhotoCache } from './photos';
@@ -7,34 +8,8 @@ const S = 'https://site.api.espn.com/apis';
 const W = 'https://site.web.api.espn.com/apis';
 const MIN = 60_000;
 
-const mem = new Map<string, { t: number; v: any }>();
-/** JSON GET with memory + disk cache. Stale disk data is returned if the network fails. */
-async function cached<T = any>(url: string, ttl: number): Promise<T> {
-  const hit = mem.get(url);
-  if (hit && Date.now() - hit.t < ttl) return hit.v;
-  const key = `espn:${url}`;
-  let disk: { t: number; v: any } | null = null;
-  try {
-    const raw = await AsyncStorage.getItem(key);
-    if (raw) disk = JSON.parse(raw);
-  } catch {}
-  if (disk && Date.now() - disk.t < ttl) {
-    mem.set(url, disk);
-    return disk.v;
-  }
-  try {
-    const v = await getJson<T>(url);
-    const rec = { t: Date.now(), v };
-    mem.set(url, rec);
-    // roster/gamelog payloads are large; only persist what is small enough to be worth it
-    const s = JSON.stringify(rec);
-    if (s.length < 400_000) AsyncStorage.setItem(key, s).catch(() => {});
-    return v;
-  } catch (e) {
-    if (disk) return disk.v;
-    throw e;
-  }
-}
+/** JSON GET through the shared cache. Stale disk data is returned if the network fails. */
+const cached = <T = any>(url: string, ttl: number): Promise<T> => fromCache(`espn:${url}`, ttl, () => getJson<T>(url));
 
 export const teamLogo = (id: string | number) => `https://a.espncdn.com/i/teamlogos/soccer/500/${id}.png`;
 
@@ -344,7 +319,7 @@ export async function leagueLeaders(slug: string): Promise<Leaders> {
 }
 
 export async function clearEspnCache() {
-  mem.clear();
+  clearMemory();
   await clearPhotoCache();
   await clearLeagueCache();
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('espn:'));

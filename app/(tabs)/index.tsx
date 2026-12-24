@@ -89,7 +89,7 @@ export default function Home() {
   );
 
   return (
-    <Screen tabs onRefresh={() => { q.reload(); news.reload(); }}>
+    <Screen tabs onRefresh={() => { q.reload(); newsFor(sport, true).catch(() => {}).finally(news.reload); }}>
       <T k="caption">{new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</T>
       <T k="display" style={{ marginTop: 2 }}>{greeting(name)}</T>
 

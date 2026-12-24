@@ -1,13 +1,13 @@
-import React from 'react';
-import { Linking, View } from 'react-native';
-import { SPORTS } from '@/data/types';
-import { newsFor } from '@/data/espn';
+import React, { memo, useState } from 'react';
+import { FlatList, Linking, View } from 'react-native';
+import { type NewsItem, SPORTS } from '@/data/types';
+import { newsFor, savedNews } from '@/data/espn';
 import { patch, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
-import { Screen } from '@/ui/Screen';
+import { Refresh, ScreenHead, useScreenPadding } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
 import { Glass } from '@/ui/Glass';
-import { Img } from '@/ui/Img';
+import { Img, thumb } from '@/ui/Img';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
@@ -17,26 +17,59 @@ const ago = (ms: number) => {
   return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
 };
 
+const Article = memo(function Article({ n }: { n: NewsItem }) {
+  return (
+    <Press onPress={() => Linking.openURL(n.url)} style={{ marginBottom: 12 }}>
+      <Glass variant="frost" radius={24} contentStyle={{ flexDirection: 'row', gap: 14, padding: 14 }}>
+        {n.image ? <Img uri={thumb(n.image, 84)} fallback={n.image} size={84} fit="cover" style={{ borderRadius: 16 }} /> : null}
+        <View style={{ flex: 1, gap: 6 }}>
+          <T k="headline" numberOfLines={3}>{n.title}</T>
+          <T k="caption">{n.source} · {ago(n.published)}</T>
+        </View>
+      </Glass>
+    </Press>
+  );
+});
+
 export default function News() {
   const picked = useStore((s) => s.sport);
   const sport = picked === 'motogp' ? 'f1' : picked; // ESPN has no MotoGP news
-  const q = useAsync(() => newsFor(sport), [sport]);
+  const pad = useScreenPadding(true);
+  const [pulling, setPulling] = useState(false);
+  const q = useAsync(() => newsFor(sport), [sport], { fresh: true, saved: () => savedNews(sport) });
+
+  const refresh = () => {
+    setPulling(true);
+    newsFor(sport, true)
+      .catch(() => {})
+      .finally(() => {
+        setPulling(false);
+        q.reload();
+      });
+  };
+
+  // A FlatList only builds the cards near the screen, which keeps opening this tab cheap.
   return (
-    <Screen title="News" tabs onRefresh={q.reload} refreshing={false}>
-      <Chips items={SPORTS.filter((s) => s.id !== 'motogp')} value={sport} onChange={(s) => patch({ sport: s })} />
-      <View style={{ marginTop: 20, gap: 12 }}>
-        {q.loading && !q.data ? <SkeletonList rows={5} h={110} /> : q.error && !q.data ? <ErrorCard message={q.error} onRetry={q.reload} /> : !q.data?.length ? <Empty text="No headlines right now." /> : q.data.map((n) => (
-          <Press key={n.url} onPress={() => Linking.openURL(n.url)}>
-            <Glass variant="frost" radius={24} contentStyle={{ flexDirection: 'row', gap: 14, padding: 14 }}>
-              {n.image ? <Img uri={n.image} size={84} fit="cover" style={{ borderRadius: 16 }} /> : null}
-              <View style={{ flex: 1, gap: 6 }}>
-                <T k="headline" numberOfLines={3}>{n.title}</T>
-                <T k="caption">{n.source} · {ago(n.published)}</T>
-              </View>
-            </Glass>
-          </Press>
-        ))}
-      </View>
-    </Screen>
+    <FlatList
+      style={{ flex: 1 }}
+      contentContainerStyle={pad}
+      data={q.data ?? []}
+      keyExtractor={(n) => n.url}
+      renderItem={({ item }) => <Article n={item} />}
+      showsVerticalScrollIndicator={false}
+      initialNumToRender={6}
+      maxToRenderPerBatch={4}
+      windowSize={7}
+      refreshControl={<Refresh refreshing={pulling} onRefresh={refresh} />}
+      ListHeaderComponent={
+        <View style={{ marginBottom: 20 }}>
+          <ScreenHead title="News" />
+          <Chips items={SPORTS.filter((s) => s.id !== 'motogp')} value={sport} onChange={(s) => patch({ sport: s })} />
+        </View>
+      }
+      ListEmptyComponent={
+        q.data ? <Empty text="No headlines right now." /> : q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={5} h={110} />
+      }
+    />
   );
 }

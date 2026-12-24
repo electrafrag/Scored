@@ -1,3 +1,4 @@
+import { cached, peek } from './cache';
 import { getJson } from './http';
 import { BASKETBALL_LEAGUES, LeagueInfo, TOP_FOOTBALL, leagueDirectory } from './leagues';
 import type { BoxPlayer, Lineup, LineupPlayer, Match, MatchDetail, MatchEvent, MatchStatus, NewsItem, Odds, Sport, StatRow } from './types';
@@ -322,7 +323,16 @@ const NEWS: Record<Sport, string[]> = {
   tennis: ['tennis/atp', 'tennis/wta'],
 };
 
-export async function newsFor(sport: Sport): Promise<NewsItem[]> {
+const NEWS_TTL = 5 * 60_000;
+const newsKey = (sport: Sport) => `espn:news:${sport}`;
+
+/** Headlines saved from an earlier visit, possibly old. */
+export const savedNews = (sport: Sport) => peek<NewsItem[]>(newsKey(sport));
+
+/** Headlines, refetched once they are five minutes old or when `force` is set. */
+export const newsFor = (sport: Sport, force = false) => cached(newsKey(sport), NEWS_TTL, () => fetchNews(sport), force);
+
+async function fetchNews(sport: Sport): Promise<NewsItem[]> {
   const res = await Promise.allSettled(NEWS[sport].map((p) => getJson(`${BASE}/${p}/news?limit=15`)));
   if (res.every((r) => r.status === 'rejected')) throw (res[0] as PromiseRejectedResult).reason;
   const seen = new Set<string>();
