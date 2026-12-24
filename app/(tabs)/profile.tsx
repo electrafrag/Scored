@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { Linking, Switch, TextInput, View } from 'react-native';
+import { Linking, Switch, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Bell, Download, KeyRound, Star } from 'lucide-react-native';
+import { Bell, Download, SlidersHorizontal, Star } from 'lucide-react-native';
 import Constants from 'expo-constants';
-import { clearApiCache, requestsRemaining } from '@/data/apisports';
-import { clearEspnCache, leagueName } from '@/data/espnStats';
+import { leagueName } from '@/data/espnStats';
 import { leagueDirectory } from '@/data/leagues';
 import { patch, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
@@ -14,10 +13,10 @@ import { checkForUpdate, currentBuild, installUpdate, UpdateInfo, REPO } from '@
 import { Screen, Section } from '@/ui/Screen';
 import { Glass } from '@/ui/Glass';
 import { Img, PlayerImg } from '@/ui/Img';
-import { ThemeEditor } from '@/ui/ThemeEditor';
+import { NavRow } from '@/ui/settings';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
-import { colors, font } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 
 function Btn({ label, onPress, Icon }: { label: string; onPress: () => void; Icon?: any }) {
   return (
@@ -33,7 +32,6 @@ function Btn({ label, onPress, Icon }: { label: string; onPress: () => void; Ico
 export default function Profile() {
   const r = useRouter();
   const s = useStore((x) => x);
-  const [key, setKey] = useState(s.apiKey);
   const [msg, setMsg] = useState('');
   const [upd, setUpd] = useState<UpdateInfo | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
@@ -47,21 +45,8 @@ export default function Profile() {
 
   return (
     <Screen title={s.name || 'Profile'} subtitle="Scored" tabs>
-      <Section title="Appearance">
-        <View style={{ marginBottom: 12 }}>
-          <Btn label="Customize cards, motion, Home and presets" onPress={() => r.push('/customize' as never)} />
-        </View>
-        <Glass variant="frost" radius={26} contentStyle={{ padding: 14 }}>
-          <ThemeEditor />
-        </Glass>
-      </Section>
-
-      <Glass variant="flat" radius={20} style={{ marginTop: 12 }} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
-        <View style={{ flex: 1 }}>
-          <T k="headline" style={{ fontSize: 14 }}>Liquid glass on every card</T>
-          <T k="caption">Looks richer, scrolls slower</T>
-        </View>
-        <Switch value={s.fullGlass} onValueChange={(v) => patch({ fullGlass: v })} trackColor={{ true: theme.accent, false: 'rgba(255,255,255,0.15)' }} thumbColor="#fff" />
+      <Glass variant="frost" radius={22} contentStyle={{ padding: 16 }}>
+        <NavRow Icon={SlidersHorizontal} title="Customize" detail="Colours, cards, Home, motion, presets" onPress={() => r.push('/customize' as never)} />
       </Glass>
 
       <Section title="Following">
@@ -129,21 +114,6 @@ export default function Profile() {
         <View style={{ marginTop: 12 }}>
           <Btn label="Check followed teams now" Icon={Bell} onPress={async () => setMsg(`${await checkFollowed().catch(() => 0)} new alert(s)`)} />
         </View>
-      </Section>
-
-      <Section title="Data">
-        <Glass variant="frost" radius={26} contentStyle={{ padding: 16, gap: 12 }}>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-            <KeyRound size={16} color={colors.inkDim} />
-            <T k="caption" style={{ flex: 1 }}>Optional API-Sports key. Everything currently runs on free ESPN data, so no key is needed.</T>
-          </View>
-          <TextInput value={key} onChangeText={setKey} placeholder="Paste key" placeholderTextColor={colors.inkFaint} autoCapitalize="none" autoCorrect={false} secureTextEntry style={{ color: colors.ink, fontFamily: font.medium, fontSize: 14, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)' }} />
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1 }}><Btn label="Save key" onPress={() => { patch({ apiKey: key.trim() }); setMsg('Key saved'); }} /></View>
-            <View style={{ flex: 1 }}><Btn label="Clear cache" onPress={async () => { await clearApiCache(); await clearEspnCache(); setMsg('Cache cleared'); }} /></View>
-          </View>
-          <Btn label="Requests left today" onPress={async () => setMsg(`${(await requestsRemaining()) ?? 'unknown'} requests left`)} />
-        </Glass>
       </Section>
 
       <Section title="About">

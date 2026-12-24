@@ -7,12 +7,12 @@ import { PhotoSport, WIKI_UA, usePlayerPhoto } from '@/data/photos';
 /** ESPN ships lighter logo artwork for dark backgrounds; dark red and navy crests are unreadable without it. */
 const darkVariant = (u: string) => (/\/i\/(teamlogos|leaguelogos)\/[^/]+\/500\//.test(u) ? u.replace('/500/', '/500-dark/') : null);
 
-/** ESPN article photos are far larger than a thumbnail; its image service can send a small crop. */
-export function thumb(uri: string, px: number) {
+/** ESPN article photos are very large; its image service can send a crop of the size we draw. */
+export function crop(uri: string, width: number, height: number) {
   const m = /^https?:\/\/a\.espncdn\.com(\/(?:photo|media)\/[^?]+)/.exec(uri);
   if (!m) return uri;
-  const side = Math.round(PixelRatio.getPixelSizeForLayoutSize(px));
-  return `https://a.espncdn.com/combiner/i?img=${m[1]}&w=${side}&h=${side}&scale=crop`;
+  const px = (v: number) => Math.round(PixelRatio.getPixelSizeForLayoutSize(v));
+  return `https://a.espncdn.com/combiner/i?img=${m[1]}&w=${px(width)}&h=${px(height)}&scale=crop`;
 }
 
 type ImgProps = {

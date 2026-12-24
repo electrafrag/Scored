@@ -8,8 +8,8 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical } from 'lucide-react-nati
 import { patch, useStore } from '@/state/store';
 import { useMotion } from '@/state/useMotion';
 import { HOME, HomeLayout, SECTION_LABEL, SectionId, move } from '@/theme/look';
-import { Screen, Section } from '@/ui/Screen';
-import { Chips } from '@/ui/Chips';
+import { Screen } from '@/ui/Screen';
+import { Button, Group, Segmented } from '@/ui/settings';
 import { Glass } from '@/ui/Glass';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
@@ -66,16 +66,9 @@ export default function HomeEditor() {
   const saved = useStore((s) => s.home);
   const [draft, setDraft] = useState<HomeLayout>(saved); // nothing changes until Save
   const close = () => (r.canGoBack() ? r.back() : r.replace('/'));
-  const button = (label: string, onPress: () => void) => (
-    <Press onPress={onPress} style={{ flex: 1 }} accessibilityRole="button">
-      <Glass variant="flat" radius={999} tint="accent" contentStyle={{ paddingVertical: 12, alignItems: 'center' }}>
-        <T k="caption" style={{ color: '#fff' }}>{label}</T>
-      </Glass>
-    </Press>
-  );
-
   return (
     <Screen title="Home layout" back>
+      <T k="caption" style={{ marginBottom: 14 }}>Drag the handle to reorder. Tap the eye to hide a section.</T>
       {draft.sections.map((s, i) => (
         <Row
           key={s.id}
@@ -87,13 +80,13 @@ export default function HomeEditor() {
           onToggle={() => setDraft((d) => ({ ...d, sections: d.sections.map((x) => (x.id === s.id ? { ...x, hidden: !x.hidden } : x)) }))}
         />
       ))}
-      <Section title="Headlines shown">
-        <Chips<3 | 5 | 8> items={[{ id: 3, label: '3' }, { id: 5, label: '5' }, { id: 8, label: '8' }]} value={draft.headlines} onChange={(headlines) => setDraft((d) => ({ ...d, headlines }))} />
-      </Section>
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 26 }}>
-        {button('Cancel', close)}
-        {button('Default', () => setDraft(HOME))}
-        {button('Save', () => { patch({ home: draft }); close(); })}
+      <Group title="Headlines on Home">
+        <Segmented<3 | 5 | 8> label="How many" items={[{ id: 3, label: '3' }, { id: 5, label: '5' }, { id: 8, label: '8' }]} value={draft.headlines} onChange={(headlines) => setDraft((d) => ({ ...d, headlines }))} />
+      </Group>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 26 }}>
+        <Button quiet label="Default" onPress={() => setDraft(HOME)} />
+        <Button quiet label="Cancel" onPress={close} />
+        <Button label="Save" onPress={() => { patch({ home: draft }); close(); }} />
       </View>
     </Screen>
   );
