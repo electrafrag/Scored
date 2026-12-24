@@ -59,7 +59,7 @@ function Badge({ metric, f }: { metric: Metric; f?: PlayerFacts }) {
   );
 }
 
-function Dot({ p, color, metric, f, onPress }: { p: LineupPlayer; color: string; metric: Metric; f?: PlayerFacts; onPress?: (p: LineupPlayer) => void }) {
+function Dot({ p, color, metric, f, off, onPress }: { off?: string; p: LineupPlayer; color: string; metric: Metric; f?: PlayerFacts; onPress?: (p: LineupPlayer) => void }) {
   return (
     <Press onPress={() => onPress?.(p)} style={{ flex: 1, maxWidth: 70, alignItems: 'center' }} scale={0.92}>
       <View style={{ borderWidth: 2, borderColor: color, borderRadius: 22 }}>
@@ -73,7 +73,11 @@ function Dot({ p, color, metric, f, onPress }: { p: LineupPlayer; color: string;
           <T k="micro" style={{ fontSize: 9, color: '#000', letterSpacing: 0 }}>{p.goals}G</T>
         </View>
       ) : null}
-      {p.subbedOut ? <View style={{ position: 'absolute', top: 22, left: 8, width: 10, height: 10, borderRadius: 5, backgroundColor: '#EF4444', borderWidth: 1.5, borderColor: '#fff' }} /> : null}
+      {p.subbedOut || off ? (
+        <View style={{ position: 'absolute', top: -4, right: 2, borderRadius: 7, paddingHorizontal: 4, minWidth: 14, height: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EF4444' }}>
+          <T k="micro" numberOfLines={1} style={{ fontSize: 8, color: '#fff', letterSpacing: 0 }}>{off ? off : '↓'}</T>
+        </View>
+      ) : null}
       <T k="caption" numberOfLines={1} style={{ fontSize: 10, color: '#fff', marginTop: 8, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4 }}>
         <T k="caption" style={{ fontSize: 10, color: colors.inkDim }}>{p.number} </T>{surname(p.name)}
       </T>
@@ -95,7 +99,7 @@ function summary(metric: Metric, facts: (PlayerFacts | undefined)[]) {
   return nums.length < facts.length ? `${text} (${nums.length} of ${facts.length})` : text;
 }
 
-type Props = { league: string; event: string; homeTeam: Team; awayTeam: Team; home?: Lineup; away?: Lineup; onPlayer?: (p: LineupPlayer) => void };
+type Props = { out?: Record<string, string>; league: string; event: string; homeTeam: Team; awayTeam: Team; home?: Lineup; away?: Lineup; onPlayer?: (p: LineupPlayer) => void };
 
 function useFacts(league: string, event: string, teamId: string, l?: Lineup) {
   const squad = useAsync(async () => squadFacts(league, teamId), [league, teamId]);
@@ -105,7 +109,7 @@ function useFacts(league: string, event: string, teamId: string, l?: Lineup) {
 }
 
 /** One pitch, both sides: home attacks downward from the top, away upward from the bottom. */
-export function Pitch({ league, event, homeTeam, awayTeam, home, away, onPlayer }: Props) {
+export function Pitch({ out, league, event, homeTeam, awayTeam, home, away, onPlayer }: Props) {
   const { width } = useWindowDimensions();
   const theme = useTheme();
   const [metric, setMetric] = useState<Metric>('rating');
@@ -122,7 +126,7 @@ export function Pitch({ league, event, homeTeam, awayTeam, home, away, onPlayer 
   const rowsLayout = (rows: LineupPlayer[][], top: number, color: string, facts: (p: LineupPlayer) => PlayerFacts | undefined) =>
     rows.map((row, ri) => (
       <View key={ri} style={{ position: 'absolute', top: top + ri * ((half - 52) / rows.length), left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-evenly', paddingHorizontal: 6 }}>
-        {row.map((p) => <Dot key={p.name + p.number} p={p} color={color} metric={metric} f={facts(p)} onPress={onPlayer} />)}
+        {row.map((p) => <Dot key={p.name + p.number} p={p} color={color} metric={metric} f={facts(p)} off={p.id ? out?.[p.id] : undefined} onPress={onPlayer} />)}
       </View>
     ));
   const head = (team: Team, l: Lineup | undefined, facts: (p: LineupPlayer) => PlayerFacts | undefined, color: string) =>

@@ -8,6 +8,8 @@ type Feed = { sport: Sport; slug: string; name: string; logo?: string | null };
 const pathOf = (f: Feed) => `${f.sport === 'basketball' ? 'basketball' : 'soccer'}/${f.slug}`;
 
 const two = (n: number) => String(n).padStart(2, '0');
+import { parseExtra } from './matchExtra';
+
 const ym = (d: Date) => `${d.getFullYear()}${two(d.getMonth() + 1)}`;
 
 function americanToDecimal(v: number): number | null {
@@ -305,7 +307,7 @@ export async function loadMatchDetail(id: string, feedPath: string): Promise<Mat
   }
   const odds = parseOdds(root.pickcenter?.[0]) ?? match.odds ?? null;
 
-  return { match, events, stats, homeLineup, awayLineup, box: sport === 'basketball' ? parseBox(root, homeId) : undefined, odds };
+  return { match, events, stats, homeLineup, awayLineup, box: sport === 'basketball' ? parseBox(root, homeId) : undefined, odds, extra: parseExtra(root, homeId) };
 }
 
 const NEWS: Record<Sport, string[]> = {

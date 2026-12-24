@@ -53,6 +53,14 @@ export default function Profile() {
         </Glass>
       </Section>
 
+      <Glass variant="flat" radius={20} style={{ marginTop: 12 }} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+        <View style={{ flex: 1 }}>
+          <T k="headline" style={{ fontSize: 14 }}>Liquid glass on every card</T>
+          <T k="caption">Looks richer, scrolls slower</T>
+        </View>
+        <Switch value={s.fullGlass} onValueChange={(v) => patch({ fullGlass: v })} trackColor={{ true: theme.accent, false: 'rgba(255,255,255,0.15)' }} thumbColor="#fff" />
+      </Glass>
+
       <Section title="Following">
         <Glass variant="frost" radius={26} contentStyle={{ padding: 16, gap: 14 }}>
           {s.favTeams.length === 0 && s.favPlayers.length === 0 && s.favLeagues.length === 0 ? (

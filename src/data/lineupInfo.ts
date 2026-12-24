@@ -57,14 +57,18 @@ export function rate(s: Record<string, number>, pos: string): number | undefined
   return Math.round(Math.min(10, Math.max(3, r)) * 10) / 10;
 }
 
+export async function playerMatchStats(league: string, event: string, teamId: string, playerId: string): Promise<Record<string, number>> {
+  const root = await getJson(`${CORE}/${league}/events/${event}/competitions/${event}/competitors/${teamId}/roster/${playerId}/statistics/0`);
+  const stats: Record<string, number> = {};
+  for (const c of root?.splits?.categories ?? []) for (const x of c.stats ?? []) stats[x.name] = Number(x.value);
+  return stats;
+}
+
 export async function matchRatings(league: string, event: string, teamId: string, players: { id?: string; pos: string }[]): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
   await Promise.allSettled(
     players.filter((p) => p.id).map(async (p) => {
-      const root = await getJson(`${CORE}/${league}/events/${event}/competitions/${event}/competitors/${teamId}/roster/${p.id}/statistics/0`);
-      const stats: Record<string, number> = {};
-      for (const c of root?.splits?.categories ?? []) for (const x of c.stats ?? []) stats[x.name] = Number(x.value);
-      const r = rate(stats, p.pos);
+      const r = rate(await playerMatchStats(league, event, teamId, p.id!), p.pos);
       if (r != null) out[p.id!] = r;
     }),
   );

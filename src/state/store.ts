@@ -25,6 +25,7 @@ export type State = {
   anim: AnimStyle;
   speed: Speed;
   vividness: 'soft' | 'normal' | 'vivid';
+  fullGlass: boolean;
 };
 
 const initial: State = {
@@ -44,6 +45,7 @@ const initial: State = {
   anim: 'drift',
   speed: 'normal',
   vividness: 'normal',
+  fullGlass: false,
 };
 
 let state: State = initial;

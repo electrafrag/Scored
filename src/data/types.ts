@@ -78,6 +78,7 @@ export type MatchDetail = {
   awayLineup?: Lineup;
   box?: { home: BoxPlayer[]; away: BoxPlayer[] };
   odds?: Odds | null;
+  extra: import('./matchExtra').Extra;
 };
 
 export type TableRow = {

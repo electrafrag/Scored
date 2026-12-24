@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronRight, CircleDot, Square } from 'lucide-react-native';
+import { ChevronRight } from 'lucide-react-native';
 import { loadMatchDetail } from '@/data/espn';
-import type { BoxPlayer, MatchEvent, Team } from '@/data/types';
+import type { BoxPlayer, LineupPlayer, Team } from '@/data/types';
 import { useAsync } from '@/state/useAsync';
 import { Screen, Section } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
@@ -12,6 +12,7 @@ import { Glass } from '@/ui/Glass';
 import { Img, PlayerImg } from '@/ui/Img';
 import { Press } from '@/ui/Press';
 import { Pitch } from '@/ui/Pitch';
+import { Commentary, MatchInfo, OddsPanel, PlayerSheet, Stats, Substitutions, Timeline } from '@/ui/MatchSections';
 import { T } from '@/ui/Text';
 import { LiveDot } from '@/ui/LiveDot';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
@@ -20,14 +21,7 @@ import { fitName } from '@/ui/names';
 import { useTheme } from '@/theme/theme';
 import { colors } from '@/theme/tokens';
 
-type Tab = 'summary' | 'lineups' | 'stats' | 'odds';
-
-function EventIcon({ t }: { t: MatchEvent['type'] }) {
-  if (t === 'yellow') return <Square size={14} color="#FACC15" fill="#FACC15" />;
-  if (t === 'red') return <Square size={14} color="#EF4444" fill="#EF4444" />;
-  if (t === 'own-goal') return <CircleDot size={15} color="#F87171" />;
-  return <CircleDot size={15} color={colors.win} />;
-}
+type Tab = 'summary' | 'lineups' | 'stats' | 'commentary' | 'odds';
 
 const COLS = ['MIN', 'PTS', 'REB', 'AST'];
 const byRole = (a: BoxPlayer, b: BoxPlayer) => Number(b.starter) - Number(a.starter) || Number(b.played) - Number(a.played) || (Number(b.stats.MIN) || 0) - (Number(a.stats.MIN) || 0);
@@ -64,6 +58,7 @@ export default function MatchScreen() {
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('summary');
   const [done, setDone] = useState(false);
+  const [picked, setPicked] = useState<LineupPlayer | null>(null);
   const q = useAsync(() => loadMatchDetail(id, feed), [id, feed], { pollMs: done ? undefined : 25000 });
   const d = q.data;
   const m = d?.match;
@@ -80,6 +75,15 @@ export default function MatchScreen() {
   // roughly how many letters fit on one line under each crest
   const perLine = Math.floor((width - 36 - pad * 2 - (big ? 116 : mid)) / 2 / 8.6);
   const headName = (t: Team) => (t.short && (t.name.length >= perLine * 2 || t.name.split(' ').some((w) => w.length >= perLine)) ? t.short : t.name);
+
+  // who left and who came on, by player id
+  const offAt: Record<string, string> = {};
+  const onFor: Record<string, string> = {};
+  for (const e of d?.extra.timeline ?? []) {
+    if (e.kind !== 'sub') continue;
+    if (e.otherId) offAt[e.otherId] = e.minute;
+    if (e.playerId) onFor[e.playerId] = `On ${e.minute}${e.other ? ` for ${e.other}` : ''}`;
+  }
 
   const openTeam = (teamId?: string) => {
     if (teamId && m && !basketball) r.push({ pathname: '/team/[id]', params: { id: teamId, league: m.leagueSlug ?? 'all' } });
@@ -131,28 +135,18 @@ export default function MatchScreen() {
           ) : null}
 
           <View style={{ marginTop: 18 }}>
-            <Chips<Tab> items={[...(basketball ? [] : [{ id: 'summary' as const, label: 'Summary' }]), { id: 'lineups', label: basketball ? 'Players' : 'Lineups' }, { id: 'stats', label: 'Stats' }, { id: 'odds', label: 'Odds' }]} value={shown} onChange={setTab} />
+            <Chips<Tab> items={[...(basketball ? [] : [{ id: 'summary' as const, label: 'Summary' }]), { id: 'lineups', label: basketball ? 'Players' : 'Lineups' }, { id: 'stats', label: 'Stats' }, ...(basketball ? [] : [{ id: 'commentary' as const, label: 'Commentary' }]), { id: 'odds', label: 'Odds' }]} value={shown} onChange={setTab} />
           </View>
 
           {shown === 'summary' && (
-            <Section title="Key events">
-              {d.events.length === 0 ? <Empty text={m.off ? `This match is marked ${m.off.toLowerCase().replace('.', '')}.` : m.status === 'scheduled' ? 'Kick-off is still to come.' : 'No goals or cards recorded yet.'} /> : (
-                <Enter>
-                  <Glass variant="frost" radius={26}>
-                    {d.events.map((e, i) => (
-                      <View key={i} style={{ alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: 'rgba(255,255,255,0.08)', flexDirection: e.side === 'home' ? 'row' : 'row-reverse' }}>
-                        <T k="caption" style={{ width: 40, textAlign: e.side === 'home' ? 'left' : 'right' }}>{e.minute}</T>
-                        <EventIcon t={e.type} />
-                        <View style={{ flex: 1, alignItems: e.side === 'home' ? 'flex-start' : 'flex-end' }}>
-                          <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{e.player}</T>
-                          <T k="caption">{e.detail}</T>
-                        </View>
-                      </View>
-                    ))}
-                  </Glass>
-                </Enter>
-              )}
-            </Section>
+            <>
+              <Section title="Timeline">
+                {d.extra.timeline.length === 0 ? <Empty text={m.off ? `This match is marked ${m.off.toLowerCase().replace('.', '')}.` : m.status === 'scheduled' ? 'Kick-off is still to come.' : 'No match events published.'} /> : (
+                  <Enter><Timeline events={d.extra.timeline} onPlayer={openPlayer} /></Enter>
+                )}
+              </Section>
+              <MatchInfo extra={d.extra} home={m.home} away={m.away} venue={m.venue} kickoff={m.kickoff} competition={m.league} />
+            </>
           )}
 
           {shown === 'lineups' && basketball && (
@@ -170,18 +164,22 @@ export default function MatchScreen() {
             <Section title="Starting XI">
               {d.homeLineup || d.awayLineup ? (
                 <Enter>
-                  <Pitch league={m.leagueSlug ?? 'all'} event={m.id} homeTeam={m.home} awayTeam={m.away} home={d.homeLineup} away={d.awayLineup} onPlayer={(p) => openPlayer(p.id)} />
+                  <Pitch league={m.leagueSlug ?? 'all'} event={m.id} homeTeam={m.home} awayTeam={m.away} home={d.homeLineup} away={d.awayLineup} onPlayer={setPicked} out={offAt} />
+                  <Substitutions events={d.extra.timeline} home={m.home} away={m.away} />
                   {[{ n: m.home.name, l: d.homeLineup }, { n: m.away.name, l: d.awayLineup }].map(({ n, l }) => {
                     const bench = l?.players.filter((p) => !p.starter) ?? [];
                     return bench.length ? (
                       <Glass key={n} variant="frost" radius={24} style={{ marginTop: 14 }} contentStyle={{ padding: 14, gap: 10 }}>
                         <T k="micro">{n} bench</T>
                         {bench.map((p) => (
-                          <Press key={p.name + p.number} onPress={() => openPlayer(p.id)} scale={0.99}>
+                          <Press key={p.name + p.number} onPress={() => setPicked(p)} scale={0.99}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                               <PlayerImg name={p.name} direct={p.photo} size={30} />
                               <T k="caption" style={{ width: 24 }}>{p.number}</T>
-                              <T k="body" numberOfLines={1} style={{ flex: 1, color: colors.ink }}>{p.name}</T>
+                              <View style={{ flex: 1 }}>
+                                <T k="body" numberOfLines={1} style={{ color: colors.ink }}>{p.name}</T>
+                                {p.id && onFor[p.id] ? <T k="caption" numberOfLines={1} style={{ color: '#34D399', fontSize: 11 }}>{onFor[p.id]}</T> : null}
+                              </View>
                               <T k="caption">{p.pos}</T>
                             </View>
                           </Press>
@@ -194,56 +192,13 @@ export default function MatchScreen() {
             </Section>
           )}
 
-          {shown === 'stats' && (
-            <Section title="Match stats">
-              {d.stats.length === 0 ? <Empty text="No statistics available yet." /> : (
-                <Enter>
-                  <Glass variant="frost" radius={26} contentStyle={{ padding: 16, gap: 14 }}>
-                    {d.stats.map((s) => {
-                      const a = parseFloat(s.home) || 0;
-                      const b = parseFloat(s.away) || 0;
-                      const tot = a + b || 1;
-                      return (
-                        <View key={s.label} style={{ gap: 6 }}>
-                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                            <T k="headline" style={{ fontSize: 14 }}>{s.home}</T>
-                            <T k="caption" numberOfLines={1} style={{ flexShrink: 1 }}>{s.label}</T>
-                            <T k="headline" style={{ fontSize: 14 }}>{s.away}</T>
-                          </View>
-                          <View style={{ flexDirection: 'row', height: 5, gap: 3 }}>
-                            <View style={{ flex: a / tot || 0.001, backgroundColor: theme.accent, borderRadius: 3 }} />
-                            <View style={{ flex: b / tot || 0.001, backgroundColor: theme.second, borderRadius: 3 }} />
-                          </View>
-                        </View>
-                      );
-                    })}
-                  </Glass>
-                </Enter>
-              )}
-            </Section>
-          )}
-
-          {shown === 'odds' && (
-            <Section title="Betting odds">
-              {d.odds ? (
-                <Enter>
-                  <Glass variant="frost" radius={26} contentStyle={{ padding: 18, gap: 14 }}>
-                    <T k="caption">Provider: {d.odds.provider}. Decimal odds, for information only.</T>
-                    <View style={{ flexDirection: 'row', gap: 10 }}>
-                      {[{ l: '1', v: d.odds.home }, ...(d.odds.draw ? [{ l: 'X', v: d.odds.draw }] : []), { l: '2', v: d.odds.away }].map((o) => (
-                        <Glass key={o.l} variant="flat" radius={18} style={{ flex: 1 }} contentStyle={{ alignItems: 'center', paddingVertical: 14 }}>
-                          <T k="micro">{o.l}</T>
-                          <T k="num" style={{ fontSize: 22 }}>{o.v ? o.v.toFixed(2) : '-'}</T>
-                        </Glass>
-                      ))}
-                    </View>
-                    {d.odds.overUnder ? <T k="body">Over/under line: {d.odds.overUnder}</T> : null}
-                    {d.odds.spread ? <T k="body">{d.odds.spread}</T> : null}
-                  </Glass>
-                </Enter>
-              ) : <Empty text="No odds published for this match." />}
-            </Section>
-          )}
+          {shown === 'stats' && <Stats stats={d.stats} home={m.home} away={m.away} />}
+          {shown === 'commentary' && <Commentary items={d.extra.commentary} />}
+          {shown === 'odds' && <OddsPanel prices={d.extra.prices} home={m.home} away={m.away} />}
+          {picked?.id ? (
+            <PlayerSheet league={m.leagueSlug ?? 'all'} event={m.id} teamId={(d.awayLineup?.players.some((p) => p.id === picked.id) ? m.away : m.home).espnId ?? ''} player={picked}
+              onClose={() => setPicked(null)} onProfile={() => { setPicked(null); openPlayer(picked.id); }} />
+          ) : null}
         </>
       )}
     </Screen>

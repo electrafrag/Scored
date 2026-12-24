@@ -4,6 +4,7 @@ import { LiquidGlassView, isLiquidGlassAvailable } from '@sbaiahmed1/react-nativ
 import Svg, { Defs, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg';
 import { radius as R } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
+import { useStore } from '@/state/store';
 
 export const NATIVE_GLASS = isLiquidGlassAvailable();
 
@@ -50,11 +51,13 @@ export function Rim({ radius, strength = 1 }: { radius: number; strength?: numbe
 
 export function Glass({ variant = 'frost', radius = R.lg, tint, style, contentStyle, children, interactive = false, intensity = 1 }: Props) {
   const theme = useTheme();
+  // a live refraction shader on every card makes scrolling stutter, so cards use plain glass unless asked
+  const fullGlass = useStore((s) => s.fullGlass);
   const color = tint === 'accent' ? theme.accentFill : tint;
   const base: ViewStyle = { borderRadius: radius, overflow: 'hidden' };
   let inner: React.ReactNode;
-  if (variant === 'flat') {
-    inner = <View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: color ?? theme.glassFlat }]} />;
+  if (variant === 'flat' || (variant === 'frost' && !fullGlass)) {
+    inner = <View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: color ?? (variant === 'flat' ? theme.glassFlat : theme.glassDeep) }]} />;
   } else {
     // The native shader bends light along its own corner radius, so it needs the radius too, not only the clipping parent.
     inner = (
