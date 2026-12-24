@@ -87,7 +87,7 @@ export async function leagueTable(slug: string, season?: number): Promise<Table>
         zone: e.note?.description ?? '',
         zoneColor: e.note?.color,
       };
-    }),
+    }).sort((a: Row, b: Row) => a.rank - b.rank), // ESPN does not always send rows in table order
   }));
   return { title: j.name ?? leagueName(slug), season: j.season?.displayName ?? '', groups: groups.filter((g: any) => g.rows.length) };
 }

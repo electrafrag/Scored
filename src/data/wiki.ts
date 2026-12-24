@@ -1,8 +1,10 @@
 /** Career honours from Wikipedia (CC BY-SA), so retired players and drivers have a profile too. */
 import { getJson } from './http';
+import { WIKI_UA } from './photos';
 
 const API = 'https://en.wikipedia.org/w/api.php?format=json&origin=*';
-const UA = { headers: { 'Api-User-Agent': 'Scored/1.0 (personal sports app)' } };
+// Wikimedia answers 403 to Android's default library User-Agent, so both headers must name the app
+const UA = { headers: { 'Api-User-Agent': WIKI_UA, 'User-Agent': WIKI_UA } };
 const SPORTSPERSON = /football|soccer|basketball|tennis|racing|driver|rider|motorcycl|volleyball|athlete|coach|manager/i;
 
 export type Person = { title: string; about: string; photo?: string };
