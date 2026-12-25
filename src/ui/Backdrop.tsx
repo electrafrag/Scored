@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Animated as RNAnimated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming, withDelay, withSequence } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -120,7 +120,7 @@ function Sleigh({ w, h }: { w: number; h: number }) {
   );
 }
 
-export type Look = { key: string; anim: AnimStyle; colors: string[]; base: string; k: number; speed: number };
+export type Look = { key: string; anim: AnimStyle; colors: string[]; base: string; k: number; speed: number; art?: AnimStyle };
 
 export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
   const { anim, colors: [c1, c2, c3, c4], k, speed } = look;
@@ -182,6 +182,41 @@ export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
   );
 }
 
+/**
+ * The same look frozen, drawn as one screen-sized picture. The moving version stacks several layers
+ * larger than the screen and repaints them every frame, which is the heaviest thing the app can do.
+ */
+const StillScene = memo(function StillScene({ look, w, h }: { look: Look; w: number; h: number }) {
+  const { anim, colors: [c1, c2, c3, c4], k } = look;
+  const id = useRef(Math.random().toString(36).slice(2, 7)).current;
+  const winter = anim === 'snow' || anim === 'santa';
+  const lights = winter
+    ? [{ c: c1, x: 0.1, y: 0.08, r: 0.8, o: 0.85 }, { c: c2, x: 1, y: 0.55, r: 0.75, o: 0.75 }, { c: '#D4A017', x: 0.2, y: 1, r: 0.5, o: 0.35 }]
+    : [{ c: c1, x: 0.1, y: 0.1, r: 0.8, o: 0.95 }, { c: c2, x: 1, y: 0.4, r: 0.75, o: 0.85 }, { c: c3, x: 0.15, y: 0.78, r: 0.65, o: 0.8 }, { c: c4, x: 0.85, y: 0.95, r: 0.5, o: 0.55 }];
+  const flakes = useMemo(() => {
+    const at = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+    return Array.from({ length: 60 }, (_, i) => ({ x: at(i * 3) * w, y: at(i * 3 + 1) * h, r: 1 + 2 * at(i * 3 + 2) }));
+  }, [w, h]);
+  return (
+    <>
+      <Svg width={w} height={h}>
+        <Defs>
+          {lights.map((l, i) => (
+            <RadialGradient key={i} id={`${id}${i}`} cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={l.c} stopOpacity="0.9" />
+              <Stop offset="0.5" stopColor={l.c} stopOpacity="0.32" />
+              <Stop offset="1" stopColor={l.c} stopOpacity="0" />
+            </RadialGradient>
+          ))}
+        </Defs>
+        {lights.map((l, i) => <Circle key={i} cx={l.x * w} cy={l.y * h} r={l.r * w} fill={`url(#${id}${i})`} opacity={Math.min(1, l.o * k)} />)}
+        {winter ? flakes.map((f, i) => <Circle key={`f${i}`} cx={f.x} cy={f.y} r={f.r} fill="#FFFFFF" fillOpacity={0.6} />) : null}
+      </Svg>
+      {anim === 'santa' ? <Image source={SLEIGH} style={{ position: 'absolute', top: h * 0.12, right: w * 0.04, width: w * 0.5, height: w * 0.5 * (170 / 640) }} /> : null}
+    </>
+  );
+});
+
 /** A newly chosen look fades in over the previous one. */
 function Layer({ look, w, h, fade, onShown }: { look: Look; w: number; h: number; fade: boolean; onShown: () => void }) {
   const v = useRef(new RNAnimated.Value(fade ? 0 : 1)).current;
@@ -191,7 +226,7 @@ function Layer({ look, w, h, fade, onShown }: { look: Look; w: number; h: number
   }, []);
   return (
     <RNAnimated.View style={[StyleSheet.absoluteFill, { backgroundColor: look.base, opacity: v }]}>
-      <Scene look={look} w={w} h={h} />
+      {look.anim === 'still' ? <StillScene look={{ ...look, anim: look.art ?? look.anim }} w={w} h={h} /> : <Scene look={look} w={w} h={h} />}
     </RNAnimated.View>
   );
 }
@@ -201,13 +236,13 @@ export function Backdrop() {
   const { width: w, height: h } = useWindowDimensions();
   const theme = useTheme();
   const picked = useStore((s) => s.anim);
-  const { reduced } = useMotion();
-  const anim: AnimStyle = reduced ? 'still' : picked;
+  const { reduced, smooth } = useMotion();
+  const anim: AnimStyle = reduced || smooth ? 'still' : picked;
   const vivid = useStore((s) => s.vividness);
   const speed = useStore((s) => s.speed);
   const look: Look = useMemo(
-    () => ({ key: [anim, theme.colors.join(), vivid, speed].join('|'), anim, colors: theme.colors, base: theme.base, k: VIVID[vivid] * (theme.base.startsWith('#F') ? 0.34 : 1), speed: SPEEDS[speed] }),
-    [anim, theme, vivid, speed],
+    () => ({ key: [anim, picked, theme.colors.join(), vivid, speed].join('|'), anim, art: picked, colors: theme.colors, base: theme.base, k: VIVID[vivid] * (theme.base.startsWith('#F') ? 0.34 : 1), speed: SPEEDS[speed] }),
+    [anim, picked, theme, vivid, speed],
   );
   const seq = useRef(0);
   const [looks, setLooks] = useState<(Look & { n: number })[]>([{ ...look, n: 0 }]);

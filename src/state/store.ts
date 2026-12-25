@@ -30,6 +30,7 @@ export type State = {
   speed: Speed;
   vividness: 'soft' | 'normal' | 'vivid';
   glass: GlassLevel;
+  smooth: boolean; // still background, no live glass or looping effects
   surface: Surface;
   overrides: Overrides;
   motion: Motion;
@@ -59,6 +60,7 @@ const initial: State = {
   speed: 'normal',
   vividness: 'normal',
   glass: 'bar',
+  smooth: true,
   surface: SURFACE,
   overrides: {},
   motion: MOTION,

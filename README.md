@@ -5,7 +5,7 @@ Live scores, match centres, leagues, teams and players. React Native, Expo SDK 5
 ## Stack
 - expo-router, Reanimated 4 + Worklets, Gesture Handler, @gorhom/bottom-sheet
 - @sbaiahmed1/react-native-blur: real background blur, and a native Liquid Glass shader on iOS 26+ and Android 13+
-- NativeWind 4 (Tailwind 3), lucide-react-native, expo-image, expo-linear-gradient
+- lucide-react-native, expo-image, expo-linear-gradient
 - Data: ESPN public feed (scores, match centre, news), API-Sports v3 (leagues, teams, players, transfers, injuries), Jolpica (F1)
 
 ## Run

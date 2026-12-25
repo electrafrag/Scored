@@ -2,13 +2,37 @@ import React from 'react';
 import { Pressable, PressableProps, StyleProp, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useMotion } from '@/state/useMotion';
+import { useStore } from '@/state/store';
 import type { Motion } from '@/theme/look';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 const AP = Animated.createAnimatedComponent(Pressable);
 
-/** Spring-scale press feedback with a light haptic tick. */
-export function Press({ onPress, style, children, haptic = true, scale = 0.98, demo, ...rest }: PressableProps & { style?: StyleProp<ViewStyle>; haptic?: boolean; scale?: number; demo?: Motion['press'] }) {
+type Props = PressableProps & { style?: StyleProp<ViewStyle>; haptic?: boolean; scale?: number; demo?: Motion['press'] };
+
+/** Press feedback with a light haptic tick. */
+export function Press(props: Props) {
+  const smooth = useStore((s) => s.smooth);
+  return smooth && !props.demo ? <PlainPress {...props} /> : <AnimatedPress {...props} />;
+}
+
+/** No animation objects at all, so long lists of rows are cheap to build. */
+function PlainPress({ onPress, style, children, haptic = true, scale: _scale, demo: _demo, ...rest }: Props) {
+  return (
+    <Pressable
+      {...rest}
+      onPress={(e) => {
+        if (haptic) Haptics.selectionAsync().catch(() => {});
+        onPress?.(e);
+      }}
+      style={({ pressed }) => [style, pressed && { opacity: 0.65 }]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+function AnimatedPress({ onPress, style, children, haptic = true, scale = 0.98, demo, ...rest }: Props) {
   const s = useSharedValue(1);
   const motion = useMotion();
   const kind = demo ?? motion.press;

@@ -1,4 +1,3 @@
-import '../global.css';
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
