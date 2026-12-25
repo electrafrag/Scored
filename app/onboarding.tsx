@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check } from 'lucide-react-native';
 import { LEAGUES, leagueLogo } from '@/data/espnStats';
 import { SPORTS } from '@/data/types';
-import { getState, patch } from '@/state/store';
+import { getState, patch, useStore } from '@/state/store';
+import { Chips } from '@/ui/Chips';
 import { setupNotifications } from '@/services/alerts';
 import { Glass } from '@/ui/Glass';
 import { Img } from '@/ui/Img';
@@ -17,8 +18,9 @@ import { colors, font, line } from '@/theme/tokens';
 export default function Onboarding() {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
+  const appearance = useStore((s) => s.appearance);
   const [step, setStep] = useState(0);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(getState().name); // kept in the store: changing theme redraws the app
   const [sport, setSport] = useState(getState().sport);
   const [leagues, setLeagues] = useState<string[]>(['eng.1', 'uefa.champions']);
   const last = 3;
@@ -47,8 +49,10 @@ export default function Onboarding() {
             <T k="body" style={{ marginTop: 14, fontSize: 16, lineHeight: 24 }}>Live scores, match centres, leagues, teams and players in one place.</T>
             <T k="micro" style={{ marginTop: 44 }}>What should we call you?</T>
             <Glass variant="liquid" radius={24} style={{ marginTop: 12 }} contentStyle={{ paddingHorizontal: 18, height: 56, justifyContent: 'center' }}>
-              <TextInput value={name} onChangeText={setName} placeholder="Your name" placeholderTextColor={colors.inkFaint} style={{ color: colors.ink, fontFamily: font.medium, fontSize: 17 }} selectionColor={theme.accentSoft} />
+              <TextInput value={name} onChangeText={(v) => { setName(v); patch({ name: v }); }} placeholder="Your name" placeholderTextColor={colors.inkFaint} style={{ color: colors.ink, fontFamily: font.medium, fontSize: 17 }} selectionColor={theme.accentSoft} />
             </Glass>
+            <T k="micro" style={{ marginTop: 24, marginBottom: 10 }}>Theme</T>
+            <Chips<'dark' | 'light' | 'system'> items={[{ id: 'dark', label: 'Dark' }, { id: 'light', label: 'Light' }, { id: 'system', label: 'Follow phone' }]} value={appearance} onChange={(v) => patch({ appearance: v })} />
           </>
         )}
         {step === 1 && (

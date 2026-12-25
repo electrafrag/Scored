@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { type Fixture, leagueName, leagueTable, type SquadMember, type TeamPage } from '@/data/espnStats';
 import { money, type PlayerFacts, squadFacts, valuesDate } from '@/data/lineupInfo';
+import { useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
 import { colors } from '@/theme/tokens';
@@ -58,6 +59,7 @@ function PlayerRow({ p, right, onPress }: { p: SquadMember; right: string; onPre
 
 export function TeamOverview({ t, onMatch, onPlayer }: { t: TeamPage; onMatch: (f: Fixture) => void; onPlayer: (id: string) => void }) {
   const theme = useTheme();
+  const layout = useStore((s) => s.layouts.team);
   const table = useAsync(() => (t.league && t.league !== 'all' ? leagueTable(t.league) : Promise.resolve(null)), [t.league]);
   const facts = useAsync(() => (t.league && t.league !== 'all' ? squadFacts(t.league, t.id) : Promise.resolve({} as Record<string, PlayerFacts>)), [t.league, t.id]);
 
@@ -100,10 +102,9 @@ export function TeamOverview({ t, onMatch, onPlayer }: { t: TeamPage; onMatch: (
     </Press>
   );
 
-  return (
-    <>
-      {next ? <Card title="Next match" i={0}>{match(next.live ? 'Now' : 'Up next', next)}</Card> : null}
-      {played.length ? (
+  const blocks: Record<string, React.ReactNode> = {
+    next: next ? <Card title="Next match" i={0}>{match(next.live ? 'Now' : 'Up next', next)}</Card> : null,
+    form: played.length ? (
         <Card title="Form" i={1} note={`From the ${played.length} results ESPN publishes for this team, all competitions.`}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             {form.map((f) => {
@@ -124,8 +125,8 @@ export function TeamOverview({ t, onMatch, onPlayer }: { t: TeamPage; onMatch: (
           <Cells items={[['W-D-L', record(played)], ['Home', record(played.filter((f) => f.home.id === t.id))], ['Away', record(played.filter((f) => f.away.id === t.id))], ['Clean sheets', goals.filter((g) => g[1] === 0).length]]} />
           <Cells items={[['Scored', goals.reduce((n, g) => n + g[0], 0)], ['Conceded', goals.reduce((n, g) => n + g[1], 0)], ['GF / game', avg(goals.map((g) => g[0])).toFixed(1)], ['GA / game', avg(goals.map((g) => g[1])).toFixed(1)]]} />
         </Card>
-      ) : null}
-      {row ? (
+      ) : null,
+    table: row ? (
         <Card title={leagueName(t.league)} i={2}>
           <Cells items={[['Position', row.rank], ['Points', row.pts], ['Played', row.p], ['Goal diff', row.gd > 0 ? `+${row.gd}` : row.gd]]} />
           <View>
@@ -140,23 +141,27 @@ export function TeamOverview({ t, onMatch, onPlayer }: { t: TeamPage; onMatch: (
             ))}
           </View>
         </Card>
-      ) : null}
-      {t.squad.length ? (
+      ) : null,
+    squad: t.squad.length ? (
         <Card title="Squad" i={3} note={valued.length ? `Value covers ${valued.length} of ${t.squad.length} players, from an open copy of Transfermarkt data${valuesDate ? ` (${valuesDate})` : ''}.` : undefined}>
           <Cells items={[['Players', t.squad.length], ['Avg age', ages.length ? avg(ages).toFixed(1) : '-'], ['Avg height', heights.length ? `${Math.round(avg(heights) * 2.54)} cm` : '-'], ['Nations', nations.size || '-']]} />
           {valued.length ? <Cells items={[['Known value', money(valued.reduce((n, x) => n + x.f.value!, 0))], ['Average', money(avg(valued.map((x) => x.f.value!)))]]} /> : null}
         </Card>
-      ) : null}
-      {valued.length ? (
+      ) : null,
+    valuable: valued.length ? (
         <Card title="Most valuable" i={4}>
           {valued.slice(0, 3).map((x) => <PlayerRow key={x.p.id} p={x.p} right={money(x.f.value!)} onPress={() => onPlayer(x.p.id)} />)}
         </Card>
-      ) : null}
-      {(['goals', 'assists'] as const).map((k) => (top(k).length ? (
+      ) : null,
+    leaders: (['goals', 'assists'] as const).map((k) => (top(k).length ? (
         <Card key={k} title={k === 'goals' ? 'Top scorers' : 'Top assists'} i={5}>
           {top(k).map((p) => <PlayerRow key={p.id} p={p} right={String(p[k])} onPress={() => onPlayer(p.id)} />)}
         </Card>
-      ) : null))}
+      ) : null)),
+  };
+  return (
+    <>
+      {layout.filter((b) => !b.hidden).map((b) => <React.Fragment key={b.id}>{blocks[b.id]}</React.Fragment>)}
     </>
   );
 }

@@ -6,6 +6,7 @@ import { matchesFor } from '@/data/espn';
 import { Group, groupMatches, isLive } from '@/data/order';
 import { patch, toggleLeague, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
+import { StaleNote } from '@/ui/StaleNote';
 import { Refresh, ScreenHead, useScreenPadding } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
 import { LeagueGroup } from '@/ui/LeagueGroup';
@@ -64,6 +65,7 @@ export default function Scores() {
           <View style={{ marginTop: 14, marginBottom: 14 }}>
             {liveCount ? <Chips<'all' | 'live'> items={[{ id: 'all', label: 'All' }, { id: 'live', label: `Live (${liveCount})` }]} value={onlyLive ? 'live' : 'all'} onChange={(v) => setLiveOnly(v === 'live')} /> : null}
           </View>
+          {list ? <StaleNote error={q.error} /> : null}
           {!list && (q.loading ? <SkeletonList rows={4} h={120} /> : q.error ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={4} h={120} />)}
           {list && !list.length ? <Empty text="No matches on this day." /> : null}
         </>

@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
 import { loadMatchDetail } from '@/data/espn';
 import type { BoxPlayer, LineupPlayer, Team } from '@/data/types';
+import { useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { Screen, Section } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
@@ -16,6 +17,7 @@ import { Commentary, MatchInfo, OddsPanel, PlayerSheet, Stats, Substitutions, Ti
 import { T } from '@/ui/Text';
 import { LiveDot } from '@/ui/LiveDot';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
+import { StaleNote } from '@/ui/StaleNote';
 import { statusText } from '@/ui/MatchRow';
 import { fitName } from '@/ui/names';
 import { useTheme } from '@/theme/theme';
@@ -55,6 +57,7 @@ export default function MatchScreen() {
   const { id, feed = 'soccer/all' } = useLocalSearchParams<{ id: string; feed?: string }>();
   const r = useRouter();
   const theme = useTheme();
+  const layout = useStore((s) => s.layouts.match);
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('summary');
   const [done, setDone] = useState(false);
@@ -107,6 +110,7 @@ export default function MatchScreen() {
     <Screen back title={m ? m.league || 'Match' : 'Match'} subtitle={m ? new Date(m.kickoff).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : undefined} onRefresh={q.reload}>
       {!d || !m ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
+          <StaleNote error={q.error} />
           <Glass kind="match" variant="liquid" radius={32} contentStyle={{ padding: pad }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               {side(m.home)}
@@ -138,16 +142,15 @@ export default function MatchScreen() {
             <Chips<Tab> items={[...(basketball ? [] : [{ id: 'summary' as const, label: 'Summary' }]), { id: 'lineups', label: basketball ? 'Players' : 'Lineups' }, { id: 'stats', label: 'Stats' }, ...(basketball ? [] : [{ id: 'commentary' as const, label: 'Commentary' }]), ...(m.leagueSlug === 'euroleague' ? [] : [{ id: 'odds' as const, label: 'Odds' }])]} value={shown} onChange={setTab} />
           </View>
 
-          {shown === 'summary' && (
-            <>
-              <Section title="Timeline">
-                {d.extra.timeline.length === 0 ? <Empty text={m.off ? `This match is marked ${m.off.toLowerCase().replace('.', '')}.` : m.status === 'scheduled' ? 'Kick-off is still to come.' : 'No match events published.'} /> : (
-                  <Enter><Timeline events={d.extra.timeline} onPlayer={openPlayer} /></Enter>
-                )}
-              </Section>
-              <MatchInfo extra={d.extra} home={m.home} away={m.away} venue={m.venue} kickoff={m.kickoff} competition={m.league} />
-            </>
-          )}
+          {shown === 'summary' && layout.filter((x) => !x.hidden).map((x) => (x.id === 'timeline' ? (
+            <Section key={x.id} title="Timeline">
+              {d.extra.timeline.length === 0 ? <Empty text={m.off ? `This match is marked ${m.off.toLowerCase().replace('.', '')}.` : m.status === 'scheduled' ? 'Kick-off is still to come.' : 'No match events published.'} /> : (
+                <Enter><Timeline events={d.extra.timeline} onPlayer={openPlayer} /></Enter>
+              )}
+            </Section>
+          ) : (
+            <MatchInfo key={x.id} part={x.id as 'info' | 'form' | 'meetings'} extra={d.extra} home={m.home} away={m.away} venue={m.venue} kickoff={m.kickoff} competition={m.league} />
+          )))}
 
           {shown === 'lineups' && basketball && (
             <Section title="Box score">

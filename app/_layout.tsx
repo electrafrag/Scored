@@ -20,6 +20,8 @@ import { applyScheme, colors } from '@/theme/tokens';
 import { useMotion } from '@/state/useMotion';
 import { registerBackgroundAlerts, setupNotifications } from '@/services/alerts';
 
+export { CrashScreen as ErrorBoundary } from '@/ui/CrashScreen';
+
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function Root() {

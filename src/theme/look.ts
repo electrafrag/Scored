@@ -100,6 +100,32 @@ export function cleanHome(v: unknown): HomeLayout {
   return { sections, headlines: oneOf(o.headlines, [3, 5, 8] as const, HOME.headlines), liveSize: oneOf(o.liveSize, ['compact', 'large'] as const, HOME.liveSize) };
 }
 
+export type LayoutScreen = 'team' | 'match';
+export type Block = { id: string; hidden: boolean };
+export type Layouts = Record<LayoutScreen, Block[]>;
+export const BLOCKS: Record<LayoutScreen, Record<string, string>> = {
+  team: { next: 'Next match', form: 'Form', table: 'League position', squad: 'Squad numbers', valuable: 'Most valuable', leaders: 'Top scorers and assists' },
+  match: { timeline: 'Timeline', info: 'Match info', form: 'Recent form', meetings: 'Previous meetings' },
+};
+const blocks = (s: LayoutScreen): Block[] => Object.keys(BLOCKS[s]).map((id) => ({ id, hidden: false }));
+export const LAYOUTS: Layouts = { team: blocks('team'), match: blocks('match') };
+
+/** Same rule as Home: saved order is kept, unknown blocks go, new ones are added at the end. */
+export function cleanLayouts(v: unknown): Layouts {
+  const one = (s: LayoutScreen) => {
+    const seen = new Set<string>();
+    const out: Block[] = [];
+    for (const b of Array.isArray(obj(v)[s]) ? obj(v)[s] : []) {
+      const id = obj(b).id;
+      if (typeof id !== 'string' || !Object.hasOwn(BLOCKS[s], id) || seen.has(id)) continue;
+      seen.add(id);
+      out.push({ id, hidden: !!obj(b).hidden });
+    }
+    return [...out, ...blocks(s).filter((b) => !seen.has(b.id))];
+  };
+  return { team: one('team'), match: one('match') };
+}
+
 export const move = <V>(list: V[], from: number, to: number): V[] => {
   const next = [...list];
   next.splice(to, 0, ...next.splice(from, 1));

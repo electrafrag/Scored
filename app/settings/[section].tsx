@@ -1,0 +1,163 @@
+import React, { useState } from 'react';
+import { Linking, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import Constants from 'expo-constants';
+import { Bell, Download, ExternalLink, LayoutDashboard, RefreshCw, Trash2 } from 'lucide-react-native';
+import { clearApiCache, requestsRemaining } from '@/data/apisports';
+import { clearEspnCache } from '@/data/espnStats';
+import { checkFollowed } from '@/services/alerts';
+import { checkForUpdate, currentBuild, installUpdate, REPO, UpdateInfo } from '@/services/updater';
+import { patch, useStore } from '@/state/store';
+import { colors, font, line } from '@/theme/tokens';
+import { Chips } from '@/ui/Chips';
+import { Glass } from '@/ui/Glass';
+import { Screen, Section } from '@/ui/Screen';
+import { Group, SettingsRow } from '@/ui/SettingsRow';
+import { BackupReset, CardStyles, MotionSettings, Presets } from '@/ui/SettingsSections';
+import { T } from '@/ui/Text';
+import { ThemeEditor } from '@/ui/ThemeEditor';
+
+function Appearance() {
+  const appearance = useStore((s) => s.appearance);
+  const fullGlass = useStore((s) => s.fullGlass);
+  return (
+    <>
+      <Section title="Theme">
+        <Chips<'dark' | 'light' | 'system'> items={[{ id: 'dark', label: 'Dark' }, { id: 'light', label: 'Light' }, { id: 'system', label: 'Follow phone' }]} value={appearance} onChange={(v) => patch({ appearance: v })} />
+      </Section>
+      <Section title="Background">
+        <Glass variant="frost" radius={26} contentStyle={{ padding: 14 }}>
+          <ThemeEditor />
+        </Glass>
+      </Section>
+      <Section title="Glass">
+        <Group>
+          <SettingsRow label="Liquid glass on every card" detail="Looks richer, scrolls slower" value={fullGlass} onValue={(v) => patch({ fullGlass: v })} />
+        </Group>
+      </Section>
+    </>
+  );
+}
+
+function Layouts() {
+  const r = useRouter();
+  const open = (screen: string) => r.push({ pathname: '/home-editor', params: { screen } });
+  return (
+    <Group>
+      <SettingsRow Icon={LayoutDashboard} label="Home" detail="Sections, headlines and live card size" onPress={() => open('home')} />
+      <SettingsRow Icon={LayoutDashboard} label="Team page" detail="Reorder or hide cards" onPress={() => open('team')} />
+      <SettingsRow Icon={LayoutDashboard} label="Match summary" detail="Reorder or hide sections" onPress={() => open('match')} />
+    </Group>
+  );
+}
+
+function Notifications() {
+  const alerts = useStore((s) => s.alerts);
+  const [msg, setMsg] = useState('');
+  return (
+    <>
+      <Group>
+        {([['goals', 'Goals'], ['kickoff', 'Kick-off'], ['final', 'Full time'], ['updates', 'App updates']] as const).map(([k, label]) => (
+          <SettingsRow key={k} label={label} value={alerts[k]} onValue={(v) => patch({ alerts: { ...alerts, [k]: v } })} />
+        ))}
+      </Group>
+      <T k="caption" style={{ marginTop: 10, marginHorizontal: 4 }}>Alerts cover the teams you follow. Your phone decides how often background checks run, so an alert can arrive late.</T>
+      <Section title="Check now">
+        <Group>
+          <SettingsRow Icon={Bell} label="Check followed teams" detail={msg || undefined} onPress={async () => setMsg(await checkFollowed().then((n) => (n ? `${n} new` : 'Nothing new'), () => 'Could not check'))} />
+        </Group>
+      </Section>
+    </>
+  );
+}
+
+function Data() {
+  const apiKey = useStore((s) => s.apiKey);
+  const [key, setKey] = useState(apiKey);
+  const [msg, setMsg] = useState('');
+  return (
+    <>
+      <Group>
+        <SettingsRow Icon={Trash2} label="Clear saved data" detail="Removes cached scores and tables. Follows and settings stay." onPress={async () => { await clearApiCache(); await clearEspnCache(); setMsg('Saved data cleared'); }} />
+      </Group>
+      <Section title="API-Sports key (optional)">
+        <TextInput value={key} onChangeText={setKey} placeholder="Paste key" placeholderTextColor={colors.inkFaint} autoCapitalize="none" autoCorrect={false} secureTextEntry style={{ color: colors.ink, fontFamily: font.medium, fontSize: 14, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, backgroundColor: line(0.07), marginBottom: 10 }} />
+        <Group>
+          <SettingsRow label="Save key" detail="Scores work without one" onPress={() => { patch({ apiKey: key.trim() }); setMsg('Key saved'); }} />
+          <SettingsRow label="Requests left today" onPress={async () => setMsg(`${(await requestsRemaining().catch(() => null)) ?? 'Unknown'} requests left`)} />
+        </Group>
+      </Section>
+      {msg ? <T k="caption" style={{ textAlign: 'center', marginTop: 14 }}>{msg}</T> : null}
+      <BackupReset />
+    </>
+  );
+}
+
+function About() {
+  const [upd, setUpd] = useState<UpdateInfo | null>(null);
+  const [status, setStatus] = useState('');
+  const check = async () => {
+    setStatus('Checking');
+    try {
+      const u = await checkForUpdate();
+      setUpd(u);
+      setStatus(u ? `${u.tag} is available` : 'You are up to date');
+    } catch (e: any) {
+      setStatus(e?.message ?? 'Could not check');
+    }
+  };
+  const install = (u: UpdateInfo) => installUpdate(u, (p) => setStatus(`Downloading ${Math.round(p * 100)}%`)).catch((e) => setStatus(e.message));
+  const sources: [string, string][] = [
+    ['Scores, tables, teams and news', 'ESPN'],
+    ['EuroLeague', 'euroleague.net'],
+    ['Formula 1', 'Jolpica'],
+    ['MotoGP', 'motogp.com'],
+    ['Biographies and photos', 'ESPN, Wikipedia and Wikimedia Commons'],
+    ['Market values', 'An open copy of Transfermarkt data'],
+  ];
+  return (
+    <>
+      <View style={{ alignItems: 'center', paddingVertical: 14 }}>
+        <T k="display">Scored</T>
+        <T k="caption">Version {Constants.expoConfig?.version}, build {currentBuild()}</T>
+      </View>
+      <Group>
+        <SettingsRow Icon={RefreshCw} label="Check for updates" detail={status || undefined} onPress={check} />
+        {upd ? <SettingsRow Icon={Download} label={`Install ${upd.tag}`} onPress={() => install(upd)} /> : null}
+        <SettingsRow Icon={ExternalLink} label="Releases on GitHub" onPress={() => Linking.openURL(`https://github.com/${REPO}/releases`)} />
+      </Group>
+      <Section title="Where the data comes from">
+        <Group>
+          {sources.map(([what, who]) => <SettingsRow key={what} label={what} detail={who} />)}
+        </Group>
+      </Section>
+      <Section title="Privacy">
+        <Glass variant="frost" radius={22} contentStyle={{ padding: 16, gap: 10 }}>
+          <T k="body">Scored has no account and no analytics. Your name, follows and settings are stored on this phone.</T>
+          <T k="body">To show scores and photos the app contacts the sources above and GitHub. Like any website, they can see your IP address.</T>
+        </Glass>
+      </Section>
+    </>
+  );
+}
+
+const SECTIONS: Record<string, [string, React.ComponentType]> = {
+  appearance: ['Appearance', Appearance],
+  cards: ['Card styles', CardStyles],
+  motion: ['Motion', MotionSettings],
+  layout: ['Layouts', Layouts],
+  presets: ['Presets', Presets],
+  notifications: ['Notifications', Notifications],
+  data: ['Data and backup', Data],
+  about: ['About', About],
+};
+
+export default function SettingsSection() {
+  const { section } = useLocalSearchParams<{ section: string }>();
+  const [title, Body] = SECTIONS[section] ?? SECTIONS.about;
+  return (
+    <Screen title={title} back>
+      <Body key={section} />
+    </Screen>
+  );
+}

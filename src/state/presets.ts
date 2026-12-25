@@ -1,13 +1,13 @@
-import { HOME, MOTION, SURFACE, cleanHome, cleanMotion, cleanOverrides, cleanSurface } from '@/theme/look';
+import { HOME, LAYOUTS, MOTION, SURFACE, cleanHome, cleanLayouts, cleanMotion, cleanOverrides, cleanSurface } from '@/theme/look';
 import { ANIMS, AnimStyle, ColorMode, Speed } from '@/theme/presets';
 import type { State } from './store';
 
 /** The part of the settings that a preset or a backup carries. */
-export type Look = Pick<State, 'surface' | 'overrides' | 'motion' | 'home' | 'appearance' | 'colorMode' | 'color1' | 'color2' | 'anim' | 'speed' | 'vividness' | 'fullGlass'>;
+export type Look = Pick<State, 'surface' | 'overrides' | 'motion' | 'home' | 'layouts' | 'appearance' | 'colorMode' | 'color1' | 'color2' | 'anim' | 'speed' | 'vividness' | 'fullGlass'>;
 export type UserPreset = { id: string; name: string; look: Look };
 
 export const lookOf = (s: State): Look => ({
-  surface: s.surface, overrides: s.overrides, motion: s.motion, home: s.home, appearance: s.appearance, colorMode: s.colorMode,
+  surface: s.surface, overrides: s.overrides, motion: s.motion, home: s.home, layouts: s.layouts, appearance: s.appearance, colorMode: s.colorMode,
   color1: s.color1, color2: s.color2, anim: s.anim, speed: s.speed, vividness: s.vividness, fullGlass: s.fullGlass,
 });
 
@@ -29,6 +29,7 @@ export function cleanLook(v: any): Partial<Look> {
   if (v.overrides) out.overrides = cleanOverrides(v.overrides);
   if (v.motion) out.motion = cleanMotion(v.motion);
   if (v.home) out.home = cleanHome(v.home);
+  if (v.layouts) out.layouts = cleanLayouts(v.layouts);
   if (['dark', 'light', 'system'].includes(v.appearance)) out.appearance = v.appearance;
   if (v.colorMode === 'one' || v.colorMode === 'two') out.colorMode = v.colorMode as ColorMode;
   if (hex(v.color1)) out.color1 = v.color1;
@@ -40,7 +41,7 @@ export function cleanLook(v: any): Partial<Look> {
   return out;
 }
 
-export const DEFAULT_LOOK: Partial<Look> = { ...BUILT_IN[2].look, home: HOME, appearance: 'dark' };
+export const DEFAULT_LOOK: Partial<Look> = { ...BUILT_IN[2].look, home: HOME, layouts: LAYOUTS, appearance: 'dark' };
 
 // ------------------------------------------------------------------ backup
 export const makeBackup = (s: State) =>

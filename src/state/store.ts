@@ -3,7 +3,7 @@ import { readJson, writeJson } from '@/data/storage';
 import { setApiKey } from '@/data/apisports';
 import type { Sport } from '@/data/types';
 import { AnimStyle, ColorMode, PRESETS, Speed } from '@/theme/presets';
-import { HOME, HomeLayout, MOTION, Motion, Overrides, SURFACE, Surface, cleanHome, cleanMotion, cleanOverrides, cleanSurface } from '@/theme/look';
+import { HOME, HomeLayout, LAYOUTS, Layouts, MOTION, Motion, Overrides, SURFACE, Surface, cleanHome, cleanLayouts, cleanMotion, cleanOverrides, cleanSurface } from '@/theme/look';
 import type { UserPreset } from './presets';
 
 export type FavTeam = { id: number | string; name: string; logo?: string | null; source: 'espn' | 'api'; league?: string };
@@ -33,6 +33,7 @@ export type State = {
   overrides: Overrides;
   motion: Motion;
   home: HomeLayout;
+  layouts: Layouts;
   presets: UserPreset[];
 };
 
@@ -59,6 +60,7 @@ const initial: State = {
   overrides: {},
   motion: MOTION,
   home: HOME,
+  layouts: LAYOUTS,
   presets: [],
 };
 
@@ -91,6 +93,7 @@ export async function hydrate() {
     overrides: cleanOverrides(state.overrides),
     motion: cleanMotion(state.motion), // older versions stored a true/false here; it becomes the defaults
     home: cleanHome(state.home),
+    layouts: cleanLayouts(state.layouts),
     presets: Array.isArray(state.presets) ? state.presets : [],
   };
   if (state.apiKey) setApiKey(state.apiKey);

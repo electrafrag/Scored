@@ -29,7 +29,7 @@ export function SkeletonList({ rows = 5, h = 64 }: { rows?: number; h?: number }
   );
 }
 
-export function ErrorCard({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function ErrorCard({ message, onRetry, action = 'Try again' }: { message: string; onRetry?: () => void; action?: string }) {
   const theme = useTheme();
   return (
     <Glass variant="frost" radius={22} contentStyle={{ padding: 18, gap: 10, alignItems: 'flex-start' }}>
@@ -37,7 +37,7 @@ export function ErrorCard({ message, onRetry }: { message: string; onRetry?: () 
       <T k="body">{message}</T>
       {onRetry && (
         <Press onPress={onRetry} style={{ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 999, backgroundColor: theme.accentFill }}>
-          <T k="caption" style={{ color: colors.ink }}>Try again</T>
+          <T k="caption" style={{ color: '#fff' }}>{action}</T>
         </Press>
       )}
     </Glass>

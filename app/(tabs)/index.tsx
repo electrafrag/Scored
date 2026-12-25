@@ -8,6 +8,7 @@ import type { Match } from '@/data/types';
 import { useStore } from '@/state/store';
 import type { SectionId } from '@/theme/look';
 import { useAsync } from '@/state/useAsync';
+import { StaleNote } from '@/ui/StaleNote';
 import { Screen, Section } from '@/ui/Screen';
 import { Glass } from '@/ui/Glass';
 import { Img } from '@/ui/Img';

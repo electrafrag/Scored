@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { LinearTransition, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical } from 'lucide-react-native';
 import { patch, useStore } from '@/state/store';
 import { useMotion } from '@/state/useMotion';
-import { HOME, HomeLayout, SECTION_LABEL, SectionId, move } from '@/theme/look';
+import { BLOCKS, Block, HOME, HomeLayout, LAYOUTS, LayoutScreen, SECTION_LABEL, move } from '@/theme/look';
 import { Screen, Section } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
 import { Glass } from '@/ui/Glass';
@@ -17,7 +17,7 @@ import { colors } from '@/theme/tokens';
 
 const ROW = 66; // row height including the gap, used to turn a drag distance into a position
 
-function Row({ id, hidden, index, count, onMove, onToggle }: { id: SectionId; hidden: boolean; index: number; count: number; onMove: (from: number, to: number) => void; onToggle: () => void }) {
+function Row({ label, hidden, index, count, onMove, onToggle }: { label: string; hidden: boolean; index: number; count: number; onMove: (from: number, to: number) => void; onToggle: () => void }) {
   const y = useSharedValue(0);
   const active = useSharedValue(false);
   const { reduced, scale } = useMotion();
@@ -42,18 +42,18 @@ function Row({ id, hidden, index, count, onMove, onToggle }: { id: SectionId; hi
     <Animated.View layout={reduced ? undefined : LinearTransition.duration(220 * scale)} style={[{ height: ROW, paddingBottom: 8 }, lifted]}>
       <Glass variant="flat" radius={18} contentStyle={{ height: ROW - 8, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14 }}>
         <GestureDetector gesture={drag}>
-          <View accessibilityLabel={`Drag ${SECTION_LABEL[id]}`} hitSlop={12} style={{ paddingVertical: 12 }}>
+          <View accessibilityLabel={`Drag ${label}`} hitSlop={12} style={{ paddingVertical: 12 }}>
             <GripVertical size={20} color={colors.inkDim} />
           </View>
         </GestureDetector>
-        <T k="headline" style={{ flex: 1, opacity: hidden ? 0.4 : 1 }}>{SECTION_LABEL[id]}</T>
-        <Press onPress={() => index > 0 && onMove(index, index - 1)} hitSlop={8} accessibilityLabel={`Move ${SECTION_LABEL[id]} up`}>
+        <T k="headline" style={{ flex: 1, opacity: hidden ? 0.4 : 1 }}>{label}</T>
+        <Press onPress={() => index > 0 && onMove(index, index - 1)} hitSlop={8} accessibilityLabel={`Move ${label} up`}>
           <ArrowUp size={18} color={index > 0 ? colors.inkDim : colors.inkFaint} />
         </Press>
-        <Press onPress={() => index < count - 1 && onMove(index, index + 1)} hitSlop={8} accessibilityLabel={`Move ${SECTION_LABEL[id]} down`}>
+        <Press onPress={() => index < count - 1 && onMove(index, index + 1)} hitSlop={8} accessibilityLabel={`Move ${label} down`}>
           <ArrowDown size={18} color={index < count - 1 ? colors.inkDim : colors.inkFaint} />
         </Press>
-        <Press onPress={onToggle} hitSlop={8} accessibilityLabel={`${hidden ? 'Show' : 'Hide'} ${SECTION_LABEL[id]}`}>
+        <Press onPress={onToggle} hitSlop={8} accessibilityLabel={`${hidden ? 'Show' : 'Hide'} ${label}`}>
           {hidden ? <EyeOff size={20} color={colors.inkFaint} /> : <Eye size={20} color={colors.ink} />}
         </Press>
       </Glass>
@@ -61,43 +61,71 @@ function Row({ id, hidden, index, count, onMove, onToggle }: { id: SectionId; hi
   );
 }
 
-export default function HomeEditor() {
+const close = (r: ReturnType<typeof useRouter>) => (r.canGoBack() ? r.back() : r.replace('/'));
+
+function Buttons({ onCancel, onDefault, onSave }: { onCancel: () => void; onDefault: () => void; onSave: () => void }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 10, marginTop: 26 }}>
+      {([['Cancel', onCancel], ['Default', onDefault], ['Save', onSave]] as const).map(([label, onPress]) => (
+        <Press key={label} onPress={onPress} style={{ flex: 1 }} accessibilityRole="button">
+          <Glass variant="flat" radius={999} tint="accent" contentStyle={{ paddingVertical: 12, alignItems: 'center' }}>
+            <T k="caption" style={{ color: '#fff' }}>{label}</T>
+          </Glass>
+        </Press>
+      ))}
+    </View>
+  );
+}
+
+function Rows({ blocks, names, onChange }: { blocks: Block[]; names: Record<string, string>; onChange: (b: Block[]) => void }) {
+  return (
+    <>
+      {blocks.map((s, i) => (
+        <Row
+          key={s.id}
+          label={names[s.id]}
+          hidden={s.hidden}
+          index={i}
+          count={blocks.length}
+          onMove={(from, to) => onChange(move(blocks, from, to))}
+          onToggle={() => onChange(blocks.map((x) => (x.id === s.id ? { ...x, hidden: !x.hidden } : x)))}
+        />
+      ))}
+    </>
+  );
+}
+
+function HomeForm() {
   const r = useRouter();
   const saved = useStore((s) => s.home);
   const [draft, setDraft] = useState<HomeLayout>(saved); // nothing changes until Save
-  const close = () => (r.canGoBack() ? r.back() : r.replace('/'));
-  const button = (label: string, onPress: () => void) => (
-    <Press onPress={onPress} style={{ flex: 1 }} accessibilityRole="button">
-      <Glass variant="flat" radius={999} tint="accent" contentStyle={{ paddingVertical: 12, alignItems: 'center' }}>
-        <T k="caption" style={{ color: '#fff' }}>{label}</T>
-      </Glass>
-    </Press>
-  );
-
   return (
     <Screen title="Home layout" back>
-      {draft.sections.map((s, i) => (
-        <Row
-          key={s.id}
-          id={s.id}
-          hidden={s.hidden}
-          index={i}
-          count={draft.sections.length}
-          onMove={(from, to) => setDraft((d) => ({ ...d, sections: move(d.sections, from, to) }))}
-          onToggle={() => setDraft((d) => ({ ...d, sections: d.sections.map((x) => (x.id === s.id ? { ...x, hidden: !x.hidden } : x)) }))}
-        />
-      ))}
+      <Rows blocks={draft.sections} names={SECTION_LABEL} onChange={(sections) => setDraft((d) => ({ ...d, sections: sections as HomeLayout['sections'] }))} />
       <Section title="Headlines shown">
         <Chips<3 | 5 | 8> items={[{ id: 3, label: '3' }, { id: 5, label: '5' }, { id: 8, label: '8' }]} value={draft.headlines} onChange={(headlines) => setDraft((d) => ({ ...d, headlines }))} />
       </Section>
       <Section title="Live match cards">
         <Chips<'compact' | 'large'> items={[{ id: 'compact', label: 'Compact' }, { id: 'large', label: 'Large' }]} value={draft.liveSize} onChange={(liveSize) => setDraft((d) => ({ ...d, liveSize }))} />
       </Section>
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 26 }}>
-        {button('Cancel', close)}
-        {button('Default', () => setDraft(HOME))}
-        {button('Save', () => { patch({ home: draft }); close(); })}
-      </View>
+      <Buttons onCancel={() => close(r)} onDefault={() => setDraft(HOME)} onSave={() => { patch({ home: draft }); close(r); }} />
     </Screen>
   );
+}
+
+function BlockForm({ screen }: { screen: LayoutScreen }) {
+  const r = useRouter();
+  const saved = useStore((s) => s.layouts);
+  const [draft, setDraft] = useState(saved[screen]);
+  return (
+    <Screen title={screen === 'team' ? 'Team page layout' : 'Match summary layout'} back>
+      <Rows blocks={draft} names={BLOCKS[screen]} onChange={setDraft} />
+      <Buttons onCancel={() => close(r)} onDefault={() => setDraft(LAYOUTS[screen])} onSave={() => { patch({ layouts: { ...saved, [screen]: draft } }); close(r); }} />
+    </Screen>
+  );
+}
+
+export default function LayoutEditor() {
+  const { screen } = useLocalSearchParams<{ screen?: string }>();
+  return screen === 'team' || screen === 'match' ? <BlockForm screen={screen} /> : <HomeForm />;
 }

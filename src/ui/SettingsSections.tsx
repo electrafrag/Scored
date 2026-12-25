@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Alert, Share, TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { patch, getState, useStore } from '@/state/store';
 import { BUILT_IN, DEFAULT_LOOK, UserPreset, lookOf, makeBackup, readBackup } from '@/state/presets';
 import { CARD_KINDS, CardKind, Motion, SURFACE, Surface, resolveSurface } from '@/theme/look';
@@ -15,7 +14,7 @@ import { useTheme } from '@/theme/theme';
 const COLORS: (string | null)[] = [null, '#111118', '#1E293B', '#3B0764', '#0C4A6E', '#064E3B', '#7F1D1D'];
 const opts = <V extends string>(...v: V[]) => v.map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) }));
 
-function Field<V extends string>({ label, items, value, onChange }: { label: string; items: { id: V; label: string }[]; value: V; onChange: (v: V) => void }) {
+export function Field<V extends string>({ label, items, value, onChange }: { label: string; items: { id: V; label: string }[]; value: V; onChange: (v: V) => void }) {
   return (
     <View style={{ gap: 6 }}>
       <T k="micro">{label}</T>
@@ -24,7 +23,7 @@ function Field<V extends string>({ label, items, value, onChange }: { label: str
   );
 }
 
-function Action({ label, onPress }: { label: string; onPress: () => void }) {
+export function Action({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Press onPress={onPress} accessibilityRole="button">
       <Glass variant="flat" radius={999} tint="accent" contentStyle={{ paddingHorizontal: 14, paddingVertical: 9 }}>
@@ -36,7 +35,7 @@ function Action({ label, onPress }: { label: string; onPress: () => void }) {
 
 const inputStyle = () => ({ color: colors.ink, fontFamily: font.medium, fontSize: 14, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: line(0.07) }) as const;
 
-function CardStyles() {
+export function CardStyles() {
   const theme = useTheme();
   const [scope, setScope] = useState<'all' | CardKind>('all');
   const global = useStore((s) => s.surface);
@@ -92,7 +91,7 @@ function CardStyles() {
   );
 }
 
-function MotionSettings() {
+export function MotionSettings() {
   const m = useStore((s) => s.motion);
   const set = (p: Partial<Motion>) => patch({ motion: { ...m, ...p } });
   const onOff = [{ id: 'on' as const, label: 'On' }, { id: 'off' as const, label: 'Off' }];
@@ -111,7 +110,7 @@ function MotionSettings() {
   );
 }
 
-function Presets() {
+export function Presets() {
   const presets = useStore((s) => s.presets);
   const [name, setName] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
@@ -141,7 +140,7 @@ function Presets() {
   );
 }
 
-function BackupReset() {
+export function BackupReset() {
   const [text, setText] = useState('');
   const [msg, setMsg] = useState('');
   const restore = () => {
@@ -174,21 +173,3 @@ function BackupReset() {
   );
 }
 
-export default function Customize() {
-  const r = useRouter();
-  const appearance = useStore((s) => s.appearance);
-  return (
-    <Screen title="Customize" back>
-      <View style={{ flexDirection: 'row' }}>
-        <Action label="Edit Home layout" onPress={() => r.push('/home-editor' as never)} />
-      </View>
-      <Section title="Theme">
-        <Chips<'dark' | 'light' | 'system'> items={[{ id: 'dark', label: 'Dark' }, { id: 'light', label: 'Light' }, { id: 'system', label: 'Follow phone' }]} value={appearance} onChange={(v) => patch({ appearance: v })} />
-      </Section>
-      <CardStyles />
-      <MotionSettings />
-      <Presets />
-      <BackupReset />
-    </Screen>
-  );
-}

@@ -105,7 +105,7 @@ function Form({ team, games }: { team: Team; games: FormGame[] }) {
   );
 }
 
-export function MatchInfo({ extra, home, away, venue, kickoff, competition }: { extra: Extra; home: Team; away: Team; venue?: string | null; kickoff: number; competition: string }) {
+export function MatchInfo({ extra, home, away, venue, kickoff, competition, part }: { part: 'info' | 'form' | 'meetings'; extra: Extra; home: Team; away: Team; venue?: string | null; kickoff: number; competition: string }) {
   const rows: [string, string | undefined][] = [
     ['Competition', competition || undefined],
     ['Kick-off', new Date(kickoff).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })],
@@ -115,8 +115,8 @@ export function MatchInfo({ extra, home, away, venue, kickoff, competition }: { 
     ['Attendance', extra.attendance?.toLocaleString()],
     ['Broadcast', extra.broadcasts.join(', ') || undefined],
   ];
-  return (
-    <>
+  if (part === 'info') {
+    return (
       <Section title="Match info">
         <Glass variant="frost" radius={26} contentStyle={{ paddingHorizontal: 16, paddingVertical: 6 }}>
           {rows.filter((r) => r[1]).map(([k, v], i) => (
@@ -127,15 +127,19 @@ export function MatchInfo({ extra, home, away, venue, kickoff, competition }: { 
           ))}
         </Glass>
       </Section>
-      {extra.form.home.length || extra.form.away.length ? (
+    );
+  }
+  if (part === 'form') {
+    return extra.form.home.length || extra.form.away.length ? (
         <Section title="Recent form">
           <Glass variant="frost" radius={26} contentStyle={{ padding: 16, gap: 18 }}>
             {extra.form.home.length ? <Form team={home} games={extra.form.home} /> : null}
             {extra.form.away.length ? <Form team={away} games={extra.form.away} /> : null}
           </Glass>
         </Section>
-      ) : null}
-      {extra.meetings.length ? (
+    ) : null;
+  }
+  return extra.meetings.length ? (
         <Section title="Previous meetings">
           <Glass variant="frost" radius={26} contentStyle={{ paddingHorizontal: 14, paddingVertical: 6 }}>
             {extra.meetings.slice(0, 8).map((m, i) => (
@@ -150,9 +154,7 @@ export function MatchInfo({ extra, home, away, venue, kickoff, competition }: { 
             ))}
           </Glass>
         </Section>
-      ) : null}
-    </>
-  );
+  ) : null;
 }
 
 const GROUPS: [string, RegExp][] = [
