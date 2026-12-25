@@ -1,7 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { LiquidGlassView, isLiquidGlassAvailable } from '@sbaiahmed1/react-native-blur';
-import Svg, { Defs, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg';
 import { colors, radius as R, line, scheme } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
@@ -42,29 +41,17 @@ function spaced(style: StyleProp<ViewStyle>, k: number): StyleProp<ViewStyle> {
 const CORNERS = { sharp: 0.35, default: 1, round: 1.35 };
 const SHADOW = { none: undefined, soft: '0px 4px 14px rgba(0,0,0,0.28)', deep: '0px 10px 26px rgba(0,0,0,0.5)' };
 
-/** Illuminated edge: a gradient STROKE (never a fill) - bright upper-left, soft blue return lower-right. */
+/**
+ * Lit edge: brighter along the top. A plain border, because drawing an SVG gradient on every card
+ * and chip made screens with many of them slow to build.
+ */
 export function Rim({ radius, strength = 1 }: { radius: number; strength?: number }) {
-  const [sz, setSz] = useState({ w: 0, h: 0 });
-  const id = useRef(`rim${Math.random().toString(36).slice(2, 8)}`).current;
-  // SVG clamps rx and ry separately, which turns a pill into an ellipse, so clamp both to the same value here.
-  const r = Math.max(0, Math.min(radius, sz.w / 2, sz.h / 2) - 0.75);
   const k = strength * (scheme === 'light' ? 0.3 : 1); // a dark edge on a light card needs far less
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setSz({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      {sz.w > 2 && sz.h > 2 && (
-        <Svg width={sz.w} height={sz.h}>
-          <Defs>
-            <SvgGradient id={id} x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={colors.rim} stopOpacity={0.6 * k} />
-              <Stop offset="0.35" stopColor={colors.rim} stopOpacity={0.07 * (scheme === 'light' ? 0.6 : 1)} />
-              <Stop offset="0.7" stopColor={colors.rim} stopOpacity={0.05} />
-              <Stop offset="1" stopColor={colors.rim} stopOpacity={0.34 * k} />
-            </SvgGradient>
-          </Defs>
-          <Rect x={0.75} y={0.75} width={sz.w - 1.5} height={sz.h - 1.5} rx={r} ry={r} fill="none" stroke={`url(#${id})`} strokeWidth={1.5} />
-        </Svg>
-      )}
-    </View>
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: 1, borderColor: rgba(colors.rim, 0.11 * k), borderTopColor: rgba(colors.rim, 0.34 * k) }]}
+    />
   );
 }
 

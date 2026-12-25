@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { TopTabs } from 'expo-router/js-top-tabs';
 import { useMotion } from '@/state/useMotion';
@@ -8,12 +8,18 @@ import { TabBar } from '@/ui/TabBar';
 export default function TabsLayout() {
   const { width } = useWindowDimensions();
   const motion = useMotion();
+  // Only Home and its neighbour are built at first, so launch stays quick; the rest follow once it has finished.
+  const [distance, setDistance] = useState(1);
+  useEffect(() => {
+    const t = setTimeout(() => setDistance(4), 2600);
+    return () => clearTimeout(t);
+  }, []);
   return (
     <TopTabs
       tabBarPosition="bottom"
       initialLayout={{ width }}
       tabBar={(p) => <TabBar {...p} />}
-      screenOptions={{ lazy: true, lazyPreloadDistance: 1, sceneStyle: { backgroundColor: 'transparent' }, animationEnabled: motion.tabs }}
+      screenOptions={{ lazy: true, lazyPreloadDistance: distance, sceneStyle: { backgroundColor: 'transparent' }, animationEnabled: motion.tabs }}
     >
       <TopTabs.Screen name="index" />
       <TopTabs.Screen name="scores" />

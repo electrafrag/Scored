@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Linking, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Constants from 'expo-constants';
@@ -8,6 +8,7 @@ import { clearEspnCache } from '@/data/espnStats';
 import { checkFollowed } from '@/services/alerts';
 import { checkForUpdate, currentBuild, installUpdate, REPO, UpdateInfo } from '@/services/updater';
 import { patch, useStore } from '@/state/store';
+import { useMotion } from '@/state/useMotion';
 import { colors, font, line } from '@/theme/tokens';
 import { AnimationStudio } from '@/ui/AnimationStudio';
 import { Chips } from '@/ui/Chips';
@@ -155,9 +156,15 @@ const SECTIONS: Record<string, [string, React.ComponentType]> = {
 export default function SettingsSection() {
   const { section } = useLocalSearchParams<{ section: string }>();
   const [title, Body] = SECTIONS[section] ?? SECTIONS.about;
+  const { transition, scale } = useMotion();
+  const [ready, setReady] = useState(transition === 'none');
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), 320 * scale);
+    return () => clearTimeout(t);
+  }, [scale]);
   return (
     <Screen title={title} back>
-      <Body key={section} />
+      {ready ? <Body key={section} /> : null}
     </Screen>
   );
 }
