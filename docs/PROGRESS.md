@@ -41,6 +41,7 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 - Background alerts cover football only.
 
 ## Performance pass (not measured on a device)
-- Smooth mode, on by default: background drawn once, no live glass, no entrance or looping effects, plain press feedback. Switch in Appearance, Card styles and Animations.
+- Smooth mode, on by default: no live glass, no entrance or looping effects, plain press feedback. Switch in Appearance, Card styles and Animations.
 - Removed NativeWind and Tailwind: no component used them, but every element went through their wrapper.
 - Reanimated `ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS` on, with Reanimated and Worklets built from source so the flag applies.
+- Background animation rebuilt on the native driver with small stretched images (glow, snow), so it stays on in Smooth mode.

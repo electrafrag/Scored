@@ -153,7 +153,7 @@ function SmoothSwitch() {
   return (
     <View style={{ marginBottom: 6 }}>
       <Group>
-        <SettingsRow label="Smooth mode" detail={smooth ? 'On: still background, no live glass or entrance effects. Turn off to use those settings.' : 'Off: all effects run. Turn on if the app stutters.'} value={smooth} onValue={(v) => patch({ smooth: v })} />
+        <SettingsRow label="Smooth mode" detail={smooth ? 'On: the background moves, but live glass and entrance effects are off. Turn off to use those.' : 'Off: all effects run. Turn on if the app stutters.'} value={smooth} onValue={(v) => patch({ smooth: v })} />
       </Group>
     </View>
   );

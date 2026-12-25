@@ -1,6 +1,5 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Animated as RNAnimated, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming, withDelay, withSequence } from 'react-native-reanimated';
+import { Easing, Image, Animated as RNAnimated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { AnimStyle, SPEEDS, VIVID, useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
@@ -8,37 +7,49 @@ import { useMotion } from '@/state/useMotion';
 
 type Motion = 'drift' | 'orbit' | 'pulse' | 'sway' | 'none';
 
-/** One soft light. `motion` picks how it moves; a single looping value drives all of them. */
-function Orb({ color, w, h, x, y, dx, dy, duration, opacity, id, motion, phase = 0, rotate = 0 }: {
+/*
+ * Everything that moves here uses the core native driver on small, ready-made pictures. The phone only
+ * slides and scales them: no JavaScript runs per frame, nothing is redrawn and no layout is recalculated.
+ */
+function useLoop(duration: number, on = true) {
+  const t = useRef(new RNAnimated.Value(0)).current;
+  useEffect(() => {
+    t.setValue(0);
+    if (!on) return;
+    const a = RNAnimated.loop(RNAnimated.timing(t, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: true, isInteraction: false }));
+    a.start();
+    return () => a.stop();
+  }, [t, duration, on]);
+  return t;
+}
+
+/** Samples a curve over one loop, because the native driver only understands straight segments. */
+function curve<T extends number | string>(t: RNAnimated.Value, f: (p: number) => T) {
+  const inputRange = Array.from({ length: 33 }, (_, i) => i / 32);
+  return t.interpolate({ inputRange, outputRange: inputRange.map(f) as number[] });
+}
+
+const GLOW = require('../../assets/glow.png');
+
+/** One soft light: a tiny glow picture stretched large. `motion` picks how it moves. */
+function Orb({ color, w, h, x, y, dx, dy, duration, opacity, motion, phase = 0, rotate = 0 }: {
   color: string; w: number; h: number; x: number; y: number; dx: number; dy: number; duration: number; opacity: number; id: string; motion: Motion; phase?: number; rotate?: number;
 }) {
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.value = 0;
-    if (motion !== 'none') t.value = withRepeat(withTiming(1, { duration, easing: Easing.linear }), -1, false);
-    return () => cancelAnimation(t);
-  }, [duration, motion, t]);
-  const style = useAnimatedStyle(() => {
-    const a = (t.value + phase) * Math.PI * 2;
-    const wave = (1 - Math.cos(a)) / 2; // 0 -> 1 -> 0, seamless
-    if (motion === 'orbit') return { transform: [{ translateX: dx * Math.cos(a) }, { translateY: dy * Math.sin(a) }, { rotate: `${rotate}deg` }, { scale: 1 }], opacity };
-    if (motion === 'pulse') return { transform: [{ translateX: 0 }, { translateY: 0 }, { rotate: `${rotate}deg` }, { scale: 0.7 + 0.6 * wave }], opacity: opacity * (0.45 + 0.55 * wave) };
-    if (motion === 'sway') return { transform: [{ translateX: dx * Math.sin(a) }, { translateY: dy * wave }, { rotate: `${rotate + 9 * Math.sin(a)}deg` }, { scale: 1 + 0.18 * wave }], opacity: opacity * (0.6 + 0.4 * wave) };
-    return { transform: [{ translateX: dx * wave }, { translateY: dy * wave }, { rotate: `${rotate}deg` }, { scale: 1 + 0.14 * wave }], opacity };
-  });
+  const t = useLoop(duration, motion !== 'none');
+  const style = useMemo(() => {
+    const angle = (p: number) => (p + phase) * Math.PI * 2;
+    const wave = (p: number) => (1 - Math.cos(angle(p))) / 2; // 0 -> 1 -> 0, seamless
+    const turn = `${rotate}deg`;
+    if (motion === 'orbit') return { opacity, transform: [{ translateX: curve(t, (p) => dx * Math.cos(angle(p))) }, { translateY: curve(t, (p) => dy * Math.sin(angle(p))) }, { rotate: turn }] };
+    if (motion === 'pulse') return { opacity: curve(t, (p) => opacity * (0.45 + 0.55 * wave(p))), transform: [{ rotate: turn }, { scale: curve(t, (p) => 0.7 + 0.6 * wave(p)) }] };
+    if (motion === 'sway') return { opacity: curve(t, (p) => opacity * (0.6 + 0.4 * wave(p))), transform: [{ translateX: curve(t, (p) => dx * Math.sin(angle(p))) }, { translateY: curve(t, (p) => dy * wave(p)) }, { rotate: curve(t, (p) => `${rotate + 9 * Math.sin(angle(p))}deg`) }, { scale: curve(t, (p) => 1 + 0.18 * wave(p)) }] };
+    if (motion === 'none') return { opacity, transform: [{ rotate: turn }] };
+    return { opacity, transform: [{ translateX: curve(t, (p) => dx * wave(p)) }, { translateY: curve(t, (p) => dy * wave(p)) }, { rotate: turn }, { scale: curve(t, (p) => 1 + 0.14 * wave(p)) }] };
+  }, [t, motion, phase, rotate, opacity, dx, dy]);
   return (
-    <Animated.View pointerEvents="none" renderToHardwareTextureAndroid style={[{ position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h }, style]}>
-      <Svg width={w} height={h}>
-        <Defs>
-          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={color} stopOpacity="0.9" />
-            <Stop offset="0.5" stopColor={color} stopOpacity="0.32" />
-            <Stop offset="1" stopColor={color} stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        <Rect width={w} height={h} fill={`url(#${id})`} />
-      </Svg>
-    </Animated.View>
+    <RNAnimated.View pointerEvents="none" style={[{ position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h }, style]}>
+      <Image source={GLOW} tintColor={color} resizeMode="stretch" fadeDuration={0} style={{ width: '100%', height: '100%' }} />
+    </RNAnimated.View>
   );
 }
 
@@ -46,56 +57,47 @@ function Orb({ color, w, h, x, y, dx, dy, duration, opacity, id, motion, phase =
 function Wave({ color, w, h, level, amp, cycles, shift, duration, opacity, id, reverse }: {
   color: string; w: number; h: number; level: number; amp: number; cycles: number; shift: number; duration: number; opacity: number; id: string; reverse?: boolean;
 }) {
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.value = 0;
-    t.value = withRepeat(withTiming(1, { duration, easing: Easing.linear }), -1, false);
-    return () => cancelAnimation(t);
-  }, [duration, t]);
+  const t = useLoop(duration);
+  // only the part from the crest downwards is drawn, to keep the picture small
+  const top = level - amp;
+  const tall = h - top;
   const d = useMemo(() => {
     let p = '';
     for (let x = 0; x <= w * 2 + 12; x += 12) {
-      const y = level + amp * Math.sin((x / w) * Math.PI * 2 * cycles + shift);
+      const y = amp + amp * Math.sin((x / w) * Math.PI * 2 * cycles + shift);
       p += `${p ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)} `;
     }
-    return `${p}L${w * 2 + 12} ${h} L0 ${h} Z`;
-  }, [w, h, level, amp, cycles, shift]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: reverse ? -w + w * t.value : -w * t.value }] }));
+    return `${p}L${w * 2 + 12} ${tall} L0 ${tall} Z`;
+  }, [w, tall, amp, cycles, shift]);
+  const translateX = t.interpolate({ inputRange: [0, 1], outputRange: reverse ? [-w, 0] : [0, -w] });
   return (
-    <Animated.View pointerEvents="none" renderToHardwareTextureAndroid style={[{ position: 'absolute', left: 0, top: 0, width: w * 2 + 12, height: h }, style]}>
-      <Svg width={w * 2 + 12} height={h}>
+    <RNAnimated.View pointerEvents="none" renderToHardwareTextureAndroid style={{ position: 'absolute', left: 0, top, width: w * 2 + 12, height: tall, transform: [{ translateX }] }}>
+      <Svg width={w * 2 + 12} height={tall}>
         <Defs>
-          <LinearGradient id={id} x1="0" y1={String(level - amp)} x2="0" y2={String(h)} gradientUnits="userSpaceOnUse">
+          <LinearGradient id={id} x1="0" y1="0" x2="0" y2={String(tall)} gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={color} stopOpacity={String(opacity)} />
             <Stop offset="1" stopColor={color} stopOpacity="0.04" />
           </LinearGradient>
         </Defs>
         <Path d={d} fill={`url(#${id})`} />
       </Svg>
-    </Animated.View>
+    </RNAnimated.View>
   );
 }
 
-/** A sheet of flakes twice the screen height that falls by exactly one screen, so the loop has no seam. */
-function Snow({ w, h, count, size, duration, opacity, seed }: { w: number; h: number; count: number; size: number; duration: number; opacity: number; seed: number }) {
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.value = 0;
-    t.value = withRepeat(withTiming(1, { duration, easing: Easing.linear }), -1, false);
-    return () => cancelAnimation(t);
-  }, [duration, t]);
-  const flakes = useMemo(() => {
-    // fixed pseudo-random positions, the same on every draw
-    const at = (n: number) => { const v = Math.sin(n * 12.9898 + seed) * 43758.5453; return v - Math.floor(v); };
-    return Array.from({ length: count }, (_, i) => ({ x: at(i * 3) * w, y: at(i * 3 + 1) * h, r: size * (0.5 + at(i * 3 + 2)) }));
-  }, [w, h, count, size, seed]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: -h + h * t.value }, { translateX: 10 * Math.sin(t.value * Math.PI * 4) }] }));
+const SNOW_FAR = require('../../assets/snow-far.png');
+const SNOW_NEAR = require('../../assets/snow-near.png');
+
+/** The same sheet of flakes twice, one above the other, falling by exactly one screen. */
+function Snow({ w, h, source, duration, opacity }: { w: number; h: number; source: number; duration: number; opacity: number }) {
+  const t = useLoop(duration);
+  const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [-h, 0] });
+  const translateX = useMemo(() => curve(t, (p) => 10 * Math.sin(p * Math.PI * 4)), [t]);
   return (
-    <Animated.View pointerEvents="none" renderToHardwareTextureAndroid style={[{ position: 'absolute', left: 0, top: 0, width: w, height: h * 2 }, style]}>
-      <Svg width={w} height={h * 2}>
-        {[0, h].map((dy) => flakes.map((f, i) => <Circle key={`${dy}-${i}`} cx={f.x} cy={f.y + dy} r={f.r} fill="#FFFFFF" fillOpacity={opacity} />))}
-      </Svg>
-    </Animated.View>
+    <RNAnimated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: w, height: h * 2, opacity, transform: [{ translateY }, { translateX }] }}>
+      <Image source={source} resizeMode="stretch" fadeDuration={0} style={{ width: w, height: h }} />
+      <Image source={source} resizeMode="stretch" fadeDuration={0} style={{ width: w, height: h }} />
+    </RNAnimated.View>
   );
 }
 
@@ -104,19 +106,19 @@ const SLEIGH = require('../../assets/sleigh.png');
 /** Santa's sleigh crosses the sky, waits out of sight, and comes round again. */
 function Sleigh({ w, h }: { w: number; h: number }) {
   const width = w * 0.62;
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.value = 0;
-    t.value = withRepeat(withSequence(withTiming(1, { duration: 11000, easing: Easing.linear }), withDelay(2500, withTiming(0, { duration: 0 }))), -1, false);
-    return () => cancelAnimation(t);
-  }, [t]);
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: -width + (w + width) * t.value }, { translateY: -h * 0.04 * t.value + 7 * Math.sin(t.value * Math.PI * 8) }, { rotateZ: '-4deg' }],
-  }));
+  const t = useLoop(13500);
+  const transform = useMemo(() => {
+    const go = (p: number) => Math.min(1, p / 0.815); // the rest of the loop is the pause off screen
+    return [
+      { translateX: curve(t, (p) => -width + (w + width) * go(p)) },
+      { translateY: curve(t, (p) => -h * 0.04 * go(p) + 7 * Math.sin(go(p) * Math.PI * 8)) },
+      { rotateZ: '-4deg' },
+    ];
+  }, [t, w, h, width]);
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: h * 0.12, width, height: width * (170 / 640) }, style]}>
+    <RNAnimated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: h * 0.12, width, height: width * (170 / 640), transform }}>
       <Image source={SLEIGH} style={{ width: '100%', height: '100%' }} />
-    </Animated.View>
+    </RNAnimated.View>
   );
 }
 
@@ -145,8 +147,8 @@ export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
         <Orb id={`${id}a`} color={c1} w={w * 1.6} h={w * 1.6} x={w * 0.1} y={h * 0.08} dx={0} dy={0} duration={d(9000)} opacity={o(0.85)} motion="none" />
         <Orb id={`${id}b`} color={c2} w={w * 1.5} h={w * 1.5} x={w} y={h * 0.55} dx={0} dy={0} duration={d(9000)} opacity={o(0.75)} motion="none" />
         <Orb id={`${id}c`} color="#D4A017" w={w} h={w} x={w * 0.2} y={h} dx={0} dy={0} duration={d(9000)} opacity={o(0.35)} motion="none" />
-        <Snow w={w} h={h} count={45} size={1.6} duration={d(22000)} opacity={0.55} seed={1} />
-        <Snow w={w} h={h} count={22} size={2.8} duration={d(14000)} opacity={0.8} seed={7} />
+        <Snow w={w} h={h} source={SNOW_FAR} duration={d(22000)} opacity={0.55} />
+        <Snow w={w} h={h} source={SNOW_NEAR} duration={d(14000)} opacity={0.8} />
         {anim === 'santa' ? <Sleigh w={w} h={h} /> : null}
       </>
     );
@@ -182,10 +184,7 @@ export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
   );
 }
 
-/**
- * The same look frozen, drawn as one screen-sized picture. The moving version stacks several layers
- * larger than the screen and repaints them every frame, which is the heaviest thing the app can do.
- */
+/** The same look frozen, drawn as one screen-sized picture, for the Still setting and reduced motion. */
 const StillScene = memo(function StillScene({ look, w, h }: { look: Look; w: number; h: number }) {
   const { anim, colors: [c1, c2, c3, c4], k } = look;
   const id = useRef(Math.random().toString(36).slice(2, 7)).current;
@@ -236,8 +235,8 @@ export function Backdrop() {
   const { width: w, height: h } = useWindowDimensions();
   const theme = useTheme();
   const picked = useStore((s) => s.anim);
-  const { reduced, smooth } = useMotion();
-  const anim: AnimStyle = reduced || smooth ? 'still' : picked;
+  const { reduced } = useMotion();
+  const anim: AnimStyle = reduced ? 'still' : picked;
   const vivid = useStore((s) => s.vividness);
   const speed = useStore((s) => s.speed);
   const look: Look = useMemo(

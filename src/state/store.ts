@@ -30,7 +30,7 @@ export type State = {
   speed: Speed;
   vividness: 'soft' | 'normal' | 'vivid';
   glass: GlassLevel;
-  smooth: boolean; // still background, no live glass or looping effects
+  smooth: boolean; // no live glass, entrance or looping card effects
   surface: Surface;
   overrides: Overrides;
   motion: Motion;
