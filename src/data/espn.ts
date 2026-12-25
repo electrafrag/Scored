@@ -1,5 +1,6 @@
 import { cached, peek } from './cache';
 import { getJson } from './http';
+import { readJson, writeJson } from './storage';
 import { BASKETBALL_LEAGUES, LeagueInfo, TOP_FOOTBALL, leagueDirectory } from './leagues';
 import type { BoxPlayer, Lineup, LineupPlayer, Match, MatchDetail, MatchEvent, MatchStatus, NewsItem, Odds, Sport, StatRow } from './types';
 
@@ -169,17 +170,64 @@ function espnDates(start: number, end: number): string[] {
   return [...new Set([at(start, 5), at(end - 1, 4)])];
 }
 
+type Day = { t: number; list?: Match[]; run?: Promise<Match[]> };
+const days = new Map<string, Day>();
+/** A day with a game on or about to start goes out of date quickly; any other day barely changes. */
+const lasts = (list: Match[], now = Date.now()) =>
+  list.some((m) => m.status === 'live' || m.status === 'halftime' || (m.status === 'scheduled' && !m.off && m.kickoff < now + 5 * 60_000 && m.kickoff > now - 4 * 3600_000))
+    ? 25_000
+    : 10 * 60_000;
+
+/** Home and Scores ask for the same days: they share one download instead of making one each. */
+function sharedDay(sport: 'football' | 'basketball', day: string, force: boolean): Promise<Match[]> {
+  const key = `${sport}:${day}`;
+  const hit = days.get(key);
+  if (hit?.run) return hit.run;
+  if (!force && hit?.list && Date.now() - hit.t < lasts(hit.list)) return Promise.resolve(hit.list);
+  const run = (sport === 'basketball' ? basketballDay : footballDay)(day).then(
+    (list) => {
+      days.set(key, { t: Date.now(), list });
+      if (days.size > 12) days.delete(days.keys().next().value!); // a day of football is a lot to hold
+      return list;
+    },
+    (e) => {
+      days.set(key, { t: hit?.t ?? 0, list: hit?.list });
+      throw e;
+    },
+  );
+  days.set(key, { t: hit?.t ?? 0, list: hit?.list, run });
+  return run;
+}
+
+const savedKey = (sport: Sport) => `espn:today:${sport}`;
+
+/**
+ * Today's list from the last visit, to show while the real one loads. Anything that was still being
+ * played, or should have started since, is left out so an old score never looks current.
+ */
+export async function savedMatches(sport: Sport): Promise<Match[] | null> {
+  const s = await readJson<{ day: string; list: Match[] }>(savedKey(sport));
+  if (!s || s.day !== new Date().toDateString()) return null;
+  return s.list.filter((m) => m.status === 'finished' || (m.status === 'scheduled' && m.kickoff > Date.now()));
+}
+
+let lastSaved = 0;
+
 /** All matches of a sport on the viewer's calendar day, in kick-off order. */
-export async function matchesFor(sport: Sport, date: Date): Promise<Match[]> {
+export async function matchesFor(sport: Sport, date: Date, force = false): Promise<Match[]> {
   if (sport !== 'football' && sport !== 'basketball') return [];
   const start = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
-  const load = sport === 'basketball' ? basketballDay : footballDay;
-  const days = await Promise.all(espnDates(start, end).map(load));
+  const both = await Promise.all(espnDates(start, end).map((d) => sharedDay(sport, d, force)));
   // EuroLeague has its own feed; if it is unreachable the other competitions still show
   const europe = sport === 'basketball' ? await elDay(date).catch(() => [] as Match[]) : [];
-  const found = new Map([...days.flat(), ...europe].map((m) => [m.id, m]));
-  return [...found.values()].filter((m) => m.kickoff >= start && m.kickoff < end).sort(byKickoff);
+  const found = new Map([...both.flat(), ...europe].map((m) => [m.id, m]));
+  const list = [...found.values()].filter((m) => m.kickoff >= start && m.kickoff < end).sort(byKickoff);
+  if (date.toDateString() === new Date().toDateString() && Date.now() - lastSaved > 2 * 60_000) {
+    lastSaved = Date.now();
+    setTimeout(() => void writeJson(savedKey(sport), { day: date.toDateString(), list }), 800);
+  }
+  return list;
 }
 
 /** Upcoming matches or recent results of one competition, a month at a time (ESPN rejects date ranges). */

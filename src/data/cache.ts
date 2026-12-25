@@ -53,8 +53,11 @@ export async function cached<T>(key: string, ttl: number, load: () => Promise<T>
       .then((v) => {
         const rec = { t: Date.now(), v };
         mem.set(key, rec);
-        const s = JSON.stringify(rec);
-        if (s.length < MAX_PERSIST) AsyncStorage.setItem(key, s).catch(() => {});
+        // turning a large answer into text takes long enough to drop frames, so do it a moment later
+        setTimeout(() => {
+          const s = JSON.stringify(rec);
+          if (s.length < MAX_PERSIST) AsyncStorage.setItem(key, s).catch(() => {});
+        }, 700);
         return v;
       })
       .finally(() => inflight.delete(key));

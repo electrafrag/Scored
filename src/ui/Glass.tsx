@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Image, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { LiquidGlassView, isLiquidGlassAvailable } from '@sbaiahmed1/react-native-blur';
 import { colors, radius as R, line, scheme } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
@@ -27,6 +27,8 @@ type Props = {
   plain?: boolean; // never run the live glass shader: for cards in long scrolling lists
   preview?: Surface; // Customize preview only: show these settings instead of the saved ones
 };
+
+const SNOW = require('../../assets/snowcap.png');
 
 const STRENGTH = { low: 0.3, medium: 0.6, high: 0.85 };
 const GLASS = { low: 0.6, medium: 0.85, high: 1 };
@@ -60,6 +62,7 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
   const theme = useTheme();
   // a live refraction shader on every card makes scrolling stutter, so cards use plain glass unless asked
   const level = useStore((s) => s.glass);
+  const xmas = useStore((s) => !!s.beforeXmas);
   const global = useStore((s) => s.surface);
   const own = useStore((s) => s.overrides[kind]);
   const sf = preview ?? resolveSurface(global, own);
@@ -101,6 +104,10 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
       {rim ? <Rim radius={radius} strength={variant === 'flat' ? 0.7 : 1} /> : null}
       {stroke ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: stroke, borderColor: line(0.2) }]} /> : null}
       {sf.contrast === 'high' ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: scheme === 'light' ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.38)' }]} /> : null}
+      {/* one shared picture, drawn behind the text so it can never cover it */}
+      {xmas && variant !== 'flat' && kind !== 'nav' && baseRadius >= 18 && baseRadius < 999 ? (
+        <Image source={SNOW} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, right: 0, width: '100%', height: 18 }} />
+      ) : null}
       <View style={spaced(contentStyle, SPACE[sf.padding])}>{children}</View>
     </View>
   );

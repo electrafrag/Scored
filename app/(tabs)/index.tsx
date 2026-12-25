@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { Linking, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
-import { matchesFor, newsFor } from '@/data/espn';
+import { useIsFocused } from 'expo-router';
+import { matchesFor, newsFor, savedMatches } from '@/data/espn';
 import { Group, followsTeam, groupMatches, isLive } from '@/data/order';
 import type { Match } from '@/data/types';
 import { patch, setChristmas, useStore } from '@/state/store';
@@ -65,7 +66,14 @@ export default function Home() {
   const theme = useTheme();
   const r = useRouter();
   const feed = sport === 'basketball' ? 'basketball' : 'football';
-  const q = useAsync(async () => ({ feed, list: await matchesFor(feed, new Date()) }), [feed], { pollMs: 45000 });
+  const focused = useIsFocused();
+  const q = useAsync(async () => ({ feed, list: await matchesFor(feed, new Date()) }), [feed], {
+    pollMs: focused ? 45000 : undefined, // only the screen you are looking at keeps refreshing
+    saved: async () => {
+      const list = await savedMatches(feed);
+      return list?.length ? { feed, list } : null;
+    },
+  });
   const news = useAsync(() => newsFor(sport), [sport]);
   const all = q.data?.feed === feed ? q.data.list : null;
 
@@ -123,7 +131,7 @@ export default function Home() {
   };
 
   return (
-    <Screen tabs onRefresh={() => { q.reload(); newsFor(sport, true).catch(() => {}).finally(news.reload); }}>
+    <Screen tabs onRefresh={() => { matchesFor(feed, new Date(), true).catch(() => {}).finally(q.reload); newsFor(sport, true).catch(() => {}).finally(news.reload); }}>
       <T k="caption">{new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</T>
       <T k="display" style={{ marginTop: 2 }}>{xmas ? `Merry Christmas${name ? `, ${name}` : ''}` : greeting(name)}</T>
       {offerXmas ? (

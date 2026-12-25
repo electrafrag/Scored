@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { SPORTS } from '@/data/types';
 import { matchesFor } from '@/data/espn';
 import { Group, groupMatches, isLive } from '@/data/order';
@@ -30,8 +31,9 @@ export default function Scores() {
 
   const teamSport = sport === 'football' || sport === 'basketball';
   const day = useMemo(() => dayAt(offset), [offset]);
+  const focused = useIsFocused();
   const want = `${sport}:${day.getTime()}`;
-  const q = useAsync(async () => ({ key: `${sport}:${day.getTime()}`, list: await matchesFor(sport, day) }), [sport, day.getTime()], { pollMs: offset === 0 ? 30000 : undefined });
+  const q = useAsync(async () => ({ key: `${sport}:${day.getTime()}`, list: await matchesFor(sport, day) }), [sport, day.getTime()], { pollMs: offset === 0 && focused ? 30000 : undefined });
   const list = q.data?.key === want ? q.data.list : null; // never show another day's matches while loading
   const liveCount = (list ?? []).filter(isLive).length;
   const onlyLive = liveOnly && liveCount > 0;
@@ -84,7 +86,7 @@ export default function Scores() {
       initialNumToRender={6}
       maxToRenderPerBatch={6}
       windowSize={7}
-      refreshControl={<Refresh onRefresh={q.reload} />}
+      refreshControl={<Refresh onRefresh={() => matchesFor(sport, day, true).catch(() => {}).finally(q.reload)} />}
       renderItem={({ item: g, index }) => (
         <LeagueGroup
           title={g.title}

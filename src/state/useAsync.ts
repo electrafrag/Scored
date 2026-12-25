@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 export type AsyncState<T> = { data: T | null; error: string | null; loading: boolean; reload: () => void };
 
@@ -11,6 +12,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], opts?: { poll
   const [dataKey, setDataKey] = useState(key);
   const fnRef = useRef(fn);
   fnRef.current = fn;
+  const shownKey = useRef<string | null>(null); // which selection the data on screen belongs to
 
   useEffect(() => {
     let current = true; // false once the selection changes, so a slow earlier answer is dropped
@@ -22,7 +24,9 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], opts?: { poll
         .then((d) => {
           if (!current) return;
           arrived = true;
-          setData(d);
+          shownKey.current = key;
+          // a refresh that brought nothing new keeps the old object, so nothing redraws
+          setData((prev) => (!first && JSON.stringify(prev) === JSON.stringify(d) ? prev : d));
           setDataKey(key);
           setError(null);
         })
@@ -30,13 +34,13 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], opts?: { poll
         .finally(() => current && setLoading(false));
     };
     // Show the saved copy straight away; the real load replaces it.
-    opts?.saved?.().then((d) => {
+    if (shownKey.current !== key) opts?.saved?.().then((d) => {
       if (!current || arrived || d == null) return;
       setData(d);
       setDataKey(key);
     });
-    run(true);
-    if (opts?.pollMs) timer = setInterval(() => run(false), opts.pollMs);
+    run(shownKey.current !== key);
+    if (opts?.pollMs) timer = setInterval(() => AppState.currentState === 'active' && run(false), opts.pollMs);
     return () => {
       current = false;
       if (timer) clearInterval(timer);
