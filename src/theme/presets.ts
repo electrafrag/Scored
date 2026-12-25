@@ -1,5 +1,5 @@
 // Plain data with no imports, so both the store and the theme can use it.
-export type AnimStyle = 'drift' | 'orbit' | 'pulse' | 'waves' | 'aurora' | 'snow' | 'still';
+export type AnimStyle = 'drift' | 'orbit' | 'pulse' | 'waves' | 'aurora' | 'snow' | 'santa' | 'still';
 export type Speed = 'slow' | 'normal' | 'fast';
 export type ColorMode = 'one' | 'two';
 
@@ -10,9 +10,14 @@ export const ANIMS: { id: AnimStyle; label: string }[] = [
   { id: 'waves', label: 'Waves' },
   { id: 'aurora', label: 'Aurora' },
   { id: 'snow', label: 'Snow' },
+  { id: 'santa', label: 'Santa' },
   { id: 'still', label: 'Still' },
 ];
-export const XMAS = { colorMode: 'two', color1: '#C8102E', color2: '#0F7B3F', anim: 'snow', appearance: 'dark', vividness: 'vivid' } as const;
+const festive = { colorMode: 'two', appearance: 'dark', vividness: 'vivid' } as const;
+export const XMAS = {
+  snow: { ...festive, color1: '#C8102E', color2: '#0F7B3F', anim: 'snow' },
+  santa: { ...festive, color1: '#24399A', color2: '#B3122B', anim: 'santa' },
+} as const;
 export const SPEEDS: Record<Speed, number> = { slow: 1.8, normal: 1, fast: 0.45 };
 export const VIVID = { soft: 0.55, normal: 0.85, vivid: 1.15 } as const;
 

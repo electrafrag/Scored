@@ -68,7 +68,7 @@ export default function Root() {
               screenOptions={{
                 headerShown: false,
                 contentStyle: { backgroundColor: 'transparent' },
-                animation: motion.transition === 'slide' ? 'slide_from_right' : motion.transition === 'bottom' ? 'slide_from_bottom' : motion.transition,
+                animation: ({ slide: 'slide_from_right', ios: 'ios_from_right', left: 'slide_from_left', bottom: 'slide_from_bottom', rise: 'fade_from_bottom', fade: 'fade', none: 'none' } as const)[motion.transition],
                 animationDuration: 320 * motion.scale,
               }}
             >

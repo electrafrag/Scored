@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import { patch, useStore } from '@/state/store';
 import { useMotion } from '@/state/useMotion';
-import { ENTRANCES, Motion, OPENINGS, PRESSES, TRANSITIONS } from '@/theme/look';
+import { Motion } from '@/theme/look';
 import { ANIMS, AnimStyle, SPEEDS, VIVID, useTheme } from '@/theme/theme';
 import { colors, line, scheme } from '@/theme/tokens';
 import { Scene } from './Backdrop';
@@ -14,8 +14,13 @@ import { Press } from './Press';
 import { Section } from './Screen';
 import { T } from './Text';
 
-const NAMES: Record<string, string> = { rise: 'Rise', fade: 'Fade', zoom: 'Zoom', side: 'From the side', off: 'Off', shrink: 'Shrink', sink: 'Sink', dim: 'Dim', slide: 'Slide', bottom: 'From below', none: 'None', reveal: 'Reveal' };
-const chips = <V extends string>(list: readonly V[]) => list.map((id) => ({ id, label: NAMES[id] ?? id }));
+type Option = { id: string; name: string; about: string };
+const o = (id: string, name: string, about: string): Option => ({ id, name, about });
+const CARDS = [o('rise', 'Rise', 'Lifts into place'), o('drop', 'Drop', 'Settles from above'), o('side', 'Glide right', 'Slides in from the right'), o('left', 'Glide left', 'Slides in from the left'), o('zoom', 'Zoom', 'Grows gently'), o('pop', 'Pop', 'Grows with a small overshoot'), o('flip', 'Flip', 'Tips up into view'), o('swing', 'Swing', 'Swings in at an angle'), o('fade', 'Fade', 'Appears softly'), o('off', 'Off', 'No movement')];
+const PAGES = [o('slide', 'Slide', 'In from the right'), o('ios', 'Layered', 'The old page drifts back'), o('left', 'From left', 'In from the left'), o('bottom', 'Sheet', 'Up from the bottom'), o('rise', 'Fade up', 'A short lift and fade'), o('fade', 'Fade', 'Cross fade'), o('none', 'Instant', 'No movement')];
+const BUTTONS = [o('shrink', 'Shrink', 'Presses inwards'), o('sink', 'Sink', 'Moves down'), o('pop', 'Swell', 'Grows towards you'), o('tilt', 'Tilt', 'Leans slightly'), o('dim', 'Dim', 'Darkens'), o('off', 'Off', 'No reaction')];
+const OPENING = [o('reveal', 'Reveal', 'The logo makes room for the name'), o('zoom', 'Zoom', 'The logo grows in'), o('spin', 'Spin', 'The logo turns in'), o('drop', 'Drop', 'The logo falls into place'), o('fade', 'Fade', 'A quiet fade'), o('off', 'Off', 'Straight to the app')];
+const BACKGROUNDS = ANIMS.map((a) => o(a.id, a.label, ''));
 
 /** Counts up every `ms`, to replay a preview. */
 function useLoop(ms: number) {
@@ -34,36 +39,6 @@ const MockCard = () => (
     <Bar w="40%" />
   </View>
 );
-
-/** Pick to preview; nothing changes in the app until "Use this". */
-function Picker<V extends string>({ title, items, saved, onUse, preview }: { title: string; items: { id: V; label: string }[]; saved: V; onUse: (v: V) => void; preview: (v: V) => React.ReactNode }) {
-  const theme = useTheme();
-  const [open, setOpen] = useState(false);
-  const [pick, setPick] = useState<V>(saved);
-  const label = items.find((i) => i.id === saved)?.label ?? saved;
-  return (
-    <Glass variant="frost" radius={22} style={{ marginBottom: 12 }} contentStyle={{ padding: 16, gap: 12 }}>
-      <Press onPress={() => { setPick(saved); setOpen(!open); }} accessibilityRole="button">
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <T k="headline" style={{ fontSize: 14 }}>{title}</T>
-          <T k="caption" style={{ color: theme.accentSoft }}>{open ? 'Close' : label}</T>
-        </View>
-      </Press>
-      {/* only the open preview runs, so this screen stays light */}
-      {open ? (
-        <>
-          <View style={{ height: 190, borderRadius: 18, overflow: 'hidden', backgroundColor: theme.base, justifyContent: 'center' }}>{preview(pick)}</View>
-          <Chips<V> items={items} value={pick} onChange={setPick} />
-          <Press onPress={() => pick !== saved && onUse(pick)} accessibilityRole="button">
-            <View style={{ alignItems: 'center', paddingVertical: 12, borderRadius: 999, backgroundColor: pick === saved ? line(0.08) : theme.accentFill }}>
-              <T k="caption" style={{ color: pick === saved ? colors.inkDim : '#fff' }}>{pick === saved ? 'In use' : 'Use this'}</T>
-            </View>
-          </Press>
-        </>
-      ) : null}
-    </Glass>
-  );
-}
 
 function EntrancePreview({ kind }: { kind: Motion['entrance'] }) {
   const n = useLoop(2000);
@@ -90,7 +65,7 @@ function TransitionPreview({ kind }: { kind: Motion['transition'] }) {
   const [w, setW] = useState(300);
   useEffect(() => {
     v.setValue(0);
-    const go = (to: number) => Animated.timing(v, { toValue: to, duration: kind === 'none' ? 0 : 320 * scale, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    const go = (to: number) => Animated.timing(v, { toValue: to, duration: kind === 'none' ? 0 : 340 * scale, easing: Easing.out(Easing.cubic), useNativeDriver: true });
     const a = Animated.loop(Animated.sequence([Animated.delay(700), go(1), Animated.delay(900), go(0)]));
     a.start();
     return () => a.stop();
@@ -98,12 +73,12 @@ function TransitionPreview({ kind }: { kind: Motion['transition'] }) {
   const from = (a: number) => v.interpolate({ inputRange: [0, 1], outputRange: [a, 0] });
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      <View style={{ position: 'absolute', top: 20, left: 20, right: 20, gap: 8 }}><MockCard /><MockCard /></View>
+      <Animated.View style={{ position: 'absolute', top: 20, left: 20, right: 20, gap: 8, transform: [{ translateX: kind === 'ios' ? v.interpolate({ inputRange: [0, 1], outputRange: [0, -w * 0.3] }) : 0 }] }}><MockCard /><MockCard /></Animated.View>
       <Animated.View
         style={{
           position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: theme.base, padding: 20, gap: 8,
-          opacity: kind === 'fade' || kind === 'none' ? v : 1,
-          transform: kind === 'slide' ? [{ translateX: from(w) }] : kind === 'bottom' ? [{ translateY: from(190) }] : [],
+          opacity: kind === 'fade' || kind === 'none' || kind === 'rise' ? v : 1,
+          transform: kind === 'slide' || kind === 'ios' ? [{ translateX: from(w) }] : kind === 'left' ? [{ translateX: from(-w) }] : kind === 'bottom' ? [{ translateY: from(230) }] : kind === 'rise' ? [{ translateY: from(40) }] : [],
         }}
       >
         <View style={{ height: 70, borderRadius: 16, backgroundColor: theme.accentFill }} />
@@ -131,14 +106,74 @@ function BackgroundPreview({ anim }: { anim: AnimStyle }) {
   );
 }
 
-export function BackgroundPicker() {
+type Tab = 'cards' | 'pages' | 'buttons' | 'opening' | 'background';
+const TABS: { id: Tab; label: string }[] = [{ id: 'cards', label: 'Cards' }, { id: 'pages', label: 'Pages' }, { id: 'buttons', label: 'Buttons' }, { id: 'opening', label: 'Opening' }, { id: 'background', label: 'Background' }];
+
+/** A large live stage, the choices underneath, and nothing changes until "Apply". Only the stage moves. */
+function Studio({ tab }: { tab: Tab }) {
+  const theme = useTheme();
+  const m = useStore((s) => s.motion);
   const anim = useStore((s) => s.anim);
-  return <Picker<AnimStyle> title="Background animation" items={ANIMS} saved={anim} onUse={(v) => patch({ anim: v })} preview={(v) => <BackgroundPreview anim={v} />} />;
+  const saved: Record<Tab, string> = { cards: m.entrance, pages: m.transition, buttons: m.press, opening: m.opening, background: anim };
+  const items = { cards: CARDS, pages: PAGES, buttons: BUTTONS, opening: OPENING, background: BACKGROUNDS }[tab];
+  const [picked, setPicked] = useState<Partial<Record<Tab, string>>>({});
+  const [replay, setReplay] = useState(0);
+  const pick = picked[tab] ?? saved[tab];
+  const current = items.find((x) => x.id === pick) ?? items[0];
+  const inUse = pick === saved[tab];
+  const apply = () => {
+    if (tab === 'background') return patch({ anim: pick as AnimStyle });
+    const key = { cards: 'entrance', pages: 'transition', buttons: 'press', opening: 'opening' }[tab];
+    patch({ motion: { ...m, [key]: pick } as Motion });
+  };
+  return (
+    <View style={{ gap: 12 }}>
+      <Glass plain variant="frost" radius={24} contentStyle={{ padding: 12, gap: 12 }}>
+        <View key={`${tab}${replay}`} style={{ height: 230, borderRadius: 18, overflow: 'hidden', backgroundColor: theme.base, justifyContent: 'center' }}>
+          {tab === 'cards' ? <EntrancePreview kind={pick as Motion['entrance']} />
+            : tab === 'pages' ? <TransitionPreview kind={pick as Motion['transition']} />
+            : tab === 'buttons' ? <PressPreview kind={pick as Motion['press']} />
+            : tab === 'opening' ? <OpeningPreview kind={pick as Motion['opening']} />
+            : <BackgroundPreview anim={pick as AnimStyle} />}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }}>
+          <View style={{ flex: 1 }}>
+            <T k="headline">{current.name}</T>
+            {current.about ? <T k="caption">{current.about}</T> : null}
+          </View>
+          <Press onPress={() => setReplay((n) => n + 1)} accessibilityRole="button">
+            <View style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, backgroundColor: line(0.08) }}><T k="caption">Replay</T></View>
+          </Press>
+          <Press onPress={() => !inUse && apply()} accessibilityRole="button">
+            <View style={{ paddingVertical: 10, paddingHorizontal: 18, borderRadius: 999, backgroundColor: inUse ? line(0.08) : theme.accentFill }}>
+              <T k="caption" style={{ color: inUse ? colors.inkDim : '#fff' }}>{inUse ? 'In use' : 'Apply'}</T>
+            </View>
+          </Press>
+        </View>
+      </Glass>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
+        {items.map((x) => (
+          <Press key={x.id} onPress={() => setPicked((p) => ({ ...p, [tab]: x.id }))} style={{ width: '48.5%' }} accessibilityRole="button" accessibilityState={{ selected: x.id === pick }}>
+            <View style={{ minHeight: 68, padding: 12, borderRadius: 16, backgroundColor: line(x.id === pick ? 0.13 : 0.06), borderWidth: 1.5, borderColor: x.id === pick ? theme.accent : 'transparent' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <T k="headline" style={{ fontSize: 14, flex: 1 }}>{x.name}</T>
+                {x.id === saved[tab] ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.accent }} /> : null}
+              </View>
+              {x.about ? <T k="caption" numberOfLines={2} style={{ fontSize: 11, lineHeight: 14 }}>{x.about}</T> : null}
+            </View>
+          </Press>
+        ))}
+      </View>
+    </View>
+  );
 }
+
+export const BackgroundPicker = () => <Studio tab="background" />;
 
 export function AnimationStudio() {
   const m = useStore((s) => s.motion);
   const { reduced } = useMotion();
+  const [tab, setTab] = useState<Tab>('cards');
   const set = (p: Partial<Motion>) => patch({ motion: { ...m, ...p } });
   const onOff = [{ id: 'on' as const, label: 'On' }, { id: 'off' as const, label: 'Off' }];
   const option = <V extends string>(label: string, items: { id: V; label: string }[], value: V, onChange: (v: V) => void) => (
@@ -148,14 +183,11 @@ export function AnimationStudio() {
     </View>
   );
   return (
-    <View>
-      {reduced ? <T k="caption" style={{ marginBottom: 12, color: colors.warn }}>Reduce motion is on, so the app itself will not animate.</T> : null}
-      <Picker title="Opening animation" items={chips(OPENINGS)} saved={m.opening} onUse={(opening) => set({ opening })} preview={(v) => <OpeningPreview kind={v} />} />
-      <Picker title="Cards appearing" items={chips(ENTRANCES)} saved={m.entrance} onUse={(entrance) => set({ entrance })} preview={(v) => <EntrancePreview kind={v} />} />
-      <Picker title="Opening a page" items={chips(TRANSITIONS)} saved={m.transition} onUse={(transition) => set({ transition })} preview={(v) => <TransitionPreview kind={v} />} />
-      <Picker title="Pressing a button" items={chips(PRESSES)} saved={m.press} onUse={(press) => set({ press })} preview={(v) => <PressPreview kind={v} />} />
-      <BackgroundPicker />
-      <Section title="More">
+    <View style={{ gap: 14 }}>
+      {reduced ? <T k="caption" style={{ color: colors.warn }}>Reduce motion is on, so the app itself will not animate.</T> : null}
+      <Chips<Tab> items={TABS} value={tab} onChange={setTab} />
+      <Studio tab={tab} />
+      <Section title="Feel">
         <View style={{ gap: 14 }}>
           {option('Speed', [{ id: 'fast', label: 'Fast' }, { id: 'normal', label: 'Normal' }, { id: 'slow', label: 'Slow' }], m.speed, (speed) => set({ speed }))}
           {option('Swipe animation between tabs', onOff, m.tabs ? 'on' : 'off', (v) => set({ tabs: v === 'on' }))}

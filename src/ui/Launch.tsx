@@ -50,7 +50,13 @@ export function Launch({ demo }: { demo?: Motion['opening'] }) {
   const total = MARK + 4 + wordW;
   const sheet = useAnimatedStyle(() => ({ opacity: 1 - exit.value }));
   const reveals = kind === 'reveal';
-  const entry = useAnimatedStyle(() => (kind === 'zoom' ? { opacity: slide.value, transform: [{ scale: 0.6 + 0.4 * slide.value }] } : kind === 'fade' ? { opacity: slide.value, transform: [{ scale: 1 }] } : { opacity: 1, transform: [{ scale: 1 }] }), [kind]);
+  const entry = useAnimatedStyle(() => {
+    const v = slide.value;
+    if (kind === 'zoom') return { opacity: v, transform: [{ translateY: 0 }, { rotateZ: '0deg' }, { scale: 0.6 + 0.4 * v }] };
+    if (kind === 'spin') return { opacity: v, transform: [{ translateY: 0 }, { rotateZ: `${(v - 1) * 180}deg` }, { scale: 0.5 + 0.5 * v }] };
+    if (kind === 'drop') return { opacity: Math.min(1, v * 2), transform: [{ translateY: (v - 1) * 140 }, { rotateZ: '0deg' }, { scale: 1 }] };
+    return { opacity: kind === 'fade' ? v : 1, transform: [{ translateY: 0 }, { rotateZ: '0deg' }, { scale: 1 }] };
+  }, [kind]);
   const stage = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.35 * exit.value }] }));
   const mark = useAnimatedStyle(() => ({ transform: [{ translateX: (reveals ? slide.value : 1) * (-total / 2 + MARK / 2) }, { scale: 1 - 0.25 * (reveals ? slide.value : 1) }] }), [total, reveals]);
   const word = useAnimatedStyle(() => ({ opacity: reveals ? Math.min(1, slide.value * 1.6) : 1, transform: [{ translateX: reveals ? (slide.value - 1) * wordW : 0 }] }), [wordW, reveals]);

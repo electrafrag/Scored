@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated as RNAnimated, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { Image, Animated as RNAnimated, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming, withDelay, withSequence } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { AnimStyle, SPEEDS, VIVID, useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
@@ -99,6 +99,27 @@ function Snow({ w, h, count, size, duration, opacity, seed }: { w: number; h: nu
   );
 }
 
+const SLEIGH = require('../../assets/sleigh.png');
+
+/** Santa's sleigh crosses the sky, waits out of sight, and comes round again. */
+function Sleigh({ w, h }: { w: number; h: number }) {
+  const width = w * 0.62;
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = 0;
+    t.value = withRepeat(withSequence(withTiming(1, { duration: 11000, easing: Easing.linear }), withDelay(2500, withTiming(0, { duration: 0 }))), -1, false);
+    return () => cancelAnimation(t);
+  }, [t]);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: -width + (w + width) * t.value }, { translateY: -h * 0.04 * t.value + 7 * Math.sin(t.value * Math.PI * 8) }, { rotateZ: '-4deg' }],
+  }));
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: h * 0.12, width, height: width * (170 / 640) }, style]}>
+      <Image source={SLEIGH} style={{ width: '100%', height: '100%' }} />
+    </Animated.View>
+  );
+}
+
 export type Look = { key: string; anim: AnimStyle; colors: string[]; base: string; k: number; speed: number };
 
 export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
@@ -118,7 +139,7 @@ export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
       </>
     );
   }
-  if (anim === 'snow') {
+  if (anim === 'snow' || anim === 'santa') {
     return (
       <>
         <Orb id={`${id}a`} color={c1} w={w * 1.6} h={w * 1.6} x={w * 0.1} y={h * 0.08} dx={0} dy={0} duration={d(9000)} opacity={o(0.85)} motion="none" />
@@ -126,6 +147,7 @@ export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
         <Orb id={`${id}c`} color="#D4A017" w={w} h={w} x={w * 0.2} y={h} dx={0} dy={0} duration={d(9000)} opacity={o(0.35)} motion="none" />
         <Snow w={w} h={h} count={45} size={1.6} duration={d(22000)} opacity={0.55} seed={1} />
         <Snow w={w} h={h} count={22} size={2.8} duration={d(14000)} opacity={0.8} seed={7} />
+        {anim === 'santa' ? <Sleigh w={w} h={h} /> : null}
       </>
     );
   }

@@ -20,6 +20,7 @@ import { LiveDot } from '@/ui/LiveDot';
 import { LeagueGroup } from '@/ui/LeagueGroup';
 import { statusText } from '@/ui/MatchRow';
 import { ErrorCard, SkeletonList } from '@/ui/Skeleton';
+import { Discover } from '@/ui/Discover';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 
@@ -111,6 +112,11 @@ export default function Home() {
         </ScrollView>
       </Section>
     ),
+    discover: (
+      <Section title="Discover">
+        <Discover next={upcoming.flatMap((g) => g.items)} news={news.data ?? []} focused={focused} />
+      </Section>
+    ),
     mine: mine.length > 0 && <Section title="Your teams">{groupList(mine)}</Section>,
     upcoming: upcoming.length > 0 && <Section title="Coming up today" right={liveShown ? undefined : allScores}>{groupList(upcoming)}</Section>,
     headlines: news.data && news.data.length > 0 && (
@@ -138,7 +144,7 @@ export default function Home() {
         <Glass variant="frost" radius={22} style={{ marginTop: 16 }} contentStyle={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <T k="headline" style={{ flex: 1, fontSize: 14 }}>Try the Christmas theme</T>
           <Press onPress={() => patch({ xmasOffered: true })} hitSlop={8}><T k="caption">Not now</T></Press>
-          <Press onPress={() => setChristmas(true)}>
+          <Press onPress={() => setChristmas('snow')}>
             <View style={{ paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, backgroundColor: '#C8102E' }}>
               <T k="caption" style={{ color: '#fff' }}>Turn on</T>
             </View>

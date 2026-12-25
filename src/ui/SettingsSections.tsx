@@ -6,13 +6,13 @@ import { BUILT_IN, DEFAULT_LOOK, UserPreset, lookOf, makeBackup, readBackup } fr
 import { CARD_KINDS, CardKind, SURFACE, Surface, resolveSurface } from '@/theme/look';
 import { Screen, Section } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
+import { ColorPicker } from '@/ui/ColorPicker';
 import { Glass } from '@/ui/Glass';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { colors, font, line } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
 
-const COLORS: (string | null)[] = [null, '#111118', '#1E293B', '#3B0764', '#0C4A6E', '#064E3B', '#7F1D1D'];
 const opts = <V extends string>(...v: V[]) => v.map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) }));
 
 export function Field<V extends string>({ label, items, value, onChange }: { label: string; items: { id: V; label: string }[]; value: V; onChange: (v: V) => void }) {
@@ -72,17 +72,10 @@ export function CardStyles() {
         <Field label="Shadow" items={opts('none', 'soft', 'deep')} value={sf.shadow} onChange={(shadow) => set({ shadow })} />
         <Field label="Spacing inside cards" items={opts('compact', 'default', 'roomy')} value={sf.padding} onChange={(padding) => set({ padding })} />
         <Field label="Contrast" items={opts('normal', 'high')} value={sf.contrast} onChange={(contrast) => set({ contrast })} />
-        <View style={{ gap: 6 }}>
-          <T k="micro">Surface colour</T>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {COLORS.map((c) => (
-              <Press key={c ?? 'theme'} onPress={() => set({ color: c })} accessibilityLabel={c ? `Colour ${c}` : 'Theme colour'}>
-                <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c ?? theme.accent, borderWidth: sf.color === c ? 2.5 : 0.5, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-                  {c === null ? <T k="micro" style={{ color: '#fff' }}>A</T> : null}
-                </View>
-              </Press>
-            ))}
-          </View>
+        <View style={{ gap: 10 }}>
+          <T k="micro">Card colour</T>
+          <Chips<'theme' | 'own'> items={[{ id: 'theme', label: 'Follow theme' }, { id: 'own', label: 'Pick a colour' }]} value={sf.color ? 'own' : 'theme'} onChange={(v) => set({ color: v === 'own' ? theme.accent.startsWith('#') && theme.accent.length === 7 ? theme.accent : '#3B82F6' : null })} />
+          {sf.color ? <ColorPicker value={sf.color} onChange={(color) => set({ color })} /> : null}
         </View>
         <View style={{ flexDirection: 'row' }}>
           <Action label={scope === 'all' ? 'Reset defaults' : 'Follow All cards'} onPress={reset} />

@@ -15,10 +15,10 @@ export type Surface = {
 export type CardKind = 'match' | 'table' | 'news' | 'nav' | 'profile' | 'other';
 export type Overrides = Partial<Record<CardKind, Partial<Surface>>>;
 
-export const ENTRANCES = ['rise', 'fade', 'zoom', 'side', 'off'] as const;
-export const PRESSES = ['shrink', 'sink', 'dim', 'off'] as const;
-export const TRANSITIONS = ['slide', 'bottom', 'fade', 'none'] as const;
-export const OPENINGS = ['reveal', 'zoom', 'fade', 'off'] as const;
+export const ENTRANCES = ['rise', 'drop', 'side', 'left', 'zoom', 'pop', 'flip', 'swing', 'fade', 'off'] as const;
+export const PRESSES = ['shrink', 'sink', 'pop', 'tilt', 'dim', 'off'] as const;
+export const TRANSITIONS = ['slide', 'ios', 'left', 'bottom', 'rise', 'fade', 'none'] as const;
+export const OPENINGS = ['reveal', 'zoom', 'spin', 'drop', 'fade', 'off'] as const;
 export type Motion = {
   speed: 'fast' | 'normal' | 'slow';
   reduce: 'system' | 'on' | 'off';
@@ -30,7 +30,7 @@ export type Motion = {
   shimmer: boolean;
 };
 
-export type SectionId = 'live' | 'mine' | 'upcoming' | 'headlines';
+export type SectionId = 'live' | 'discover' | 'mine' | 'upcoming' | 'headlines';
 export type HomeLayout = { sections: { id: SectionId; hidden: boolean }[]; headlines: 3 | 5 | 8; liveSize: 'compact' | 'large' };
 
 export const CARD_KINDS: { id: CardKind; label: string }[] = [
@@ -41,11 +41,11 @@ export const CARD_KINDS: { id: CardKind; label: string }[] = [
   { id: 'profile', label: 'Profiles' },
   { id: 'other', label: 'Other' },
 ];
-export const SECTION_LABEL: Record<SectionId, string> = { live: 'Live now', mine: 'Your teams', upcoming: 'Coming up today', headlines: 'Headlines' };
+export const SECTION_LABEL: Record<SectionId, string> = { live: 'Live now', discover: 'Discover', mine: 'Your teams', upcoming: 'Coming up today', headlines: 'Headlines' };
 
 export const SURFACE: Surface = { style: 'auto', strength: 'medium', blur: 'light', corners: 'default', border: 'auto', shadow: 'none', color: null, padding: 'default', contrast: 'normal' };
 export const MOTION: Motion = { speed: 'normal', reduce: 'system', transition: 'slide', press: 'shrink', entrance: 'rise', opening: 'reveal', tabs: true, shimmer: true };
-export const HOME: HomeLayout = { sections: (['live', 'mine', 'upcoming', 'headlines'] as const).map((id) => ({ id, hidden: false })), headlines: 5, liveSize: 'large' };
+export const HOME: HomeLayout = { sections: (['live', 'discover', 'mine', 'upcoming', 'headlines'] as const).map((id) => ({ id, hidden: false })), headlines: 5, liveSize: 'large' };
 
 /** A card's own settings win over the global ones, field by field. */
 export const resolveSurface = (global: Surface, own?: Partial<Surface>): Surface => (own ? { ...global, ...own } : global);
@@ -111,7 +111,11 @@ export function cleanHome(v: unknown): HomeLayout {
     seen.add(id);
     sections.push({ id, hidden: !!obj(s).hidden });
   }
-  for (const s of HOME.sections) if (!seen.has(s.id)) sections.push({ ...s });
+  HOME.sections.forEach((s, i) => {
+    if (seen.has(s.id)) return;
+    if (s.id === 'discover') sections.splice(Math.min(i, sections.length), 0, { ...s });
+    else sections.push({ ...s });
+  });
   return { sections, headlines: oneOf(o.headlines, [3, 5, 8] as const, HOME.headlines), liveSize: oneOf(o.liveSize, ['compact', 'large'] as const, HOME.liveSize) };
 }
 

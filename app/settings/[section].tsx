@@ -7,7 +7,7 @@ import { clearApiCache, requestsRemaining } from '@/data/apisports';
 import { clearEspnCache } from '@/data/espnStats';
 import { checkFollowed } from '@/services/alerts';
 import { checkForUpdate, currentBuild, installUpdate, REPO, UpdateInfo } from '@/services/updater';
-import { patch, setChristmas, useStore } from '@/state/store';
+import { Festive, festiveMode, patch, setChristmas, useStore } from '@/state/store';
 import { useMotion } from '@/state/useMotion';
 import { colors, font, line } from '@/theme/tokens';
 import { AnimationStudio } from '@/ui/AnimationStudio';
@@ -22,12 +22,13 @@ import { ThemeEditor } from '@/ui/ThemeEditor';
 function Appearance() {
   const appearance = useStore((s) => s.appearance);
   const glass = useStore((s) => s.glass);
-  const xmas = useStore((s) => !!s.beforeXmas);
+  const festive = useStore(festiveMode);
   return (
     <>
-      <Group>
-        <SettingsRow label="Christmas theme" detail="Red, green and falling snow. Turning it off brings your look back." value={xmas} onValue={setChristmas} />
-      </Group>
+      <Section title="Christmas">
+        <Chips<Festive> items={[{ id: 'off', label: 'Off' }, { id: 'snow', label: 'Snow' }, { id: 'santa', label: 'Santa' }]} value={festive} onChange={setChristmas} />
+        <T k="caption" style={{ marginTop: 10, marginHorizontal: 4 }}>Snow is red and green with falling snow. Santa adds his sleigh flying across a night sky. Off brings your own look back.</T>
+      </Section>
       <Section title="Theme">
         <Chips<'dark' | 'light' | 'system'> items={[{ id: 'dark', label: 'Dark' }, { id: 'light', label: 'Light' }, { id: 'system', label: 'Follow phone' }]} value={appearance} onChange={(v) => patch({ appearance: v })} />
       </Section>

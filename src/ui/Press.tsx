@@ -17,6 +17,8 @@ export function Press({ onPress, style, children, haptic = true, scale = 0.98, d
   const a = useAnimatedStyle(() => {
     const held = (1 - s.value) / (1 - scale || 1);
     if (kind === 'dim') return { opacity: 1 - 0.45 * held, transform: [{ translateY: 0 }, { scale: 1 }] };
+    if (kind === 'pop') return { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 + 0.04 * held }] };
+    if (kind === 'tilt') return { opacity: 1, transform: [{ rotateZ: `${-2 * held}deg` }, { scale: 1 - 0.02 * held }] };
     if (kind === 'sink') return { opacity: 1, transform: [{ translateY: 3 * held }, { scale: 1 }] };
     return { opacity: 1, transform: [{ translateY: 0 }, { scale: s.value }] };
   }, [kind, scale]);

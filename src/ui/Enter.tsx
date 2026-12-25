@@ -24,6 +24,16 @@ export function Enter({ i = 0, children, style, demo }: Props) {
   }, [v, i, run, scale]);
   if (!run) return <View style={style}>{children}</View>;
   const from = (a: number, b: number) => v.interpolate({ inputRange: [0, 1], outputRange: [a, b] });
-  const transform = kind === 'rise' ? [{ translateY: from(16, 0) }] : kind === 'zoom' ? [{ scale: from(0.92, 1) }] : kind === 'side' ? [{ translateX: from(48, 0) }] : [];
+  const turn = (a: string) => v.interpolate({ inputRange: [0, 1], outputRange: [a, '0deg'] });
+  const transform =
+    kind === 'rise' ? [{ translateY: from(16, 0) }]
+    : kind === 'drop' ? [{ translateY: from(-28, 0) }]
+    : kind === 'side' ? [{ translateX: from(48, 0) }]
+    : kind === 'left' ? [{ translateX: from(-48, 0) }]
+    : kind === 'zoom' ? [{ scale: from(0.92, 1) }]
+    : kind === 'pop' ? [{ scale: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.85, 1.03, 1] }) }]
+    : kind === 'flip' ? [{ perspective: 900 }, { rotateX: turn('-55deg') }]
+    : kind === 'swing' ? [{ translateX: from(24, 0) }, { rotateZ: turn('4deg') }]
+    : [];
   return <Animated.View style={[style, { opacity: v, transform }]}>{children}</Animated.View>;
 }

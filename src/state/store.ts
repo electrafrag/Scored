@@ -116,11 +116,14 @@ export function useStore<T>(sel: (s: State) => T): T {
   );
 }
 
-export function setChristmas(on: boolean) {
-  if (!on) return patch({ ...state.beforeXmas, beforeXmas: null });
+export type Festive = 'off' | 'snow' | 'santa';
+export function setChristmas(mode: Festive) {
+  if (mode === 'off') return patch({ ...state.beforeXmas, beforeXmas: null });
   const { colorMode, color1, color2, anim, appearance, vividness } = state;
-  patch({ ...XMAS, beforeXmas: { colorMode, color1, color2, anim, appearance, vividness }, xmasOffered: true });
+  // switching between the two Christmas looks must not overwrite the look to go back to
+  patch({ ...XMAS[mode], beforeXmas: state.beforeXmas ?? { colorMode, color1, color2, anim, appearance, vividness }, xmasOffered: true });
 }
+export const festiveMode = (s: { beforeXmas: unknown; anim: string }): Festive => (!s.beforeXmas ? 'off' : s.anim === 'santa' ? 'santa' : 'snow');
 export function toggleTeam(t: FavTeam) {
   const has = state.favTeams.some((x) => String(x.id) === String(t.id));
   patch({ favTeams: has ? state.favTeams.filter((x) => String(x.id) !== String(t.id)) : [...state.favTeams, t] });
