@@ -263,7 +263,10 @@ export const FEATURED_PLAYERS = {
   football: ['Erling Haaland', 'Mohamed Salah', 'Lamine Yamal', 'Kylian Mbappe', 'Harry Kane', 'Jude Bellingham', 'Vinicius Junior', 'Bukayo Saka'],
   basketball: ['LeBron James', 'Stephen Curry', 'Nikola Jokic', 'Giannis Antetokounmpo', 'Luka Doncic', 'Shai Gilgeous-Alexander', 'Victor Wembanyama', 'Kevin Durant'],
 };
-export async function featuredPlayers(sport: 'football' | 'basketball' = 'football'): Promise<Hit[]> {
+// the finished list is kept for a day, instead of parsing one search result per player each launch
+export const featuredPlayers = (sport: 'football' | 'basketball' = 'football') => fromCache<Hit[]>(`espn:featured:${sport}`, 24 * 60 * MIN, () => loadFeatured(sport));
+
+async function loadFeatured(sport: 'football' | 'basketball'): Promise<Hit[]> {
   const res = await Promise.allSettled(FEATURED_PLAYERS[sport].map((n) => cached(`${W}/common/v3/search?query=${encodeURIComponent(n)}&limit=3&type=player`, 24 * 60 * MIN)));
   const out: Hit[] = [];
   res.forEach((r) => {
@@ -271,6 +274,7 @@ export async function featuredPlayers(sport: 'football' | 'basketball' = 'footba
     const i = (r.value.items ?? []).find((x: any) => x.sport === (sport === 'football' ? 'soccer' : 'basketball'));
     if (i) out.push(playerHit(i));
   });
+  if (!out.length) throw new Error('Could not load players'); // so an empty list is never saved
   return out;
 }
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { memo, useEffect, useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { FlatList } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
@@ -78,32 +78,98 @@ function Competitions({ items, followed, onOpen }: { items: LeagueInfo[]; follow
   );
 }
 
-export default function SearchTab() {
-  const r = useRouter();
-  const theme = useTheme();
-  const sport = useStore((s) => (s.sport === 'basketball' ? 'basketball' : 'football'));
+/** Followed first, then the big ones. */
+function useCompetitions() {
   const followed = useStore((s) => s.favLeagues);
-  const [text, setText] = useState('');
-  const [term, setTerm] = useState('');
-  const [count, setCount] = useState(12);
-  const stage = useStaged(3); // one section at a time, so opening the tab never stalls
-  useEffect(() => {
-    const t = setTimeout(() => setTerm(text.trim()), 400);
-    return () => clearTimeout(t);
-  }, [text]);
-
-  const res = useAsync(async () => ({ term, hits: term.length >= 2 ? await espnSearch(term) : [] }), [term]);
-  const teams = useAsync(popularTeams, []);
-  const players = useAsync(() => featuredPlayers(sport), [sport]);
   const dir = useAsync(leagueDirectory, []);
-  const past = useAsync(async () => ({ term, people: term.length >= 3 ? await findPeople(term) : [] }), [term]);
-  const people = past.data?.term === term ? past.data.people : [];
-
-  const competitions = useMemo(() => {
+  const list = useMemo(() => {
     const rank = (l: LeagueInfo) => (followed.includes(l.slug) ? 0 : TOP_FOOTBALL.includes(l.slug) ? 1 : 2);
     const pos = (l: LeagueInfo) => (TOP_FOOTBALL.indexOf(l.slug) + 1 || 999);
     return [...(dir.data ?? [])].sort((a, b) => rank(a) - rank(b) || pos(a) - pos(b) || a.name.localeCompare(b.name));
   }, [dir.data, followed]);
+  return { dir, followed, list };
+}
+
+const Browse = memo(function Browse({ hidden }: { hidden: boolean }) {
+  const r = useRouter();
+  const theme = useTheme();
+  const sport = useStore((s) => (s.sport === 'basketball' ? 'basketball' : 'football'));
+  const { dir, followed, list: competitions } = useCompetitions();
+  const teams = useAsync(popularTeams, []);
+  const players = useAsync(() => featuredPlayers(sport), [sport]);
+  const [count, setCount] = useState(6);
+  const stage = useStaged(3); // one section at a time, so opening the tab never stalls
+  const openTeam = (id: string, league: string) => r.push({ pathname: '/team/[id]', params: { id, league } });
+  const openPlayer = (h: Hit) => r.push({ pathname: '/player/[id]', params: h.sport === 'basketball' ? { id: h.id, sport: h.sport, league: h.league ?? 'nba' } : { id: h.id } });
+  const openLeague = (slug: string) => r.push({ pathname: '/league/[id]', params: { id: slug } });
+  return (
+    <View style={hidden ? { display: 'none' } : undefined}>
+          <Section title="Top leagues">
+            <Strip data={LEAGUES} id={(l) => l.slug} render={(l) => (
+                <Tile label={l.name} onPress={() => openLeague(l.slug)}>
+                  <Badge uri={leagueLogo(l.slug)} label={l.name} />
+                </Tile>
+              )} />
+          </Section>
+          {stage < 1 ? null : <Section title="Popular teams">
+            {!teams.data ? (teams.error && !teams.loading ? <ErrorCard message={teams.error} onRetry={teams.reload} /> : <SkeletonList rows={1} h={96} />) : (
+              <Strip data={teams.data} id={(t) => t.id} render={(t) => (
+                <Tile label={t.name} onPress={() => openTeam(t.id, t.league)}>
+                    <Badge uri={t.logo} label={t.name} />
+                  </Tile>
+              )} />
+            )}
+          </Section>}
+          {stage < 2 ? null : <Section title={sport === 'basketball' ? 'NBA players' : 'Popular players'}>
+            {!players.data ? <SkeletonList rows={1} h={96} /> : (
+              <Strip data={players.data} id={(p) => p.id} render={(p) => (
+                <Tile label={p.name} onPress={() => openPlayer(p)}>
+                    <PlayerImg name={p.name} direct={p.logo} sport={p.sport} size={72} style={{ borderWidth: 1, borderColor: line(0.25) }} />
+                  </Tile>
+              )} />
+            )}
+          </Section>}
+          {stage < 3 ? null : <Section title={competitions.length ? `All competitions (${competitions.length})` : 'All competitions'}>
+            {!competitions.length ? (dir.error && !dir.loading ? <ErrorCard message={dir.error} onRetry={dir.reload} /> : <SkeletonList rows={4} h={52} />) : (
+              <>
+                <Competitions items={competitions.slice(0, count)} followed={followed} onOpen={openLeague} />
+                {count < competitions.length ? (
+                  <Press onPress={() => setCount((c) => c + 20)} style={{ marginTop: 10 }}>
+                    <Glass variant="flat" radius={20} contentStyle={{ paddingVertical: 13, alignItems: 'center' }}>
+                      <T k="caption" style={{ color: theme.accentSoft }}>Show more</T>
+                    </Glass>
+                  </Press>
+                ) : null}
+              </>
+            )}
+          </Section>}
+    </View>
+  );
+});
+
+function SearchBox({ onTerm }: { onTerm: (t: string) => void }) {
+  const theme = useTheme();
+  const [text, setText] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => onTerm(text.trim()), 450);
+    return () => clearTimeout(t);
+  }, [text, onTerm]);
+  return (
+    <Glass plain variant="liquid" radius={26} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, height: 52 }}>
+      <SearchIcon size={19} color={colors.inkDim} />
+      <TextInput value={text} onChangeText={setText} placeholder="Teams, players, competitions" placeholderTextColor={colors.inkFaint} autoCorrect={false} style={{ flex: 1, color: colors.ink, fontFamily: font.medium, fontSize: 15 }} selectionColor={theme.accentSoft} />
+    </Glass>
+  );
+}
+
+export default function SearchTab() {
+  const r = useRouter();
+  const [term, setTerm] = useState('');
+  const { followed, list: competitions } = useCompetitions();
+  const res = useAsync(async () => ({ term, hits: term.length >= 2 ? await espnSearch(term) : [] }), [term]);
+  const past = useAsync(async () => ({ term, people: term.length >= 3 ? await findPeople(term) : [] }), [term]);
+  const people = past.data?.term === term ? past.data.people : [];
+
   const matching = term.length >= 2 ? competitions.filter((l) => fold(l.name).includes(fold(term))).slice(0, 8) : [];
   const hits = res.data?.term === term ? res.data.hits : null;
 
@@ -113,10 +179,7 @@ export default function SearchTab() {
 
   return (
     <Screen title="Search" tabs>
-      <Glass plain variant="liquid" radius={26} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, height: 52 }}>
-        <SearchIcon size={19} color={colors.inkDim} />
-        <TextInput value={text} onChangeText={setText} placeholder="Teams, players, competitions" placeholderTextColor={colors.inkFaint} autoCorrect={false} style={{ flex: 1, color: colors.ink, fontFamily: font.medium, fontSize: 15 }} selectionColor={theme.accentSoft} />
-      </Glass>
+      <SearchBox onTerm={setTerm} />
 
       {term.length >= 2 ? (
         <View style={{ marginTop: 18, gap: 14 }}>
@@ -156,49 +219,8 @@ export default function SearchTab() {
             </Section>
           ) : null}
         </View>
-      ) : (
-        <>
-          <Section title="Top leagues">
-            <Strip data={LEAGUES} id={(l) => l.slug} render={(l) => (
-                <Tile label={l.name} onPress={() => openLeague(l.slug)}>
-                  <Badge uri={leagueLogo(l.slug)} label={l.name} />
-                </Tile>
-              )} />
-          </Section>
-          {stage < 1 ? null : <Section title="Popular teams">
-            {!teams.data ? (teams.error && !teams.loading ? <ErrorCard message={teams.error} onRetry={teams.reload} /> : <SkeletonList rows={1} h={96} />) : (
-              <Strip data={teams.data} id={(t) => t.id} render={(t) => (
-                <Tile label={t.name} onPress={() => openTeam(t.id, t.league)}>
-                    <Badge uri={t.logo} label={t.name} />
-                  </Tile>
-              )} />
-            )}
-          </Section>}
-          {stage < 2 ? null : <Section title={sport === 'basketball' ? 'NBA players' : 'Popular players'}>
-            {!players.data ? <SkeletonList rows={1} h={96} /> : (
-              <Strip data={players.data} id={(p) => p.id} render={(p) => (
-                <Tile label={p.name} onPress={() => openPlayer(p)}>
-                    <PlayerImg name={p.name} direct={p.logo} sport={p.sport} size={72} style={{ borderWidth: 1, borderColor: line(0.25) }} />
-                  </Tile>
-              )} />
-            )}
-          </Section>}
-          {stage < 3 ? null : <Section title={competitions.length ? `All competitions (${competitions.length})` : 'All competitions'}>
-            {!competitions.length ? (dir.error && !dir.loading ? <ErrorCard message={dir.error} onRetry={dir.reload} /> : <SkeletonList rows={4} h={52} />) : (
-              <>
-                <Competitions items={competitions.slice(0, count)} followed={followed} onOpen={openLeague} />
-                {count < competitions.length ? (
-                  <Press onPress={() => setCount((c) => c + 40)} style={{ marginTop: 10 }}>
-                    <Glass variant="flat" radius={20} contentStyle={{ paddingVertical: 13, alignItems: 'center' }}>
-                      <T k="caption" style={{ color: theme.accentSoft }}>Show more</T>
-                    </Glass>
-                  </Press>
-                ) : null}
-              </>
-            )}
-          </Section>}
-        </>
-      )}
+      ) : null}
+      <Browse hidden={term.length >= 2} />
     </Screen>
   );
 }

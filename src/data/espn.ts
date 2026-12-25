@@ -338,7 +338,7 @@ export const newsFor = (sport: Sport, force = false) => cached(newsKey(sport), N
 
 async function fetchNews(sport: Sport): Promise<NewsItem[]> {
   if (!NEWS[sport].length) return [];
-  const res = await Promise.allSettled(NEWS[sport].map((p) => getJson(`${BASE}/${p}/news?limit=30`)));
+  const res = await Promise.allSettled(NEWS[sport].map((p) => getJson(`${BASE}/${p}/news?limit=8`)));
   if (res.every((r) => r.status === 'rejected')) throw (res[0] as PromiseRejectedResult).reason;
   const seen = new Set<string>();
   const out: NewsItem[] = [];

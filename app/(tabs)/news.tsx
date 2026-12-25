@@ -40,6 +40,7 @@ export default function News() {
   const q = useAsync(() => newsFor(sport), [sport], { fresh: true, saved: () => savedNews(sport) });
 
   const [category, setCategory] = useState('All');
+  const [count, setCount] = useState(10);
   const categories = useMemo(() => [...new Set((q.data ?? []).map((n) => n.category).filter((c): c is string => !!c))], [q.data]);
   // a category from another sport must not leave the list empty
   const active = categories.includes(category) ? category : 'All';
@@ -60,7 +61,16 @@ export default function News() {
     <FlatList
       style={{ flex: 1 }}
       contentContainerStyle={pad}
-      data={shown}
+      data={shown.slice(0, count)}
+      ListFooterComponent={
+        shown.length > count ? (
+          <Press onPress={() => setCount((c) => c + 10)}>
+            <Glass variant="flat" radius={20} contentStyle={{ paddingVertical: 13, alignItems: 'center' }}>
+              <T k="caption">Show more</T>
+            </Glass>
+          </Press>
+        ) : undefined
+      }
       keyExtractor={(n) => n.url}
       renderItem={({ item }) => <Article n={item} />}
       showsVerticalScrollIndicator={false}
