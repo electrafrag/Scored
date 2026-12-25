@@ -1,4 +1,4 @@
-import React, { memo, useState } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import { FlatList, Linking, View } from 'react-native';
 import { type NewsItem, SPORTS } from '@/data/types';
 import { newsFor, savedNews } from '@/data/espn';
@@ -20,7 +20,7 @@ const ago = (ms: number) => {
 const Article = memo(function Article({ n }: { n: NewsItem }) {
   return (
     <Press onPress={() => Linking.openURL(n.url)} style={{ marginBottom: 12 }}>
-      <Glass kind="news" variant="frost" radius={24} contentStyle={{ flexDirection: 'row', gap: 14, padding: 14 }}>
+      <Glass plain kind="news" variant="frost" radius={24} contentStyle={{ flexDirection: 'row', gap: 14, padding: 14 }}>
         {n.image ? <Img uri={thumb(n.image, 84)} fallback={n.image} size={84} fit="cover" style={{ borderRadius: 16 }} /> : null}
         <View style={{ flex: 1, gap: 6 }}>
           <T k="headline" numberOfLines={3}>{n.title}</T>
@@ -40,10 +40,10 @@ export default function News() {
   const q = useAsync(() => newsFor(sport), [sport], { fresh: true, saved: () => savedNews(sport) });
 
   const [category, setCategory] = useState('All');
-  const categories = [...new Set((q.data ?? []).map((n) => n.category).filter((c): c is string => !!c))];
+  const categories = useMemo(() => [...new Set((q.data ?? []).map((n) => n.category).filter((c): c is string => !!c))], [q.data]);
   // a category from another sport must not leave the list empty
   const active = categories.includes(category) ? category : 'All';
-  const shown = active === 'All' ? q.data ?? [] : (q.data ?? []).filter((n) => n.category === active);
+  const shown = useMemo(() => (active === 'All' ? q.data ?? [] : (q.data ?? []).filter((n) => n.category === active)), [q.data, active]);
 
   const refresh = () => {
     setPulling(true);
@@ -64,9 +64,11 @@ export default function News() {
       keyExtractor={(n) => n.url}
       renderItem={({ item }) => <Article n={item} />}
       showsVerticalScrollIndicator={false}
-      initialNumToRender={6}
-      maxToRenderPerBatch={4}
-      windowSize={7}
+      initialNumToRender={4}
+      maxToRenderPerBatch={3}
+      updateCellsBatchingPeriod={60}
+      windowSize={5}
+      removeClippedSubviews
       refreshControl={<Refresh refreshing={pulling} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ marginBottom: 20 }}>

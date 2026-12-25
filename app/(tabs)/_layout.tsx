@@ -11,8 +11,9 @@ export default function TabsLayout() {
   // Only Home and its neighbour are built at first, so launch stays quick; the rest follow once it has finished.
   const [distance, setDistance] = useState(1);
   useEffect(() => {
-    const t = setTimeout(() => setDistance(4), 2600);
-    return () => clearTimeout(t);
+    // one tab at a time, so they never all build in the same moment
+    const timers = [2600, 4200, 5800].map((ms, i) => setTimeout(() => setDistance(i + 2), ms));
+    return () => timers.forEach(clearTimeout);
   }, []);
   return (
     <TopTabs

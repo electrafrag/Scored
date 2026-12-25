@@ -24,6 +24,7 @@ type Props = {
   interactive?: boolean;
   intensity?: number;
   kind?: CardKind; // which Customize group this card belongs to
+  plain?: boolean; // never run the live glass shader: for cards in long scrolling lists
   preview?: Surface; // Customize preview only: show these settings instead of the saved ones
 };
 
@@ -55,7 +56,7 @@ export function Rim({ radius, strength = 1 }: { radius: number; strength?: numbe
   );
 }
 
-export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, style, contentStyle, children, interactive = false, intensity = 1, kind = 'other', preview }: Props) {
+export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, style, contentStyle, children, interactive = false, intensity = 1, kind = 'other', preview, plain }: Props) {
   const theme = useTheme();
   // a live refraction shader on every card makes scrolling stutter, so cards use plain glass unless asked
   const level = useStore((s) => s.glass);
@@ -69,7 +70,9 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
   // A tint marks a selection or a special surface, so it keeps the original rendering and stays visible.
   const look = color ? 'auto' : sf.style;
   const fill = (backgroundColor: string) => <View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor }]} />;
-  const glass = look === 'glass'
+  const glass = plain
+    ? false
+    : look === 'glass'
     ? level !== 'off' || !!preview
     : look === 'auto' && variant !== 'flat' && (level === 'all' || (variant === 'liquid' && (level === 'cards' || (level === 'bar' && kind === 'nav'))));
   let inner: React.ReactNode = null;

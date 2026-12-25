@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { readJson, writeJson } from '@/data/storage';
 import { setApiKey } from '@/data/apisports';
 import type { Sport } from '@/data/types';
-import { AnimStyle, ColorMode, PRESETS, Speed } from '@/theme/presets';
+import { AnimStyle, ColorMode, PRESETS, Speed, XMAS } from '@/theme/presets';
 import { HOME, HomeLayout, LAYOUTS, Layouts, MOTION, Motion, Overrides, SURFACE, Surface, cleanHome, cleanLayouts, cleanMotion, cleanOverrides, cleanSurface } from '@/theme/look';
 import type { UserPreset } from './presets';
 
@@ -36,6 +36,8 @@ export type State = {
   home: HomeLayout;
   layouts: Layouts;
   presets: UserPreset[];
+  beforeXmas: Partial<State> | null; // what to go back to; set while the Christmas theme is on
+  xmasOffered: boolean;
 };
 
 const initial: State = {
@@ -63,6 +65,8 @@ const initial: State = {
   home: HOME,
   layouts: LAYOUTS,
   presets: [],
+  beforeXmas: null,
+  xmasOffered: false,
 };
 
 let state: State = initial;
@@ -112,6 +116,11 @@ export function useStore<T>(sel: (s: State) => T): T {
   );
 }
 
+export function setChristmas(on: boolean) {
+  if (!on) return patch({ ...state.beforeXmas, beforeXmas: null });
+  const { colorMode, color1, color2, anim, appearance, vividness } = state;
+  patch({ ...XMAS, beforeXmas: { colorMode, color1, color2, anim, appearance, vividness }, xmasOffered: true });
+}
 export function toggleTeam(t: FavTeam) {
   const has = state.favTeams.some((x) => String(x.id) === String(t.id));
   patch({ favTeams: has ? state.favTeams.filter((x) => String(x.id) !== String(t.id)) : [...state.favTeams, t] });

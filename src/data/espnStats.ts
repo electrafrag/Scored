@@ -274,7 +274,10 @@ export async function featuredPlayers(sport: 'football' | 'basketball' = 'footba
   return out;
 }
 
-export async function popularTeams(): Promise<{ id: string; name: string; logo: string; league: string }[]> {
+type Popular = { id: string; name: string; logo: string; league: string };
+export const popularTeams = () => fromCache<Popular[]>('espn:popular-teams', 24 * 60 * MIN, loadPopular);
+
+async function loadPopular(): Promise<Popular[]> {
   const slugs = ['eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1'];
   const res = await Promise.allSettled(slugs.map((s) => leagueTable(s)));
   const out: { id: string; name: string; logo: string; league: string }[] = [];
@@ -287,35 +290,38 @@ export async function popularTeams(): Promise<{ id: string; name: string; logo: 
 
 
 export type Leader = { id: string; name: string; teamId: string; value: number; apps: number; pos?: string };
-export type Leaders = { goals: Leader[]; assists: Leader[] };
-/** League top scorers and assist leaders from ESPN's core API (names resolved for the top 10 only). */
-export async function leagueLeaders(slug: string): Promise<Leaders> {
+export type Leaders = { list: Leader[]; total: number };
+/**
+ * League top scorers or assist leaders from ESPN's core API. Each name needs its own request,
+ * so only the first `count` rows are resolved and the screen asks for more.
+ */
+export async function leagueLeaders(slug: string, cat: 'goalsLeaders' | 'assistsLeaders', count: number): Promise<Leaders> {
   const now = new Date();
   const y = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
   let root: any = null;
   for (const yr of [y, y - 1]) {
     try {
-      const r = await cached(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/${slug}/seasons/${yr}/types/1/leaders`, 15 * MIN);
+      const r = await cached(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/${slug}/seasons/${yr}/types/1/leaders?limit=200`, 15 * MIN);
       if (r?.categories?.some((c: any) => c.leaders?.length)) { root = r; break; }
     } catch {}
   }
   if (!root) throw new Error('No scorer data for this competition.');
   const idOf = (ref: string | undefined, key: string) => ref?.match(new RegExp(`/${key}/(\\d+)`))?.[1] ?? '';
-  const build = async (cat: string): Promise<Leader[]> => {
-    const raw = (root.categories.find((c: any) => c.name === cat)?.leaders ?? []).slice(0, 10);
-    return Promise.all(raw.map(async (l: any) => {
-      const id = idOf(l.athlete?.$ref, 'athletes');
-      let name = `Player ${id}`; let pos: string | undefined;
-      try {
-        const a = await cached(String(l.athlete.$ref).replace('http://', 'https://'), 24 * 60 * MIN);
-        name = a?.displayName ?? a?.fullName ?? name; pos = a?.position?.abbreviation;
-      } catch {}
-      const apps = Number(String(l.displayValue).match(/Matches: (\d+)/)?.[1] ?? 0);
-      return { id, name, teamId: idOf(l.team?.$ref, 'teams'), value: Number(l.value), apps, pos };
-    }));
+  const all: any[] = root.categories.find((c: any) => c.name === cat)?.leaders ?? [];
+  const one = async (l: any): Promise<Leader> => {
+    const id = idOf(l.athlete?.$ref, 'athletes');
+    let name = `Player ${id}`; let pos: string | undefined;
+    try {
+      const a = await cached(String(l.athlete.$ref).replace('http://', 'https://'), 24 * 60 * MIN);
+      name = a?.displayName ?? a?.fullName ?? name; pos = a?.position?.abbreviation;
+    } catch {}
+    const apps = Number(String(l.displayValue).match(/Matches: (\d+)/)?.[1] ?? 0);
+    return { id, name, teamId: idOf(l.team?.$ref, 'teams'), value: Number(l.value), apps, pos };
   };
-  const [goals, assists] = await Promise.all([build('goalsLeaders'), build('assistsLeaders')]);
-  return { goals, assists };
+  const list: Leader[] = [];
+  const wanted = all.slice(0, count);
+  for (let i = 0; i < wanted.length; i += 10) list.push(...(await Promise.all(wanted.slice(i, i + 10).map(one))));
+  return { list, total: all.length };
 }
 
 export async function clearEspnCache() {

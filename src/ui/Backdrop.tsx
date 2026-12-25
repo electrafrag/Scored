@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated as RNAnimated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { AnimStyle, SPEEDS, VIVID, useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
 import { useMotion } from '@/state/useMotion';
@@ -76,6 +76,29 @@ function Wave({ color, w, h, level, amp, cycles, shift, duration, opacity, id, r
   );
 }
 
+/** A sheet of flakes twice the screen height that falls by exactly one screen, so the loop has no seam. */
+function Snow({ w, h, count, size, duration, opacity, seed }: { w: number; h: number; count: number; size: number; duration: number; opacity: number; seed: number }) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = 0;
+    t.value = withRepeat(withTiming(1, { duration, easing: Easing.linear }), -1, false);
+    return () => cancelAnimation(t);
+  }, [duration, t]);
+  const flakes = useMemo(() => {
+    // fixed pseudo-random positions, the same on every draw
+    const at = (n: number) => { const v = Math.sin(n * 12.9898 + seed) * 43758.5453; return v - Math.floor(v); };
+    return Array.from({ length: count }, (_, i) => ({ x: at(i * 3) * w, y: at(i * 3 + 1) * h, r: size * (0.5 + at(i * 3 + 2)) }));
+  }, [w, h, count, size, seed]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: -h + h * t.value }, { translateX: 10 * Math.sin(t.value * Math.PI * 4) }] }));
+  return (
+    <Animated.View pointerEvents="none" renderToHardwareTextureAndroid style={[{ position: 'absolute', left: 0, top: 0, width: w, height: h * 2 }, style]}>
+      <Svg width={w} height={h * 2}>
+        {[0, h].map((dy) => flakes.map((f, i) => <Circle key={`${dy}-${i}`} cx={f.x} cy={f.y + dy} r={f.r} fill="#FFFFFF" fillOpacity={opacity} />))}
+      </Svg>
+    </Animated.View>
+  );
+}
+
 export type Look = { key: string; anim: AnimStyle; colors: string[]; base: string; k: number; speed: number };
 
 export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
@@ -92,6 +115,17 @@ export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
         <Wave id={`${id}c`} color={c1} w={w} h={h} level={h * 0.5} amp={h * 0.045} cycles={1} shift={0} duration={d(15000)} opacity={o(0.34)} />
         <Wave id={`${id}d`} color={c2} w={w} h={h} level={h * 0.66} amp={h * 0.038} cycles={1} shift={2.2} duration={d(11000)} opacity={o(0.4)} reverse />
         <Wave id={`${id}e`} color={c3} w={w} h={h} level={h * 0.82} amp={h * 0.03} cycles={2} shift={4} duration={d(17000)} opacity={o(0.46)} />
+      </>
+    );
+  }
+  if (anim === 'snow') {
+    return (
+      <>
+        <Orb id={`${id}a`} color={c1} w={w * 1.6} h={w * 1.6} x={w * 0.1} y={h * 0.08} dx={0} dy={0} duration={d(9000)} opacity={o(0.85)} motion="none" />
+        <Orb id={`${id}b`} color={c2} w={w * 1.5} h={w * 1.5} x={w} y={h * 0.55} dx={0} dy={0} duration={d(9000)} opacity={o(0.75)} motion="none" />
+        <Orb id={`${id}c`} color="#D4A017" w={w} h={w} x={w * 0.2} y={h} dx={0} dy={0} duration={d(9000)} opacity={o(0.35)} motion="none" />
+        <Snow w={w} h={h} count={45} size={1.6} duration={d(22000)} opacity={0.55} seed={1} />
+        <Snow w={w} h={h} count={22} size={2.8} duration={d(14000)} opacity={0.8} seed={7} />
       </>
     );
   }

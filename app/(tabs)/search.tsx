@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { ScrollView } from 'react-native-gesture-handler';
+import { FlatList } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import { Search as SearchIcon, Star } from 'lucide-react-native';
 import { type Hit, LEAGUES, espnSearch, featuredPlayers, leagueLogo, popularTeams } from '@/data/espnStats';
@@ -8,6 +8,7 @@ import { findPeople } from '@/data/wiki';
 import { type LeagueInfo, TOP_FOOTBALL, leagueDirectory } from '@/data/leagues';
 import { toggleLeague, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
+import { useStaged } from '@/state/useStaged';
 import { Screen, Section } from '@/ui/Screen';
 import { Enter } from '@/ui/Enter';
 import { Glass } from '@/ui/Glass';
@@ -38,10 +39,27 @@ function Badge({ uri, label }: { uri?: string | null; label: string }) {
   );
 }
 
+function Strip<V>({ data, id, render }: { data: V[]; id: (v: V) => string; render: (v: V) => React.ReactElement }) {
+  return (
+    <FlatList
+      horizontal
+      data={data}
+      keyExtractor={id}
+      renderItem={({ item }) => render(item)}
+      showsHorizontalScrollIndicator={false}
+      initialNumToRender={5}
+      maxToRenderPerBatch={4}
+      windowSize={3}
+      contentContainerStyle={{ gap: 12, paddingRight: 18 }}
+      style={H}
+    />
+  );
+}
+
 function Competitions({ items, followed, onOpen }: { items: LeagueInfo[]; followed: string[]; onOpen: (slug: string) => void }) {
   const theme = useTheme();
   return (
-    <Glass variant="frost" radius={26}>
+    <Glass plain variant="frost" radius={26}>
       {items.map((l, i) => {
         const on = followed.includes(l.slug);
         return (
@@ -68,6 +86,7 @@ export default function SearchTab() {
   const [text, setText] = useState('');
   const [term, setTerm] = useState('');
   const [count, setCount] = useState(12);
+  const stage = useStaged(3); // one section at a time, so opening the tab never stalls
   useEffect(() => {
     const t = setTimeout(() => setTerm(text.trim()), 400);
     return () => clearTimeout(t);
@@ -94,7 +113,7 @@ export default function SearchTab() {
 
   return (
     <Screen title="Search" tabs>
-      <Glass variant="liquid" radius={26} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, height: 52 }}>
+      <Glass plain variant="liquid" radius={26} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, height: 52 }}>
         <SearchIcon size={19} color={colors.inkDim} />
         <TextInput value={text} onChangeText={setText} placeholder="Teams, players, competitions" placeholderTextColor={colors.inkFaint} autoCorrect={false} style={{ flex: 1, color: colors.ink, fontFamily: font.medium, fontSize: 15 }} selectionColor={theme.accentSoft} />
       </Glass>
@@ -140,37 +159,31 @@ export default function SearchTab() {
       ) : (
         <>
           <Section title="Top leagues">
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 18 }} style={H}>
-              {LEAGUES.map((l) => (
-                <Tile key={l.slug} label={l.name} onPress={() => openLeague(l.slug)}>
+            <Strip data={LEAGUES} id={(l) => l.slug} render={(l) => (
+                <Tile label={l.name} onPress={() => openLeague(l.slug)}>
                   <Badge uri={leagueLogo(l.slug)} label={l.name} />
                 </Tile>
-              ))}
-            </ScrollView>
+              )} />
           </Section>
-          <Section title="Popular teams">
+          {stage < 1 ? null : <Section title="Popular teams">
             {!teams.data ? (teams.error && !teams.loading ? <ErrorCard message={teams.error} onRetry={teams.reload} /> : <SkeletonList rows={1} h={96} />) : (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 18 }} style={H}>
-                {teams.data.map((t) => (
-                  <Tile key={t.id} label={t.name} onPress={() => openTeam(t.id, t.league)}>
+              <Strip data={teams.data} id={(t) => t.id} render={(t) => (
+                <Tile label={t.name} onPress={() => openTeam(t.id, t.league)}>
                     <Badge uri={t.logo} label={t.name} />
                   </Tile>
-                ))}
-              </ScrollView>
+              )} />
             )}
-          </Section>
-          <Section title={sport === 'basketball' ? 'NBA players' : 'Popular players'}>
+          </Section>}
+          {stage < 2 ? null : <Section title={sport === 'basketball' ? 'NBA players' : 'Popular players'}>
             {!players.data ? <SkeletonList rows={1} h={96} /> : (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 18 }} style={H}>
-                {players.data.map((p) => (
-                  <Tile key={p.id} label={p.name} onPress={() => openPlayer(p)}>
+              <Strip data={players.data} id={(p) => p.id} render={(p) => (
+                <Tile label={p.name} onPress={() => openPlayer(p)}>
                     <PlayerImg name={p.name} direct={p.logo} sport={p.sport} size={72} style={{ borderWidth: 1, borderColor: line(0.25) }} />
                   </Tile>
-                ))}
-              </ScrollView>
+              )} />
             )}
-          </Section>
-          <Section title={competitions.length ? `All competitions (${competitions.length})` : 'All competitions'}>
+          </Section>}
+          {stage < 3 ? null : <Section title={competitions.length ? `All competitions (${competitions.length})` : 'All competitions'}>
             {!competitions.length ? (dir.error && !dir.loading ? <ErrorCard message={dir.error} onRetry={dir.reload} /> : <SkeletonList rows={4} h={52} />) : (
               <>
                 <Competitions items={competitions.slice(0, count)} followed={followed} onOpen={openLeague} />
@@ -183,7 +196,7 @@ export default function SearchTab() {
                 ) : null}
               </>
             )}
-          </Section>
+          </Section>}
         </>
       )}
     </Screen>

@@ -7,7 +7,7 @@ import { clearApiCache, requestsRemaining } from '@/data/apisports';
 import { clearEspnCache } from '@/data/espnStats';
 import { checkFollowed } from '@/services/alerts';
 import { checkForUpdate, currentBuild, installUpdate, REPO, UpdateInfo } from '@/services/updater';
-import { patch, useStore } from '@/state/store';
+import { patch, setChristmas, useStore } from '@/state/store';
 import { useMotion } from '@/state/useMotion';
 import { colors, font, line } from '@/theme/tokens';
 import { AnimationStudio } from '@/ui/AnimationStudio';
@@ -22,8 +22,12 @@ import { ThemeEditor } from '@/ui/ThemeEditor';
 function Appearance() {
   const appearance = useStore((s) => s.appearance);
   const glass = useStore((s) => s.glass);
+  const xmas = useStore((s) => !!s.beforeXmas);
   return (
     <>
+      <Group>
+        <SettingsRow label="Christmas theme" detail="Red, green and falling snow. Turning it off brings your look back." value={xmas} onValue={setChristmas} />
+      </Group>
       <Section title="Theme">
         <Chips<'dark' | 'light' | 'system'> items={[{ id: 'dark', label: 'Dark' }, { id: 'light', label: 'Light' }, { id: 'system', label: 'Follow phone' }]} value={appearance} onChange={(v) => patch({ appearance: v })} />
       </Section>

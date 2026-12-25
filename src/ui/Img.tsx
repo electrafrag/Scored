@@ -41,7 +41,8 @@ export function Img({ uri, fallback, size, round, label, style, fit = 'contain',
           style={{ width: size, height: size }}
           contentFit={fit}
           contentPosition={top ? 'top' : 'center'}
-          transition={220}
+          transition={120}
+          cachePolicy="memory-disk"
           recyclingKey={src}
           onError={() => {
             setBad((b) => (b.includes(src) ? b : [...b, src]));

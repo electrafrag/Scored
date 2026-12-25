@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { matchesFor, newsFor } from '@/data/espn';
 import { Group, followsTeam, groupMatches, isLive } from '@/data/order';
 import type { Match } from '@/data/types';
-import { useStore } from '@/state/store';
+import { patch, setChristmas, useStore } from '@/state/store';
 import type { SectionId } from '@/theme/look';
 import { useAsync } from '@/state/useAsync';
 import { StaleNote } from '@/ui/StaleNote';
@@ -60,6 +60,8 @@ export default function Home() {
   const favLeagues = useStore((s) => s.favLeagues);
   const sport = useStore((s) => s.sport);
   const layout = useStore((s) => s.home);
+  const xmas = useStore((s) => !!s.beforeXmas);
+  const offerXmas = useStore((s) => !s.xmasOffered && new Date().getMonth() === 11);
   const theme = useTheme();
   const r = useRouter();
   const feed = sport === 'basketball' ? 'basketball' : 'football';
@@ -123,7 +125,18 @@ export default function Home() {
   return (
     <Screen tabs onRefresh={() => { q.reload(); newsFor(sport, true).catch(() => {}).finally(news.reload); }}>
       <T k="caption">{new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</T>
-      <T k="display" style={{ marginTop: 2 }}>{greeting(name)}</T>
+      <T k="display" style={{ marginTop: 2 }}>{xmas ? `Merry Christmas${name ? `, ${name}` : ''}` : greeting(name)}</T>
+      {offerXmas ? (
+        <Glass variant="frost" radius={22} style={{ marginTop: 16 }} contentStyle={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <T k="headline" style={{ flex: 1, fontSize: 14 }}>Try the Christmas theme</T>
+          <Press onPress={() => patch({ xmasOffered: true })} hitSlop={8}><T k="caption">Not now</T></Press>
+          <Press onPress={() => setChristmas(true)}>
+            <View style={{ paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, backgroundColor: '#C8102E' }}>
+              <T k="caption" style={{ color: '#fff' }}>Turn on</T>
+            </View>
+          </Press>
+        </Glass>
+      ) : null}
 
       {!all ? (
         <View style={{ marginTop: 24 }}>{q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={110} />}</View>

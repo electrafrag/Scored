@@ -116,10 +116,13 @@ export default function LeagueScreen() {
   const win = useAsync(async () => ({ tab: wanted, list: wanted ? await leagueMatches(slug, name, wanted) : [] }), [slug, wanted]);
   const matches = wanted && win.data?.tab === wanted ? win.data.list : null;
   const boardOpen = tab === 'scorers' || tab === 'assists';
-  const leaders = useAsync(() => (boardOpen ? leagueLeaders(slug) : Promise.resolve(null)), [slug, boardOpen]);
+  const [count, setCount] = useState(25);
+  const cat = tab === 'assists' ? 'assistsLeaders' : 'goalsLeaders';
+  const leaders = useAsync(async () => ({ cat, open: boardOpen, ...(boardOpen ? await leagueLeaders(slug, cat, count) : { list: [], total: 0 }) }), [slug, boardOpen, cat, count]);
+  const ready = boardOpen && !!leaders.data?.open && leaders.data.cat === cat;
   const rows = table.data?.groups.flatMap((g) => g.rows) ?? [];
   const teamName = (id: string) => rows.find((x) => x.id === id)?.name ?? '';
-  const board: Leader[] = tab === 'scorers' ? leaders.data?.goals ?? [] : leaders.data?.assists ?? [];
+  const board: Leader[] = ready ? leaders.data!.list : [];
   const openTeam = (id: string) => r.push({ pathname: '/team/[id]', params: { id, league: slug } });
   // ESPN's season name repeats the league ("2026-27 English Premier League"); the years are enough here
   const years = /^\d{4}(-\d{2,4})?/.exec(table.data?.season ?? '')?.[0];
@@ -143,7 +146,7 @@ export default function LeagueScreen() {
           matches.length ? byDay(matches).map(([day, items], i) => <LeagueGroup key={day} title={day} items={items} i={i} />) : <Empty text={wanted === 'results' ? 'No results in the last months.' : 'No upcoming fixtures published yet.'} />
         ) : win.error && !win.loading ? <ErrorCard message={win.error} onRetry={win.reload} /> : <SkeletonList rows={4} h={110} />)}
 
-        {boardOpen && (leaders.loading && !leaders.data ? <SkeletonList rows={6} h={52} /> : leaders.error && !leaders.data ? <ErrorCard message={leaders.error} onRetry={leaders.reload} /> : board.length ? (
+        {boardOpen && (!ready ? (leaders.error && !leaders.loading ? <ErrorCard message={leaders.error} onRetry={leaders.reload} /> : <SkeletonList rows={6} h={52} />) : board.length ? (
           <Enter key={tab}>
             <Glass variant="frost" radius={26}>
               {board.map((l, i) => (
@@ -160,6 +163,13 @@ export default function LeagueScreen() {
                 </Press>
               ))}
             </Glass>
+            {board.length < leaders.data!.total ? (
+              <Press onPress={() => !leaders.loading && setCount((c) => c + 25)} style={{ marginTop: 10 }}>
+                <Glass variant="flat" radius={20} contentStyle={{ paddingVertical: 13, alignItems: 'center' }}>
+                  <T k="caption">{leaders.loading ? 'Loading' : `Show more (${board.length} of ${leaders.data!.total})`}</T>
+                </Glass>
+              </Press>
+            ) : null}
           </Enter>
         ) : <Empty text="No scorer data for this competition yet." />)}
       </View>
