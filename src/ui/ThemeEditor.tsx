@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
-import { ANIMS, PRESETS, AnimStyle, ColorMode, Speed, hsl, isHex, useTheme } from '@/theme/theme';
+import { PRESETS, ColorMode, Speed, hsl, isHex, useTheme } from '@/theme/theme';
 import { patch, useStore } from '@/state/store';
 import { colors, font, line } from '@/theme/tokens';
+import { BackgroundPicker } from './AnimationStudio';
 import { Chips } from './Chips';
 import { Press } from './Press';
 import { T } from './Text';
@@ -39,7 +40,6 @@ export function ThemeEditor() {
   const mode = useStore((s) => s.colorMode);
   const c1 = useStore((s) => s.color1);
   const c2 = useStore((s) => s.color2);
-  const anim = useStore((s) => s.anim);
   const speed = useStore((s) => s.speed);
   const vivid = useStore((s) => s.vividness);
   const [slot, setSlot] = useState<1 | 2>(1);
@@ -110,8 +110,7 @@ export function ThemeEditor() {
           </Press>
         ))}
       </View>
-      <Label>Animation</Label>
-      <Chips<AnimStyle> items={ANIMS} value={anim} onChange={(v) => patch({ anim: v })} />
+      <BackgroundPicker />
       <Label>Speed</Label>
       <Chips<Speed> items={[{ id: 'slow', label: 'Slow' }, { id: 'normal', label: 'Normal' }, { id: 'fast', label: 'Fast' }]} value={speed} onChange={(v) => patch({ speed: v })} />
       <Label>Brightness</Label>

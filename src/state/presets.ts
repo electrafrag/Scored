@@ -3,20 +3,20 @@ import { ANIMS, AnimStyle, ColorMode, Speed } from '@/theme/presets';
 import type { State } from './store';
 
 /** The part of the settings that a preset or a backup carries. */
-export type Look = Pick<State, 'surface' | 'overrides' | 'motion' | 'home' | 'layouts' | 'appearance' | 'colorMode' | 'color1' | 'color2' | 'anim' | 'speed' | 'vividness' | 'fullGlass'>;
+export type Look = Pick<State, 'surface' | 'overrides' | 'motion' | 'home' | 'layouts' | 'appearance' | 'colorMode' | 'color1' | 'color2' | 'anim' | 'speed' | 'vividness' | 'glass'>;
 export type UserPreset = { id: string; name: string; look: Look };
 
 export const lookOf = (s: State): Look => ({
   surface: s.surface, overrides: s.overrides, motion: s.motion, home: s.home, layouts: s.layouts, appearance: s.appearance, colorMode: s.colorMode,
-  color1: s.color1, color2: s.color2, anim: s.anim, speed: s.speed, vividness: s.vividness, fullGlass: s.fullGlass,
+  color1: s.color1, color2: s.color2, anim: s.anim, speed: s.speed, vividness: s.vividness, glass: s.glass,
 });
 
 /** Built-in presets change the style, never your colours or Home layout. */
 export const BUILT_IN: { id: string; name: string; look: Partial<Look> }[] = [
-  { id: 'glass', name: 'Liquid Glass', look: { surface: { ...SURFACE, style: 'glass' }, overrides: {}, motion: MOTION, anim: 'drift', fullGlass: true } },
-  { id: 'minimal', name: 'Minimal', look: { surface: { ...SURFACE, style: 'minimal', border: 'thin' }, overrides: {}, motion: MOTION, anim: 'still', fullGlass: false } },
-  { id: 'classic', name: 'Classic', look: { surface: SURFACE, overrides: {}, motion: MOTION, anim: 'drift', speed: 'normal', vividness: 'normal', fullGlass: false } },
-  { id: 'performance', name: 'Performance', look: { surface: { ...SURFACE, style: 'solid' }, overrides: {}, motion: { ...MOTION, transition: 'fade', entrance: false }, anim: 'still', fullGlass: false } },
+  { id: 'glass', name: 'Liquid Glass', look: { surface: { ...SURFACE, style: 'glass' }, overrides: {}, motion: MOTION, anim: 'drift', glass: 'all' } },
+  { id: 'minimal', name: 'Minimal', look: { surface: { ...SURFACE, style: 'minimal', border: 'thin' }, overrides: {}, motion: MOTION, anim: 'still', glass: 'bar' } },
+  { id: 'classic', name: 'Classic', look: { surface: SURFACE, overrides: {}, motion: MOTION, anim: 'drift', speed: 'normal', vividness: 'normal', glass: 'bar' } },
+  { id: 'performance', name: 'Performance', look: { surface: { ...SURFACE, style: 'solid' }, overrides: {}, motion: { ...MOTION, transition: 'fade', entrance: 'off' }, anim: 'still', glass: 'off' } },
 ];
 
 const hex = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -37,7 +37,8 @@ export function cleanLook(v: any): Partial<Look> {
   if (ANIMS.some((a) => a.id === v.anim)) out.anim = v.anim as AnimStyle;
   if (['slow', 'normal', 'fast'].includes(v.speed)) out.speed = v.speed as Speed;
   if (['soft', 'normal', 'vivid'].includes(v.vividness)) out.vividness = v.vividness;
-  if (typeof v.fullGlass === 'boolean') out.fullGlass = v.fullGlass;
+  if (['all', 'cards', 'bar', 'off'].includes(v.glass)) out.glass = v.glass;
+  else if (v.fullGlass === true) out.glass = 'all';
   return out;
 }
 

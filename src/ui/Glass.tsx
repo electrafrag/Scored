@@ -71,7 +71,7 @@ export function Rim({ radius, strength = 1 }: { radius: number; strength?: numbe
 export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, style, contentStyle, children, interactive = false, intensity = 1, kind = 'other', preview }: Props) {
   const theme = useTheme();
   // a live refraction shader on every card makes scrolling stutter, so cards use plain glass unless asked
-  const fullGlass = useStore((s) => s.fullGlass);
+  const level = useStore((s) => s.glass);
   const global = useStore((s) => s.surface);
   const own = useStore((s) => s.overrides[kind]);
   const sf = preview ?? resolveSurface(global, own);
@@ -82,7 +82,9 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
   // A tint marks a selection or a special surface, so it keeps the original rendering and stays visible.
   const look = color ? 'auto' : sf.style;
   const fill = (backgroundColor: string) => <View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor }]} />;
-  const glass = look === 'glass' || (look === 'auto' && variant !== 'flat' && !(variant === 'frost' && !fullGlass));
+  const glass = look === 'glass'
+    ? level !== 'off' || !!preview
+    : look === 'auto' && variant !== 'flat' && (level === 'all' || (variant === 'liquid' && (level === 'cards' || (level === 'bar' && kind === 'nav'))));
   let inner: React.ReactNode = null;
   if (glass) {
     // The native shader bends light along its own corner radius, so it needs the radius too, not only the clipping parent.
@@ -96,7 +98,7 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
         reducedTransparencyFallbackColor={theme.base}
       />
     );
-  } else if (look === 'auto') inner = fill(color ?? (sf.color ? rgba(sf.color, 0.45) : variant === 'flat' ? theme.glassFlat : theme.glassDeep));
+  } else if (look === 'auto' || look === 'glass') inner = fill(color ?? (sf.color ? rgba(sf.color, 0.45) : variant === 'flat' ? theme.glassFlat : theme.glassDeep));
   else if (look === 'solid') inner = fill(paint);
   else if (look === 'opaque') inner = fill(rgba(paint, 0.92));
   else if (look === 'translucent') inner = fill(rgba(paint, STRENGTH[sf.strength]));

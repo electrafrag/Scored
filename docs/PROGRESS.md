@@ -21,6 +21,9 @@
 - Reorder and hide for Home, team page and match summary (`app/home-editor.tsx`, `layouts` in the store).
 - Plain error messages, "not up to date" note, crash screen, not-found screen.
 
+- Animations screen with a preview for each choice (`src/ui/AnimationStudio.tsx`): opening, card entrance, page transition, press, background.
+- Smoothness: liquid glass level (`glass`: bar, cards, all, off; default bar), background layers cached as textures, only the first six cards animate in. Not yet measured on a device.
+
 ## Tested
 Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; frame rate not measured. Lint not set up.
 

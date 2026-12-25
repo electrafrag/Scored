@@ -9,17 +9,18 @@ import { checkFollowed } from '@/services/alerts';
 import { checkForUpdate, currentBuild, installUpdate, REPO, UpdateInfo } from '@/services/updater';
 import { patch, useStore } from '@/state/store';
 import { colors, font, line } from '@/theme/tokens';
+import { AnimationStudio } from '@/ui/AnimationStudio';
 import { Chips } from '@/ui/Chips';
 import { Glass } from '@/ui/Glass';
 import { Screen, Section } from '@/ui/Screen';
 import { Group, SettingsRow } from '@/ui/SettingsRow';
-import { BackupReset, CardStyles, MotionSettings, Presets } from '@/ui/SettingsSections';
+import { BackupReset, CardStyles, Presets } from '@/ui/SettingsSections';
 import { T } from '@/ui/Text';
 import { ThemeEditor } from '@/ui/ThemeEditor';
 
 function Appearance() {
   const appearance = useStore((s) => s.appearance);
-  const fullGlass = useStore((s) => s.fullGlass);
+  const glass = useStore((s) => s.glass);
   return (
     <>
       <Section title="Theme">
@@ -30,10 +31,9 @@ function Appearance() {
           <ThemeEditor />
         </Glass>
       </Section>
-      <Section title="Glass">
-        <Group>
-          <SettingsRow label="Liquid glass on every card" detail="Looks richer, scrolls slower" value={fullGlass} onValue={(v) => patch({ fullGlass: v })} />
-        </Group>
+      <Section title="Liquid glass">
+        <Chips<'bar' | 'cards' | 'all' | 'off'> items={[{ id: 'bar', label: 'Bar only' }, { id: 'cards', label: 'Main cards' }, { id: 'all', label: 'Everywhere' }, { id: 'off', label: 'Off' }]} value={glass} onChange={(v) => patch({ glass: v })} />
+        <T k="caption" style={{ marginTop: 10, marginHorizontal: 4 }}>Bar only is the smoothest with glass. If the app still stutters, choose Off and set Animation to Still.</T>
       </Section>
     </>
   );
@@ -144,7 +144,7 @@ function About() {
 const SECTIONS: Record<string, [string, React.ComponentType]> = {
   appearance: ['Appearance', Appearance],
   cards: ['Card styles', CardStyles],
-  motion: ['Motion', MotionSettings],
+  motion: ['Animations', AnimationStudio],
   layout: ['Layouts', Layouts],
   presets: ['Presets', Presets],
   notifications: ['Notifications', Notifications],

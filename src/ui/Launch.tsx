@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useMotion } from '@/state/useMotion';
+import type { Motion } from '@/theme/look';
 import { useTheme } from '@/theme/theme';
 import { T } from './Text';
 
@@ -13,7 +14,7 @@ const glide = Easing.bezier(0.65, 0, 0.15, 1);
  * Opening animation. The splash "S" slides left and the rest of the word comes out from behind it,
  * a line sweeps underneath, then the whole thing opens into the app. Only movement and fades, all on the UI thread.
  */
-export function Launch() {
+export function Launch({ demo }: { demo?: Motion['opening'] }) {
   const theme = useTheme();
   const [gone, setGone] = useState(false);
   const [go, setGo] = useState(false);
@@ -21,13 +22,16 @@ export function Launch() {
   const slide = useSharedValue(0);
   const line = useSharedValue(0);
   const exit = useSharedValue(0);
-  const { reduced } = useMotion();
+  const motion = useMotion();
+  const kind = demo ?? motion.opening;
+  const off = kind === 'off';
   useEffect(() => {
-    if (reduced) SplashScreen.hideAsync().catch(() => {});
-  }, [reduced]);
+    if (off && !demo) SplashScreen.hideAsync().catch(() => {});
+  }, [off, demo]);
 
   // hold the splash until the first screen has had time to draw, so nothing stutters or plays unseen
   const reveal = () => {
+    if (demo) return setGo(true);
     setTimeout(() => {
       SplashScreen.hideAsync().catch(() => {}).finally(() => setTimeout(() => setGo(true), 150));
     }, 250);
@@ -45,15 +49,18 @@ export function Launch() {
   const MARK = 46; // visible width of the S once scaled
   const total = MARK + 4 + wordW;
   const sheet = useAnimatedStyle(() => ({ opacity: 1 - exit.value }));
+  const reveals = kind === 'reveal';
+  const entry = useAnimatedStyle(() => (kind === 'zoom' ? { opacity: slide.value, transform: [{ scale: 0.6 + 0.4 * slide.value }] } : kind === 'fade' ? { opacity: slide.value, transform: [{ scale: 1 }] } : { opacity: 1, transform: [{ scale: 1 }] }), [kind]);
   const stage = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.35 * exit.value }] }));
-  const mark = useAnimatedStyle(() => ({ transform: [{ translateX: slide.value * (-total / 2 + MARK / 2) }, { scale: 1 - 0.25 * slide.value }] }), [total]);
-  const word = useAnimatedStyle(() => ({ opacity: Math.min(1, slide.value * 1.6), transform: [{ translateX: (slide.value - 1) * wordW }] }), [wordW]);
+  const mark = useAnimatedStyle(() => ({ transform: [{ translateX: (reveals ? slide.value : 1) * (-total / 2 + MARK / 2) }, { scale: 1 - 0.25 * (reveals ? slide.value : 1) }] }), [total, reveals]);
+  const word = useAnimatedStyle(() => ({ opacity: reveals ? Math.min(1, slide.value * 1.6) : 1, transform: [{ translateX: reveals ? (slide.value - 1) * wordW : 0 }] }), [wordW, reveals]);
   const rule = useAnimatedStyle(() => ({ transform: [{ scaleX: line.value }] }));
 
-  if (gone || reduced) return null;
+  if (gone || off) return null;
   return (
     <Animated.View onLayout={reveal} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#06050C' }, sheet]}>
       <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }, stage]}>
+        <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }, entry]}>
         {/* the word is clipped just right of where the S ends up */}
         <View style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -total / 2 + MARK + 4, marginTop: -26, width: wordW || undefined, height: 52, overflow: 'hidden', opacity: wordW ? 1 : 0 }}>
           <Animated.View style={[{ flexDirection: 'row', alignSelf: 'flex-start' }, word]}>
@@ -66,6 +73,7 @@ export function Launch() {
           <Image source={require('../../assets/splash-icon.png')} style={{ width: 160, height: 160 }} contentFit="contain" />
         </Animated.View>
         <Animated.View style={[{ position: 'absolute', top: '50%', marginTop: 34, width: total || 120, height: 3, borderRadius: 2, backgroundColor: theme.accent }, rule]} />
+        </Animated.View>
       </Animated.View>
     </Animated.View>
   );

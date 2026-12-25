@@ -15,7 +15,20 @@ export type Surface = {
 export type CardKind = 'match' | 'table' | 'news' | 'nav' | 'profile' | 'other';
 export type Overrides = Partial<Record<CardKind, Partial<Surface>>>;
 
-export type Motion = { speed: 'fast' | 'normal' | 'slow'; reduce: 'system' | 'on' | 'off'; transition: 'slide' | 'fade' | 'none'; press: boolean; entrance: boolean; tabs: boolean; shimmer: boolean };
+export const ENTRANCES = ['rise', 'fade', 'zoom', 'side', 'off'] as const;
+export const PRESSES = ['shrink', 'sink', 'dim', 'off'] as const;
+export const TRANSITIONS = ['slide', 'bottom', 'fade', 'none'] as const;
+export const OPENINGS = ['reveal', 'zoom', 'fade', 'off'] as const;
+export type Motion = {
+  speed: 'fast' | 'normal' | 'slow';
+  reduce: 'system' | 'on' | 'off';
+  transition: (typeof TRANSITIONS)[number];
+  press: (typeof PRESSES)[number];
+  entrance: (typeof ENTRANCES)[number];
+  opening: (typeof OPENINGS)[number];
+  tabs: boolean;
+  shimmer: boolean;
+};
 
 export type SectionId = 'live' | 'mine' | 'upcoming' | 'headlines';
 export type HomeLayout = { sections: { id: SectionId; hidden: boolean }[]; headlines: 3 | 5 | 8; liveSize: 'compact' | 'large' };
@@ -31,7 +44,7 @@ export const CARD_KINDS: { id: CardKind; label: string }[] = [
 export const SECTION_LABEL: Record<SectionId, string> = { live: 'Live now', mine: 'Your teams', upcoming: 'Coming up today', headlines: 'Headlines' };
 
 export const SURFACE: Surface = { style: 'auto', strength: 'medium', blur: 'light', corners: 'default', border: 'auto', shadow: 'none', color: null, padding: 'default', contrast: 'normal' };
-export const MOTION: Motion = { speed: 'normal', reduce: 'system', transition: 'slide', press: true, entrance: true, tabs: true, shimmer: true };
+export const MOTION: Motion = { speed: 'normal', reduce: 'system', transition: 'slide', press: 'shrink', entrance: 'rise', opening: 'reveal', tabs: true, shimmer: true };
 export const HOME: HomeLayout = { sections: (['live', 'mine', 'upcoming', 'headlines'] as const).map((id) => ({ id, hidden: false })), headlines: 5, liveSize: 'large' };
 
 /** A card's own settings win over the global ones, field by field. */
@@ -77,9 +90,11 @@ export function cleanMotion(v: unknown): Motion {
   return {
     speed: oneOf(o.speed, ['fast', 'normal', 'slow'] as const, MOTION.speed),
     reduce: oneOf(o.reduce, ['system', 'on', 'off'] as const, MOTION.reduce),
-    transition: oneOf(o.transition, ['slide', 'fade', 'none'] as const, MOTION.transition),
-    press: typeof o.press === 'boolean' ? o.press : true,
-    entrance: typeof o.entrance === 'boolean' ? o.entrance : true,
+    transition: oneOf(o.transition, TRANSITIONS, MOTION.transition),
+    // earlier versions stored these two as on/off
+    press: o.press === false ? 'off' : oneOf(o.press, PRESSES, MOTION.press),
+    entrance: o.entrance === false ? 'off' : oneOf(o.entrance, ENTRANCES, MOTION.entrance),
+    opening: oneOf(o.opening, OPENINGS, MOTION.opening),
     tabs: typeof o.tabs === 'boolean' ? o.tabs : true,
     shimmer: typeof o.shimmer === 'boolean' ? o.shimmer : true,
   };

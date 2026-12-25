@@ -8,6 +8,7 @@ import type { UserPreset } from './presets';
 
 export type FavTeam = { id: number | string; name: string; logo?: string | null; source: 'espn' | 'api'; league?: string };
 export type FavPlayer = { id: number; name: string; photo?: string | null; sport?: 'football' | 'basketball'; league?: string };
+export type GlassLevel = 'all' | 'cards' | 'bar' | 'off';
 export type Notice = { id: string; title: string; body: string; at: number; read: boolean };
 
 export type State = {
@@ -28,7 +29,7 @@ export type State = {
   anim: AnimStyle;
   speed: Speed;
   vividness: 'soft' | 'normal' | 'vivid';
-  fullGlass: boolean;
+  glass: GlassLevel;
   surface: Surface;
   overrides: Overrides;
   motion: Motion;
@@ -55,7 +56,7 @@ const initial: State = {
   anim: 'drift',
   speed: 'normal',
   vividness: 'normal',
-  fullGlass: false,
+  glass: 'bar',
   surface: SURFACE,
   overrides: {},
   motion: MOTION,
@@ -86,6 +87,7 @@ export async function hydrate() {
     const old = PRESETS.find((p) => p.id === saved.palette);
     if (old) state = { ...state, color1: old.c1, color2: old.c2 };
   }
+  if (saved && !saved.glass && (saved as { fullGlass?: boolean }).fullGlass) state = { ...state, glass: 'all' };
   if (saved && !saved.anim && saved.motion === false) state = { ...state, anim: 'still' };
   state = {
     ...state,

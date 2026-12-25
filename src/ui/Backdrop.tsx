@@ -27,7 +27,7 @@ function Orb({ color, w, h, x, y, dx, dy, duration, opacity, id, motion, phase =
     return { transform: [{ translateX: dx * wave }, { translateY: dy * wave }, { rotate: `${rotate}deg` }, { scale: 1 + 0.14 * wave }], opacity };
   });
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h }, style]}>
+    <Animated.View pointerEvents="none" renderToHardwareTextureAndroid style={[{ position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h }, style]}>
       <Svg width={w} height={h}>
         <Defs>
           <RadialGradient id={id} cx="50%" cy="50%" r="50%">
@@ -62,7 +62,7 @@ function Wave({ color, w, h, level, amp, cycles, shift, duration, opacity, id, r
   }, [w, h, level, amp, cycles, shift]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: reverse ? -w + w * t.value : -w * t.value }] }));
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: w * 2 + 12, height: h }, style]}>
+    <Animated.View pointerEvents="none" renderToHardwareTextureAndroid style={[{ position: 'absolute', left: 0, top: 0, width: w * 2 + 12, height: h }, style]}>
       <Svg width={w * 2 + 12} height={h}>
         <Defs>
           <LinearGradient id={id} x1="0" y1={String(level - amp)} x2="0" y2={String(h)} gradientUnits="userSpaceOnUse">
@@ -76,9 +76,9 @@ function Wave({ color, w, h, level, amp, cycles, shift, duration, opacity, id, r
   );
 }
 
-type Look = { key: string; anim: AnimStyle; colors: string[]; base: string; k: number; speed: number };
+export type Look = { key: string; anim: AnimStyle; colors: string[]; base: string; k: number; speed: number };
 
-function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
+export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
   const { anim, colors: [c1, c2, c3, c4], k, speed } = look;
   const id = useRef(Math.random().toString(36).slice(2, 7)).current;
   const o = (v: number) => Math.min(1, v * k);

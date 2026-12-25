@@ -84,7 +84,7 @@ export default function Profile() {
 
       <Section title="Settings">
         <Group>
-          {([['appearance', 'Appearance', Palette], ['cards', 'Card styles', Square], ['motion', 'Motion', Wind], ['layout', 'Layouts', LayoutDashboard], ['presets', 'Presets', Layers], ['notifications', 'Notifications', Bell], ['data', 'Data and backup', Database], ['about', 'About and updates', Info]] as const).map(([section, label, Icon]) => (
+          {([['appearance', 'Appearance', Palette], ['cards', 'Card styles', Square], ['motion', 'Animations', Wind], ['layout', 'Layouts', LayoutDashboard], ['presets', 'Presets', Layers], ['notifications', 'Notifications', Bell], ['data', 'Data and backup', Database], ['about', 'About and updates', Info]] as const).map(([section, label, Icon]) => (
             <SettingsRow key={section} Icon={Icon} label={label} onPress={() => r.push({ pathname: '/settings/[section]', params: { section } } as never)} />
           ))}
         </Group>

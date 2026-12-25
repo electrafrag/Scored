@@ -3,7 +3,7 @@ import { Alert, Share, TextInput, View } from 'react-native';
 import { useKept } from '@/state/useKept';
 import { patch, getState, useStore } from '@/state/store';
 import { BUILT_IN, DEFAULT_LOOK, UserPreset, lookOf, makeBackup, readBackup } from '@/state/presets';
-import { CARD_KINDS, CardKind, Motion, SURFACE, Surface, resolveSurface } from '@/theme/look';
+import { CARD_KINDS, CardKind, SURFACE, Surface, resolveSurface } from '@/theme/look';
 import { Screen, Section } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
 import { Glass } from '@/ui/Glass';
@@ -87,25 +87,6 @@ export function CardStyles() {
         <View style={{ flexDirection: 'row' }}>
           <Action label={scope === 'all' ? 'Reset defaults' : 'Follow All cards'} onPress={reset} />
         </View>
-      </View>
-    </View>
-  );
-}
-
-export function MotionSettings() {
-  const m = useStore((s) => s.motion);
-  const set = (p: Partial<Motion>) => patch({ motion: { ...m, ...p } });
-  const onOff = [{ id: 'on' as const, label: 'On' }, { id: 'off' as const, label: 'Off' }];
-  return (
-    <View>
-      <View style={{ gap: 14 }}>
-        <Field label="Reduce motion" items={[{ id: 'system', label: 'Follow phone' }, ...opts('on', 'off')]} value={m.reduce} onChange={(reduce) => set({ reduce })} />
-        <Field label="Speed" items={opts('fast', 'normal', 'slow')} value={m.speed} onChange={(speed) => set({ speed })} />
-        <Field label="Page transitions" items={opts('slide', 'fade', 'none')} value={m.transition} onChange={(transition) => set({ transition })} />
-        <Field label="Button press effect" items={onOff} value={m.press ? 'on' : 'off'} onChange={(v) => set({ press: v === 'on' })} />
-        <Field label="Card entrance" items={onOff} value={m.entrance ? 'on' : 'off'} onChange={(v) => set({ entrance: v === 'on' })} />
-        <Field label="Swipe animation between tabs" items={onOff} value={m.tabs ? 'on' : 'off'} onChange={(v) => set({ tabs: v === 'on' })} />
-        <Field label="Loading pulse" items={onOff} value={m.shimmer ? 'on' : 'off'} onChange={(v) => set({ shimmer: v === 'on' })} />
       </View>
     </View>
   );
