@@ -6,7 +6,7 @@ import type { Lineup, LineupPlayer, Team } from '@/data/types';
 import { feet, matchRatings, money, PlayerFacts, squadFacts, valuesDate } from '@/data/lineupInfo';
 import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
-import { colors } from '@/theme/tokens';
+import { colors, scheme } from '@/theme/tokens';
 import { PlayerImg } from './Img';
 import { T } from './Text';
 import { Glass } from './Glass';
@@ -79,7 +79,7 @@ function Dot({ p, color, metric, f, off, onPress }: { off?: string; p: LineupPla
         </View>
       ) : null}
       <T k="caption" numberOfLines={1} style={{ fontSize: 10, color: '#fff', marginTop: 8, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4 }}>
-        <T k="caption" style={{ fontSize: 10, color: colors.inkDim }}>{p.number} </T>{surname(p.name)}
+        <T k="caption" style={{ fontSize: 10, color: 'rgba(255,255,255,0.65)' }}>{p.number} </T>{surname(p.name)}
       </T>
     </Press>
   );
@@ -143,7 +143,7 @@ export function Pitch({ out, league, event, homeTeam, awayTeam, home, away, onPl
     <View>
       <Chips<Metric> items={METRICS} value={metric} onChange={setMetric} />
       {head(homeTeam, home, homeFacts, theme.accentSoft)}
-      <Glass variant="frost" radius={28} tint="rgba(10,40,34,0.38)" style={{ height: h }}>
+      <Glass variant="frost" radius={28} tint={scheme === 'light' ? 'rgba(10,60,44,0.94)' : 'rgba(10,40,34,0.38)'} style={{ height: h }}>
         <Svg width={w} height={h} style={{ position: 'absolute' }}>
           <Rect x={10} y={10} width={w - 20} height={h - 20} rx={12} stroke={line} strokeWidth={1.5} fill="none" />
           <Line x1={10} y1={half} x2={w - 10} y2={half} stroke={line} strokeWidth={1.5} />

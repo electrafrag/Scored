@@ -4,7 +4,7 @@
 - Milestone 2: CLAUDE.md and docs. Tool review: none installed (repo is small; revisit Serena if it grows, RTK is a per-machine choice).
 - Milestone 3, News only: virtualised list, small thumbnails, 5 min cache with saved copy shown first, pull-to-refresh forces a fetch.
 
-- Milestones 5-7, part: per-card-group styles with global defaults, built-in and saved presets, backup/restore/reset, motion settings, Home layout editor. Files: `src/theme/look.ts`, `src/state/presets.ts`, `src/state/useMotion.ts`, `app/customize.tsx`, `app/home-editor.tsx`, `Glass.tsx`.
+- Milestones 5-7, part: per-card-group styles with global defaults, built-in and saved presets, backup/restore/reset, motion settings, Home layout editor. Files: `src/theme/look.ts`, `src/state/presets.ts`, `src/state/useMotion.ts`, `src/ui/SettingsSections.tsx`, `app/home-editor.tsx`, `Glass.tsx`.
 
 ## Decisions
 - Card styles apply per group (matches, tables, news, navigation, profiles, other), not per single card.
@@ -15,12 +15,17 @@
 - Career pages: height and clubs by year from the Wikipedia infobox (not yet checked against live articles).
 - Saved data is pruned (30 days, 120 entries). Headlines are prefetched after launch.
 
+## Version 2.0
+- Dark, light and follow-phone themes. Sentence-case labels.
+- Settings hub (`app/settings/[section].tsx`) with an About page. `/customize` is gone.
+- Reorder and hide for Home, team page and match summary (`app/home-editor.tsx`, `layouts` in the store).
+- Plain error messages, "not up to date" note, crash screen, not-found screen.
+
 ## Tested
 Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; frame rate not measured. Lint not set up.
 
 ## Outstanding
-- Light and automatic themes: `colors` in `src/theme/tokens.ts` and many `rgba(255,255,255,…)` values are fixed; needs a token refactor and device checks.
-- Moving cards between sections; layout editors for screens other than Home.
+- Moving cards between sections.
 - Preferred foot and contract dates: no reliable free source found so far.
 - Startup and other-screen profiling on a real device; transition polish; device QA.
 

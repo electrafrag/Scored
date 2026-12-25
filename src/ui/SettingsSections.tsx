@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Share, TextInput, View } from 'react-native';
+import { useKept } from '@/state/useKept';
 import { patch, getState, useStore } from '@/state/store';
 import { BUILT_IN, DEFAULT_LOOK, UserPreset, lookOf, makeBackup, readBackup } from '@/state/presets';
 import { CARD_KINDS, CardKind, Motion, SURFACE, Surface, resolveSurface } from '@/theme/look';
@@ -54,7 +55,7 @@ export function CardStyles() {
   };
 
   return (
-    <Section title="Card styles">
+    <View>
       <Chips<'all' | CardKind> items={[{ id: 'all', label: 'All cards' }, ...CARD_KINDS]} value={scope} onChange={setScope} />
       <Glass preview={sf} variant="frost" radius={26} style={{ marginTop: 14 }} contentStyle={{ padding: 20, gap: 4 }}>
         <T k="headline">Preview</T>
@@ -87,7 +88,7 @@ export function CardStyles() {
           <Action label={scope === 'all' ? 'Reset defaults' : 'Follow All cards'} onPress={reset} />
         </View>
       </View>
-    </Section>
+    </View>
   );
 }
 
@@ -96,7 +97,7 @@ export function MotionSettings() {
   const set = (p: Partial<Motion>) => patch({ motion: { ...m, ...p } });
   const onOff = [{ id: 'on' as const, label: 'On' }, { id: 'off' as const, label: 'Off' }];
   return (
-    <Section title="Motion">
+    <View>
       <View style={{ gap: 14 }}>
         <Field label="Reduce motion" items={[{ id: 'system', label: 'Follow phone' }, ...opts('on', 'off')]} value={m.reduce} onChange={(reduce) => set({ reduce })} />
         <Field label="Speed" items={opts('fast', 'normal', 'slow')} value={m.speed} onChange={(speed) => set({ speed })} />
@@ -106,20 +107,20 @@ export function MotionSettings() {
         <Field label="Swipe animation between tabs" items={onOff} value={m.tabs ? 'on' : 'off'} onChange={(v) => set({ tabs: v === 'on' })} />
         <Field label="Loading pulse" items={onOff} value={m.shimmer ? 'on' : 'off'} onChange={(v) => set({ shimmer: v === 'on' })} />
       </View>
-    </Section>
+    </View>
   );
 }
 
 export function Presets() {
   const presets = useStore((s) => s.presets);
-  const [name, setName] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
+  const [name, setName] = useKept('preset.name', '');
+  const [selected, setSelected] = useKept<string | null>('preset.selected', null);
   const current = presets.find((p) => p.id === selected);
   const add = (p: Omit<UserPreset, 'id'>) => patch({ presets: [...getState().presets, { ...p, id: `p${Date.now()}` }] });
   const update = (next: Partial<UserPreset>) => patch({ presets: presets.map((p) => (p.id === selected ? { ...p, ...next } : p)) });
 
   return (
-    <Section title="Presets">
+    <View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {BUILT_IN.map((p) => <Action key={p.id} label={p.name} onPress={() => { setSelected(null); patch(p.look); }} />)}
         {presets.map((p) => <Action key={p.id} label={p.id === selected ? `• ${p.name}` : p.name} onPress={() => { setSelected(p.id); setName(p.name); patch(p.look); }} />)}
@@ -136,13 +137,13 @@ export function Presets() {
           </>
         ) : null}
       </View>
-    </Section>
+    </View>
   );
 }
 
 export function BackupReset() {
   const [text, setText] = useState('');
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useKept('backup.msg', '');
   const restore = () => {
     try {
       const next = readBackup(text.trim());

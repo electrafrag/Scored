@@ -60,6 +60,7 @@ export default function Root() {
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <BottomSheetModalProvider>
+          <View style={styles.root}>
           <View key={scheme} style={[styles.root, { backgroundColor: colors.base }]}>
             <Backdrop />
             <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
@@ -75,7 +76,8 @@ export default function Root() {
               <Stack.Screen name="onboarding" options={{ animation: motion.transition === 'none' ? 'none' : 'fade' }} />
             </Stack>
             <TopScrim />
-            <Launch />
+          </View>
+          <Launch />
           </View>
         </BottomSheetModalProvider>
       </SafeAreaProvider>

@@ -18,6 +18,7 @@ const outcome = (f: Fixture, id: string): keyof typeof RESULT | null => {
   if (us.score == null || them.score == null) return null;
   return us.score > them.score ? 'W' : us.score < them.score ? 'L' : 'D';
 };
+const mine = { color: '#fff' };
 const avg = (ns: number[]) => (ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : 0);
 
 function Card({ title, note, i, children }: { title: string; note?: string; i: number; children: React.ReactNode }) {
@@ -132,11 +133,11 @@ export function TeamOverview({ t, onMatch, onPlayer }: { t: TeamPage; onMatch: (
           <View>
             {near.map((r) => (
               <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 12, backgroundColor: r.id === t.id ? theme.accentFill : 'transparent' }}>
-                <T k="caption" style={{ width: 20 }}>{r.rank}</T>
+                <T k="caption" style={[{ width: 20 }, r.id === t.id && mine]}>{r.rank}</T>
                 <Img uri={r.logo} size={18} label={r.name} />
-                <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 13 }}>{r.short}</T>
-                <T k="caption" style={{ width: 28, textAlign: 'right' }}>{r.p}</T>
-                <T k="headline" style={{ width: 30, textAlign: 'right', fontSize: 13 }}>{r.pts}</T>
+                <T k="headline" numberOfLines={1} style={[{ flex: 1, fontSize: 13 }, r.id === t.id && mine]}>{r.short}</T>
+                <T k="caption" style={[{ width: 28, textAlign: 'right' }, r.id === t.id && mine]}>{r.p}</T>
+                <T k="headline" style={[{ width: 30, textAlign: 'right', fontSize: 13 }, r.id === t.id && mine]}>{r.pts}</T>
               </View>
             ))}
           </View>

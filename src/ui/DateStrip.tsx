@@ -29,7 +29,7 @@ function Month({ offset, onPick, onClose }: { offset: number; onPick: (n: number
   const move = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
   const arrow = (n: number) => (
     <Press onPress={() => move(n)} style={{ padding: 10 }} scale={0.85}>
-      {n < 0 ? <ChevronLeft color="#fff" size={20} /> : <ChevronRight color="#fff" size={20} />}
+      {n < 0 ? <ChevronLeft color={colors.ink} size={20} /> : <ChevronRight color={colors.ink} size={20} />}
     </Press>
   );
   return (

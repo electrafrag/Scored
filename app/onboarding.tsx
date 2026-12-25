@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check } from 'lucide-react-native';
 import { LEAGUES, leagueLogo } from '@/data/espnStats';
 import { SPORTS } from '@/data/types';
+import { useKept } from '@/state/useKept';
 import { getState, patch, useStore } from '@/state/store';
 import { Chips } from '@/ui/Chips';
 import { setupNotifications } from '@/services/alerts';
@@ -19,10 +20,10 @@ export default function Onboarding() {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const appearance = useStore((s) => s.appearance);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useKept('start.step', 0);
   const [name, setName] = useState(getState().name); // kept in the store: changing theme redraws the app
-  const [sport, setSport] = useState(getState().sport);
-  const [leagues, setLeagues] = useState<string[]>(['eng.1', 'uefa.champions']);
+  const [sport, setSport] = useKept('start.sport', getState().sport);
+  const [leagues, setLeagues] = useKept<string[]>('start.leagues', ['eng.1', 'uefa.champions']);
   const last = 3;
 
   const next = async () => {
@@ -63,7 +64,7 @@ export default function Onboarding() {
               {SPORTS.map((s) => (
                 <Press key={s.id} onPress={() => setSport(s.id)}>
                   <Glass variant="frost" radius={24} tint={sport === s.id ? 'accent' : undefined} contentStyle={{ padding: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <T k="headline" style={{ fontSize: 18 }}>{s.label}</T>
+                    <T k="headline" style={{ fontSize: 18, color: sport === s.id ? '#fff' : colors.ink }}>{s.label}</T>
                     {sport === s.id && <Check size={20} color="#fff" />}
                   </Glass>
                 </Press>
@@ -82,7 +83,7 @@ export default function Onboarding() {
                   <Press key={l.slug} onPress={() => setLeagues(on ? leagues.filter((x) => x !== l.slug) : [...leagues, l.slug])}>
                     <Glass variant="flat" radius={20} tint={on ? 'accent' : undefined} contentStyle={{ padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                       <Img uri={leagueLogo(l.slug)} size={30} label={l.name} />
-                      <T k="headline" style={{ flex: 1 }}>{l.name}</T>
+                      <T k="headline" style={{ flex: 1, color: on ? '#fff' : colors.ink }}>{l.name}</T>
                       {on && <Check size={18} color="#fff" />}
                     </Glass>
                   </Press>
@@ -100,7 +101,7 @@ export default function Onboarding() {
       </Animated.View>
       <Press onPress={next}>
         <Glass variant="liquid" radius={28} tint={rgba(theme.accent, 0.9)} contentStyle={{ height: 56, alignItems: 'center', justifyContent: 'center' }}>
-          <T k="headline" style={{ fontSize: 16 }}>{step === last ? 'Get started' : 'Continue'}</T>
+          <T k="headline" style={{ fontSize: 16, color: '#fff' }}>{step === last ? 'Get started' : 'Continue'}</T>
         </Glass>
       </Press>
     </View>

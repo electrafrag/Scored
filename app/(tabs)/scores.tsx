@@ -50,7 +50,7 @@ export default function Scores() {
           {sport === 'basketball' ? (
             <Press onPress={() => router.push('/euroleague' as never)} style={{ marginTop: 14 }}>
               <Glass variant="flat" radius={20} tint="accent" contentStyle={{ paddingVertical: 13, paddingHorizontal: 16 }}>
-                <T k="headline" style={{ fontSize: 14, textAlign: 'center' }}>EuroLeague table, results and fixtures</T>
+                <T k="headline" style={{ fontSize: 14, textAlign: 'center', color: '#fff' }}>EuroLeague table, results and fixtures</T>
               </Glass>
             </Press>
           ) : null}
