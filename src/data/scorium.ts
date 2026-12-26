@@ -1,5 +1,5 @@
 /**
- * Scoriu's question bank. Every list is closed and complete for the years named, so a right answer is never refused.
+ * Scorium's question bank. Every list is closed and complete for the years named, so a right answer is never refused.
  * The points are the app's own judgement of how obscure an answer is; they are not measured from players.
  * Format per tier: answers split by ";", each "Name|alias|alias". The last word of a name is accepted too.
  */
@@ -177,13 +177,13 @@ export function judge(question: Question, typed: string): Verdict {
  * `n` questions, taking the sports in turn. Ones not yet asked come first, and one game never has two
  * from the same history.
  */
-export function draw(n: number, seen: ReadonlySet<string> = new Set()): Question[] {
-  const shuffle = <T>(a: T[]) => a.map((x) => [Math.random(), x] as const).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+export function draw(n: number, seen: ReadonlySet<string> = new Set(), pool: Question[] = QUESTIONS, random: () => number = Math.random): Question[] {
+  const shuffle = <T>(a: T[]) => a.map((x) => [random(), x] as const).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
   const family = (q: Question) => (q.id!.startsWith('c') ? q.id! : q.id!.split(':')[0]);
   const used = new Set<string>();
-  const sports = shuffle([...new Set(QUESTIONS.map((q) => q.sport))]);
+  const sports = shuffle([...new Set(pool.map((q) => q.sport))]);
   // sorted so that popping takes unseen questions first
-  const piles = sports.map((s) => shuffle(QUESTIONS.filter((q) => q.sport === s)).sort((a, b) => Number(!seen.has(a.id!)) - Number(!seen.has(b.id!))));
+  const piles = sports.map((s) => shuffle(pool.filter((q) => q.sport === s)).sort((a, b) => Number(!seen.has(a.id!)) - Number(!seen.has(b.id!))));
   const out: Question[] = [];
   const fresh = (p: Question[]) => p.length > 0 && !seen.has(p[p.length - 1].id!);
   while (out.length < n && piles.some((p) => p.length)) {
@@ -202,4 +202,31 @@ export function draw(n: number, seen: ReadonlySet<string> = new Set()): Question
     }
   }
   return shuffle(out);
+}
+
+const PACK_OF: Record<string, string> = { wc: 'nations', euro: 'nations', ucl: 'clubs', pl: 'clubs', bdo: 'bdo', nba: 'basketball', mvp: 'basketball', f1d: 'f1', f1c: 'f1', gp: 'motogp', wim: 'tennis', wimw: 'tennis', rg: 'tennis', uso: 'tennis' };
+// the hand-written questions, in order
+const CLASSIC_PACK = ['nations', 'nations', 'nations', 'clubs', 'clubs', 'clubs', 'clubs', 'clubs', 'clubs', 'bdo', 'basketball', 'basketball', 'basketball', 'f1', 'f1', 'motogp', 'tennis', 'tennis'];
+
+export const PACKS = [
+  { id: 'clubs', label: 'Club champions' },
+  { id: 'nations', label: 'World Cup and Euros' },
+  { id: 'bdo', label: "Ballon d'Or" },
+  { id: 'basketball', label: 'Basketball' },
+  { id: 'f1', label: 'Formula 1' },
+  { id: 'motogp', label: 'MotoGP' },
+  { id: 'tennis', label: 'Tennis' },
+];
+export const packQuestions = (pack: string) => QUESTIONS.filter((q) => (q.id!.startsWith('c') ? CLASSIC_PACK[Number(q.id!.slice(1))] : PACK_OF[q.id!.split(':')[0]]) === pack);
+
+/** The same seven for everyone on a given date: the date seeds the shuffle. */
+export function daily(date: string, n: number): Question[] {
+  let h = 2166136261;
+  for (const c of date) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const random = () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+  return draw(n, new Set(), QUESTIONS, random);
 }

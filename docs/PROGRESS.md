@@ -46,7 +46,7 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 - Reanimated `ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS` on; Reanimated and Worklets built from source so it applies.
 - Background, press feedback, live dot and loading pulse run on the native driver; glows and snow are small stretched images.
 
-## Scoriu
-- Rare-answer penalty game tab: `src/data/scoriu.ts` (bank, rarity is editorial), `src/ui/Penalty.tsx`, `app/(tabs)/scoriu.tsx`.
+## Scorium
+- Rare-answer free-kick game tab: `src/data/scorium.ts` (bank, rarity is editorial), `src/ui/FreeKick.tsx`, `app/(tabs)/scorium.tsx`. Daily 7, Unlimited, Packs.
 - About 780 questions generated from year-by-year winner lists; unseen questions are asked first.
 - Career lookup tries the exact article, then two searches. Not checked against live Wikipedia.

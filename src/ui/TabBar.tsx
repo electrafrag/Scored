@@ -11,8 +11,8 @@ import { T } from './Text';
 import { colors, line, scheme } from '@/theme/tokens';
 import { rgba, useTheme } from '@/theme/theme';
 
-const ICONS: Record<string, any> = { index: Home, scores: Radio, search: Search, scoriu: Goal, news: Newspaper, profile: User };
-const LABEL: Record<string, string> = { index: 'Home', scores: 'Scores', search: 'Search', scoriu: 'Scoriu', news: 'News', profile: 'Profile' };
+const ICONS: Record<string, any> = { index: Home, scores: Radio, search: Search, scorium: Goal, news: Newspaper, profile: User };
+const LABEL: Record<string, string> = { index: 'Home', scores: 'Scores', search: 'Search', scorium: 'Scorium', news: 'News', profile: 'Profile' };
 
 function Tab({ name, focused, onPress }: { name: string; focused: boolean; onPress: () => void }) {
   const Icon = ICONS[name];

@@ -25,7 +25,7 @@ export default function TabsLayout() {
       <TopTabs.Screen name="index" />
       <TopTabs.Screen name="scores" />
       <TopTabs.Screen name="search" />
-      <TopTabs.Screen name="scoriu" />
+      <TopTabs.Screen name="scorium" />
       <TopTabs.Screen name="news" />
       <TopTabs.Screen name="profile" />
     </TopTabs>
