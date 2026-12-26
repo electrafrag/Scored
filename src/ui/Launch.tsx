@@ -6,6 +6,8 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 import { useMotion } from '@/state/useMotion';
 import type { Motion } from '@/theme/look';
 import { useTheme } from '@/theme/theme';
+import { festiveMode, useStore } from '@/state/store';
+import { Festivities } from './Festivities';
 import { T } from './Text';
 
 const glide = Easing.bezier(0.65, 0, 0.15, 1);
@@ -25,6 +27,10 @@ export function Launch({ demo }: { demo?: Motion['opening'] }) {
   const motion = useMotion();
   const kind = demo ?? motion.opening;
   const off = kind === 'off';
+  const theme_ = useStore(festiveMode);
+  // the Christmas openings can be picked, and the Christmas theme brings them by itself
+  const festive = kind === 'snow' || kind === 'santa' ? kind : !demo && theme_ !== 'off' ? theme_ : null;
+  const hold = festive ? 700 : 0;
   useEffect(() => {
     if (off && !demo) SplashScreen.hideAsync().catch(() => {});
   }, [off, demo]);
@@ -41,15 +47,15 @@ export function Launch({ demo }: { demo?: Motion['opening'] }) {
     if (!go || !wordW) return;
     slide.value = withTiming(1, { duration: 700, easing: glide });
     line.value = withDelay(420, withTiming(1, { duration: 520, easing: glide }));
-    exit.value = withDelay(1350, withTiming(1, { duration: 420, easing: Easing.in(Easing.cubic) }));
-    const t = setTimeout(() => setGone(true), 1850);
+    exit.value = withDelay(1350 + hold, withTiming(1, { duration: 420, easing: Easing.in(Easing.cubic) }));
+    const t = setTimeout(() => setGone(true), 1850 + hold);
     return () => clearTimeout(t);
-  }, [go, wordW, slide, line, exit]);
+  }, [go, wordW, slide, line, exit, hold]);
 
   const MARK = 46; // visible width of the S once scaled
   const total = MARK + 4 + wordW;
   const sheet = useAnimatedStyle(() => ({ opacity: 1 - exit.value }));
-  const reveals = kind === 'reveal';
+  const reveals = kind === 'reveal' || kind === 'snow' || kind === 'santa';
   const entry = useAnimatedStyle(() => {
     const v = slide.value;
     if (kind === 'zoom') return { opacity: v, transform: [{ translateY: 0 }, { rotateZ: '0deg' }, { scale: 0.6 + 0.4 * v }] };
@@ -65,6 +71,7 @@ export function Launch({ demo }: { demo?: Motion['opening'] }) {
   if (gone || off) return null;
   return (
     <Animated.View onLayout={reveal} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#06050C' }, sheet]}>
+      {festive && go ? <Festivities sleigh={festive === 'santa'} /> : null}
       <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }, stage]}>
         <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }, entry]}>
         {/* the word is clipped just right of where the S ends up */}

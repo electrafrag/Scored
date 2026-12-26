@@ -18,7 +18,7 @@ export type Overrides = Partial<Record<CardKind, Partial<Surface>>>;
 export const ENTRANCES = ['rise', 'drop', 'side', 'left', 'zoom', 'pop', 'flip', 'swing', 'fade', 'off'] as const;
 export const PRESSES = ['shrink', 'sink', 'pop', 'tilt', 'dim', 'off'] as const;
 export const TRANSITIONS = ['slide', 'ios', 'left', 'bottom', 'rise', 'fade', 'none'] as const;
-export const OPENINGS = ['reveal', 'zoom', 'spin', 'drop', 'fade', 'off'] as const;
+export const OPENINGS = ['reveal', 'zoom', 'spin', 'drop', 'fade', 'snow', 'santa', 'off'] as const;
 export type Motion = {
   speed: 'fast' | 'normal' | 'slow';
   reduce: 'system' | 'on' | 'off';

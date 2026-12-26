@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
-import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react-native';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 import { Glass } from './Glass';
@@ -33,10 +33,13 @@ function Month({ offset, onPick, onClose }: { offset: number; onPick: (n: number
     </Press>
   );
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', padding: 18 }}>
-        <Animated.View entering={ZoomIn.duration(220)}>
-          <Pressable style={{ borderRadius: 30, backgroundColor: theme.base, borderWidth: 1, borderColor: line(0.18), padding: 14 }}>
+    <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }} onPress={onClose} accessibilityLabel="Close" />
+      <View style={{ backgroundColor: colors.sheet, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 16, paddingBottom: 34 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingBottom: 8 }}>
+              <T k="title">Choose a date</T>
+              <Press onPress={onClose} accessibilityLabel="Close" hitSlop={10}><X size={22} color={colors.inkDim} /></Press>
+            </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               {arrow(-1)}
               <T k="title" style={{ fontSize: 18 }}>{month.toLocaleDateString([], { month: 'long', year: 'numeric' })}</T>
@@ -63,9 +66,7 @@ function Month({ offset, onPick, onClose }: { offset: number; onPick: (n: number
             <Press onPress={() => { onPick(0); onClose(); }} style={{ alignSelf: 'center', padding: 10 }}>
               <T k="headline" style={{ color: theme.accentSoft, fontSize: 14 }}>Jump to today</T>
             </Press>
-          </Pressable>
-        </Animated.View>
-      </Pressable>
+      </View>
     </Modal>
   );
 }
@@ -93,17 +94,24 @@ export function DateStrip({ offset, onChange }: { offset: number; onChange: (n: 
     slide.value = withTiming(at, { duration: 260, easing: Easing.out(Easing.cubic) });
   }, [at, slide]);
   const marker = useAnimatedStyle(() => ({ transform: [{ translateX: slide.value }] }));
+  const arrow = (by: number) => (
+    <Press onPress={() => onChange(offset + by)} accessibilityLabel={by < 0 ? 'Previous day' : 'Next day'} hitSlop={6}>
+      <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: line(0.07) }}>
+        {by < 0 ? <ChevronLeft size={20} color={colors.ink} /> : <ChevronRight size={20} color={colors.ink} />}
+      </View>
+    </Press>
+  );
   return (
     <View style={{ marginTop: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <View>
-          <T k="title" style={{ fontSize: 18 }}>{sel.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</T>
-        </View>
-        <Press onPress={() => setOpen(true)} scale={0.85} accessibilityLabel="Open calendar">
-          <Glass variant="flat" radius={16} contentStyle={{ padding: 9 }}>
-            <CalendarDays color={theme.accentSoft} size={20} />
-          </Glass>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+        {arrow(-1)}
+        <Press onPress={() => setOpen(true)} accessibilityLabel="Open calendar" style={{ flex: 1 }}>
+          <View style={{ height: 44, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: line(0.07), borderWidth: 1, borderColor: line(0.12) }}>
+            <T k="title" numberOfLines={1} style={{ fontSize: 16 }}>{offset === 0 ? 'Today, ' : ''}{sel.toLocaleDateString([], { weekday: offset === 0 ? undefined : 'short', day: 'numeric', month: 'long' })}</T>
+            <ChevronDown size={16} color={theme.accentSoft} />
+          </View>
         </Press>
+        {arrow(1)}
       </View>
       <Glass variant="frost" radius={24} contentStyle={{ paddingVertical: 6, paddingHorizontal: 6 }}>
         <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} contentOffset={{ x, y: 0 }} contentContainerStyle={{ gap: GAP }}>

@@ -3,6 +3,7 @@ import { useWindowDimensions } from 'react-native';
 import { TopTabs } from 'expo-router/js-top-tabs';
 import { useMotion } from '@/state/useMotion';
 import { TabBar } from '@/ui/TabBar';
+import { SwipePage } from '@/ui/SwipePage';
 
 /** A native pager: pages follow the finger, and the bar's highlight slides along with them. */
 export default function TabsLayout() {
@@ -20,6 +21,7 @@ export default function TabsLayout() {
       tabBarPosition="bottom"
       initialLayout={{ width }}
       tabBar={(p) => <TabBar {...p} />}
+      screenLayout={({ children, route, navigation }) => <SwipePage index={navigation.getState().routes.findIndex((x: { key: string }) => x.key === route.key)}>{children}</SwipePage>}
       screenOptions={{ lazy: true, lazyPreloadDistance: distance, sceneStyle: { backgroundColor: 'transparent' }, animationEnabled: motion.tabs }}
     >
       <TopTabs.Screen name="index" />

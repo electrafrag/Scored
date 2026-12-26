@@ -15,6 +15,9 @@ import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { colors, line } from '@/theme/tokens';
+import { findTitle, legend } from '@/data/wiki';
+import { ProfileHero } from '@/ui/ProfileHero';
+import { CareerView } from '@/ui/CareerView';
 
 const METRICS = {
   football: ['totalGoals', 'goalAssists', 'totalShots', 'shotsOnTarget', 'foulsCommitted', 'yellowCards', 'saves'],
@@ -40,6 +43,16 @@ export default function PlayerScreen() {
   const p = q.data;
   const [split, setSplit] = useState(0);
   const [metric, setMetric] = useState<string | null>(null);
+  const [tab, setTab] = useState<'overview' | 'matches' | 'trophies'>('overview');
+  // the article is only fetched once the trophies tab is opened
+  const [wanted, setWanted] = useState(false);
+  const name = p?.name;
+  const career = useAsync(async () => {
+    if (!wanted || !name) return null;
+    const page = await findTitle(name);
+    if (!page) throw new Error('No career page found for this name.');
+    return { name, ...(await legend(page)) };
+  }, [wanted, name]);
   const following = favs.some((x) => String(x.id) === String(id));
 
   const current = p?.splits[Math.min(split, p.splits.length - 1)];
@@ -67,38 +80,63 @@ export default function PlayerScreen() {
       {!p ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
           <Enter>
-            <Glass kind="profile" variant="liquid" radius={32} contentStyle={{ padding: 20 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 18 }}>
-                <PlayerImg name={p.name} direct={p.photo} sport={p.sport} age={p.age} size={104} />
-                <View style={{ flex: 1, gap: 8 }}>
-                  <T k="title" numberOfLines={3} style={{ fontSize: 22, lineHeight: 26 }}>{p.name}</T>
-                  {p.team ? (
-                    <Press disabled={p.sport !== 'football'} onPress={() => r.push({ pathname: '/team/[id]', params: { id: p.team!.id, league: p.team!.slug } })}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <Img uri={p.team.logo} size={20} label={p.team.name} />
-                        <T k="caption" numberOfLines={2} style={{ flex: 1 }}>{p.team.name}{p.jersey ? ` · #${p.jersey}` : ''}</T>
-                      </View>
-                    </Press>
-                  ) : null}
-                </View>
-              </View>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            <ProfileHero
+              photo={<PlayerImg name={p.name} direct={p.photo} sport={p.sport} age={p.age} size={132} />}
+              name={p.name}
+              sub={[p.position, p.nation].filter(Boolean).join(' · ')}
+              number={p.jersey}
+              tiles={(p.splits[0]?.stats ?? []).filter((s) => s.display && Number.isFinite(s.value)).slice(0, 3).map((s) => ({ label: s.display, value: s.value }))}
+            >
+              {p.team ? (
+                <Press disabled={p.sport !== 'football'} onPress={() => r.push({ pathname: '/team/[id]', params: { id: p.team!.id, league: p.team!.slug } })}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: line(0.08) }}>
+                    <Img uri={p.team.logo} size={20} label={p.team.name} />
+                    <T k="headline" numberOfLines={1} style={{ fontSize: 13 }}>{p.team.name}</T>
+                  </View>
+                </Press>
+              ) : null}
+              {p.splits[0] ? <T k="caption" style={{ fontSize: 11, textAlign: 'center' }}>{p.splits[0].label}</T> : null}
+            </ProfileHero>
+          </Enter>
+          <View style={{ marginTop: 16 }}>
+            <Chips<'overview' | 'matches' | 'trophies'> items={[{ id: 'overview', label: 'Overview' }, { id: 'matches', label: 'Matches' }, { id: 'trophies', label: 'Trophies' }]} value={tab} onChange={(v) => { setTab(v); if (v === 'trophies') setWanted(true); }} />
+          </View>
+
+          {tab === 'overview' && (p.age || p.height || p.weight || p.born || p.birthPlace) ? (
+            <Section title="About">
+              <Glass kind="profile" variant="frost" radius={26} contentStyle={{ padding: 16, paddingBottom: 2, flexDirection: 'row', flexWrap: 'wrap' }}>
                 <Fact l="Age" v={p.age} />
                 <Fact l="Nationality" v={p.nation} />
                 <Fact l="Height" v={p.height} />
                 <Fact l="Weight" v={p.weight} />
                 <Fact l="Born" v={p.born} />
                 <Fact l="Birthplace" v={p.birthPlace} />
-              </View>
-            </Glass>
-            <Press onPress={() => r.push({ pathname: '/legend', params: { name: p.name } } as never)} style={{ marginTop: 10 }}>
-              <Glass kind="profile" variant="flat" radius={20} contentStyle={{ paddingVertical: 13 }}>
-                <T k="headline" style={{ fontSize: 14, textAlign: 'center' }}>Trophies and career history</T>
               </Glass>
-            </Press>
-          </Enter>
+            </Section>
+          ) : null}
 
-          {p.splits.length > 0 && stats.length > 0 && (
+          {tab === 'matches' && p.games.length > 0 && active ? (
+            <Section title={`Average over the last ${Math.min(5, p.games.length)} matches`}>
+              <Glass kind="profile" variant="frost" radius={26} contentStyle={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
+                {metrics.slice(0, 6).map((m) => {
+                  const have = p.games.slice(0, 5).map((g) => g.stats[m.name]).filter((v): v is number => v !== undefined);
+                  return have.length ? (
+                    <View key={m.name} style={{ width: '33.33%', alignItems: 'center' }}>
+                      <T k="num" style={{ fontSize: 23 }}>{(have.reduce((a, b) => a + b, 0) / have.length).toFixed(1)}</T>
+                      <T k="caption" numberOfLines={2} style={{ fontSize: 10.5, textAlign: 'center' }}>{m.label}</T>
+                    </View>
+                  ) : null;
+                })}
+              </Glass>
+            </Section>
+          ) : null}
+
+          {tab === 'trophies' ? (
+            career.data && career.data.name === p.name ? <CareerView d={career.data} />
+              : <View style={{ marginTop: 16 }}>{career.error && !career.loading ? <ErrorCard message={career.error} onRetry={career.reload} /> : <SkeletonList rows={3} h={90} />}</View>
+          ) : null}
+
+          {tab === 'overview' && p.splits.length > 0 && stats.length > 0 && (
             <Section title="Season stats">
               <Chips<number> items={p.splits.map((s, i) => ({ id: i, label: s.label.replace(/^\d{4}(-\d{2})?\s*/, '') }))} value={Math.min(split, p.splits.length - 1)} onChange={setSplit} />
               <Enter key={split} style={{ marginTop: 12 }}>
@@ -114,7 +152,7 @@ export default function PlayerScreen() {
             </Section>
           )}
 
-          {p.games.length > 0 && (
+          {tab === 'matches' && p.games.length > 0 && (
             <Section title="Last matches">
               {active ? (
                 <>
@@ -141,7 +179,7 @@ export default function PlayerScreen() {
             </Section>
           )}
 
-          {p.history.length > 0 && (
+          {tab === 'overview' && p.history.length > 0 && (
             <Section title="Career clubs">
               <Glass kind="profile" variant="frost" radius={26}>
                 {p.history.map((h, i) => (
@@ -159,7 +197,8 @@ export default function PlayerScreen() {
             </Section>
           )}
 
-          {!p.splits.length && !p.games.length && !p.history.length ? <Empty text="ESPN has no statistics for this player yet." /> : null}
+          {tab === 'overview' && !p.splits.length && !p.history.length ? <Empty text="ESPN has no statistics for this player yet." /> : null}
+          {tab === 'matches' && !p.games.length ? <Empty text="No recent matches published for this player." /> : null}
           <T k="caption" style={{ marginTop: 14, paddingHorizontal: 4 }}>Transfer fees and wages are not published by the free data feed, so they are not shown.</T>
         </>
       )}

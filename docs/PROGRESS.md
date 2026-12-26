@@ -64,3 +64,11 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 - Card style studio rebuilt (src/ui/CardStudio.tsx): live stage, ready-made looks, visual option tiles.
 - New backgrounds: Floodlights, Pitch, Night sky, Bokeh, Confetti, Rings (scripts/skyart.py).
 - Not tested on a device.
+
+## Profiles, calendar, motion and Christmas opening
+
+- Player, driver, rider and tennis profiles share a new hero (src/ui/ProfileHero.tsx); football and basketball have Overview, Matches and Trophies tabs.
+- Scores and tennis calendar: previous/next day, date button and a bottom-sheet month.
+- Tab swipes scale and fade the pages; the bar highlight stretches and icons lift.
+- Snowfall and Santa openings, also shown automatically while the Christmas theme is on.
+- Not tested on a device.

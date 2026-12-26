@@ -107,3 +107,17 @@ export async function legend(title: string): Promise<Legend> {
   }
   return { title: sum?.title ?? title, about: sum?.description ?? '', summary: sum?.extract ?? '', photo: sum?.thumbnail?.source, facts, honours, clubs, url: sum?.content_urls?.mobile?.page ?? `https://en.wikipedia.org/wiki/${enc}` };
 }
+
+const HEADLINE: Record<string, string> = { 'World championships': 'World titles', Wins: 'Wins', Podiums: 'Podiums', 'Pole positions': 'Poles', 'Singles titles': 'Singles titles', 'Doubles titles': 'Doubles titles', 'Best ranking': 'Best ranking', Caps: 'Caps', Height: 'Height' };
+
+/** The figures worth showing large. Only the leading number of an article's field is used; anything else is left to the list. */
+export function headline(facts: [string, string][]): { label: string; value: string }[] {
+  const out: { label: string; value: string }[] = [];
+  for (const [label, text] of facts) {
+    const name = HEADLINE[label];
+    if (!name) continue;
+    const value = label === 'Height' ? /^\d\.\d{2} m/.exec(text)?.[0] : label === 'Best ranking' ? /^(?:World )?No\.?\s*(\d+)/i.exec(text)?.[1] : /^(\d{1,4})(?![\d.,\/-])/.exec(text)?.[1];
+    if (value) out.push({ label: name, value: label === 'Best ranking' ? `No. ${value}` : value });
+  }
+  return out.slice(0, 6);
+}
