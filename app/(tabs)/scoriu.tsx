@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { Points, Question, draw, judge } from '@/data/scoriu';
+import { QUESTIONS, Question, draw, judge } from '@/data/scoriu';
 import { SPORTS } from '@/data/types';
 import { readJson, writeJson } from '@/data/storage';
 import { useTheme } from '@/theme/theme';
@@ -16,6 +16,7 @@ import { T } from '@/ui/Text';
 const ROUNDS = 10;
 const SECONDS = 30;
 const BEST = 'scoriu:best';
+const SEEN = 'scoriu:seen';
 const WORD: Record<number, string> = { 100: 'Top bins. Rarest there is.', 75: 'High in the corner. Rare.', 50: 'Well placed. Solid.', 25: 'In. Fairly common.', 10: 'In. Everyone says that.', 0: 'Saved.' };
 
 type Turn = { question: Question; points: number; answer: string | null };
@@ -80,7 +81,14 @@ export default function Scoriu() {
   const start = () => {
     clear();
     setTurns([]);
-    setGame(draw(ROUNDS));
+    void readJson<string[]>(SEEN).then((old) => {
+      const seen = new Set(old ?? []);
+      const next = draw(ROUNDS, seen);
+      // once nearly everything has been asked, the round starts over
+      const keep = seen.size > QUESTIONS.length - 60 ? [] : [...seen];
+      void writeJson(SEEN, [...keep, ...next.map((q) => q.id!)]);
+      setGame(next);
+    });
   };
   const submit = () => {
     if (!question || !typed.trim()) return;

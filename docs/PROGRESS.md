@@ -48,4 +48,5 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 
 ## Scoriu
 - Rare-answer penalty game tab: `src/data/scoriu.ts` (bank, rarity is editorial), `src/ui/Penalty.tsx`, `app/(tabs)/scoriu.tsx`.
+- About 780 questions generated from year-by-year winner lists; unseen questions are asked first.
 - Career lookup tries the exact article, then two searches. Not checked against live Wikipedia.

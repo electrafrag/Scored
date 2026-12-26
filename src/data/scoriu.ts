@@ -8,7 +8,7 @@ import type { Sport } from './types';
 export const TIERS = [100, 75, 50, 25, 10] as const;
 export type Points = (typeof TIERS)[number];
 export type Answer = { name: string; keys: string[]; points: Points };
-export type Question = { sport: Sport; q: string; answers: Answer[] };
+export type Question = { id?: string; sport: Sport; q: string; answers: Answer[] };
 
 /** Lower case, no accents or punctuation. */
 export const norm = (s: string) =>
@@ -30,7 +30,7 @@ function make(sport: Sport, q: string, t100: string, t75: string, t50: string, t
   return { sport, q, answers };
 }
 
-export const QUESTIONS: Question[] = [
+const CLASSIC: Question[] = [
   make('football', "A nation that has won the men's World Cup",
     'Uruguay', '', 'England;Spain', 'Italy;France', 'Brazil;Germany|West Germany;Argentina'),
   make('football', "A nation that has won the men's Euros",
@@ -69,6 +69,84 @@ export const QUESTIONS: Question[] = [
     'Ann Jones;Conchita Martinez;Marion Bartoli', 'Evonne Goolagong|Cawley;Virginia Wade;Jana Novotna;Marketa Vondrousova;Barbora Krejcikova', 'Margaret Court;Lindsay Davenport;Amelie Mauresmo;Garbine Muguruza;Elena Rybakina;Ashleigh Barty|Ash Barty;Billie Jean King;Petra Kvitova', 'Chris Evert;Martina Hingis;Angelique Kerber;Simona Halep;Iga Swiatek', 'Martina Navratilova;Steffi Graf;Serena Williams|Serena;Venus Williams|Venus;Maria Sharapova'),
 ];
 
+/*
+ * Winners year by year. "Name*3" is three years running, "-" a year with no winner. Each history is turned
+ * into many questions (periods, repeat winners, one-time winners), all with complete answer lists.
+ */
+type Series = { id: string; sport: Sport; ask: string; from: number; to: number; base: number; winners: string; when?: number[] }; // `when` for events not held every year
+
+const SERIES: Series[] = [
+  { id: 'wc', sport: 'football', ask: "A nation that won the men's World Cup", when: [1930, 1934, 1938, 1950, 1954, 1958, 1962, 1966, 1970, 1974, 1978, 1982, 1986, 1990, 1994, 1998, 2002, 2006, 2010, 2014, 2018, 2022], base: 0, from: 1930, to: 2022, winners: 'Uruguay,Italy*2,Uruguay,Germany,Brazil*2,England,Brazil,Germany,Argentina,Italy,Argentina,Germany,Brazil,France,Brazil,Italy,Spain,Germany,France,Argentina' },
+  { id: 'euro', sport: 'football', ask: "A nation that won the men's Euros", when: [1960, 1964, 1968, 1972, 1976, 1980, 1984, 1988, 1992, 1996, 2000, 2004, 2008, 2012, 2016, 2020, 2024], base: 1, from: 1960, to: 2024, winners: 'Soviet Union,Spain,Italy,Germany,Czechoslovakia,Germany,France,Netherlands,Denmark,Germany,France,Greece,Spain*2,Portugal,Italy,Spain' },
+  { id: 'ucl', sport: 'football', ask: 'A club that lifted the European Cup or Champions League (year of the final)', base: 3, from: 1956, to: 2025, winners: 'Real Madrid*5,Benfica*2,AC Milan,Inter Milan*2,Real Madrid,Celtic,Manchester United,AC Milan,Feyenoord,Ajax*3,Bayern Munich*3,Liverpool*2,Nottingham Forest*2,Liverpool,Aston Villa,Hamburg,Liverpool,Juventus,Steaua Bucharest,Porto,PSV Eindhoven,AC Milan*2,Red Star Belgrade,Barcelona,Marseille,AC Milan,Ajax,Juventus,Borussia Dortmund,Real Madrid,Manchester United,Real Madrid,Bayern Munich,Real Madrid,AC Milan,Porto,Liverpool,Barcelona,AC Milan,Manchester United,Barcelona,Inter Milan,Barcelona,Chelsea,Bayern Munich,Real Madrid,Barcelona,Real Madrid*3,Liverpool,Bayern Munich,Chelsea,Real Madrid,Manchester City,Real Madrid,Paris Saint-Germain' },
+  { id: 'pl', sport: 'football', ask: 'A Premier League champion (year the season ended)', base: 4, from: 1993, to: 2025, winners: 'Manchester United*2,Blackburn Rovers,Manchester United*2,Arsenal,Manchester United*3,Arsenal,Manchester United,Arsenal,Chelsea*2,Manchester United*3,Chelsea,Manchester United,Manchester City,Manchester United,Manchester City,Chelsea,Leicester City,Chelsea,Manchester City*2,Liverpool,Manchester City*4,Liverpool' },
+  { id: 'bdo', sport: 'football', ask: "A men's Ballon d'Or winner", base: 9, from: 1956, to: 2025, winners: 'Stanley Matthews,Alfredo Di Stefano,Raymond Kopa,Alfredo Di Stefano,Luis Suarez,Omar Sivori,Josef Masopust,Lev Yashin,Denis Law,Eusebio,Bobby Charlton,Florian Albert,George Best,Gianni Rivera,Gerd Muller,Johan Cruyff,Franz Beckenbauer,Johan Cruyff*2,Oleg Blokhin,Franz Beckenbauer,Allan Simonsen,Kevin Keegan*2,Karl-Heinz Rummenigge*2,Paolo Rossi,Michel Platini*3,Igor Belanov,Ruud Gullit,Marco van Basten*2,Lothar Matthaus,Jean-Pierre Papin,Marco van Basten,Roberto Baggio,Hristo Stoichkov,George Weah,Matthias Sammer,Ronaldo Nazario,Zinedine Zidane,Rivaldo,Luis Figo,Michael Owen,Ronaldo Nazario,Pavel Nedved,Andriy Shevchenko,Ronaldinho,Fabio Cannavaro,Kaka,Cristiano Ronaldo,Lionel Messi*4,Cristiano Ronaldo*2,Lionel Messi,Cristiano Ronaldo*2,Luka Modric,Lionel Messi,-,Lionel Messi,Karim Benzema,Lionel Messi,Rodri,Ousmane Dembele' },
+  { id: 'nba', sport: 'basketball', ask: 'A franchise that won the NBA title', base: 10, from: 1947, to: 2025, winners: 'Golden State Warriors,Baltimore Bullets,Los Angeles Lakers*2,Sacramento Kings,Los Angeles Lakers*3,Philadelphia 76ers,Golden State Warriors,Boston Celtics,Atlanta Hawks,Boston Celtics*8,Philadelphia 76ers,Boston Celtics*2,New York Knicks,Milwaukee Bucks,Los Angeles Lakers,New York Knicks,Boston Celtics,Golden State Warriors,Boston Celtics,Portland Trail Blazers,Washington Wizards,Oklahoma City Thunder,Los Angeles Lakers,Boston Celtics,Los Angeles Lakers,Philadelphia 76ers,Boston Celtics,Los Angeles Lakers,Boston Celtics,Los Angeles Lakers*2,Detroit Pistons*2,Chicago Bulls*3,Houston Rockets*2,Chicago Bulls*3,San Antonio Spurs,Los Angeles Lakers*3,San Antonio Spurs,Detroit Pistons,San Antonio Spurs,Miami Heat,San Antonio Spurs,Boston Celtics,Los Angeles Lakers*2,Dallas Mavericks,Miami Heat*2,San Antonio Spurs,Golden State Warriors,Cleveland Cavaliers,Golden State Warriors*2,Toronto Raptors,Los Angeles Lakers,Milwaukee Bucks,Golden State Warriors,Denver Nuggets,Boston Celtics,Oklahoma City Thunder' },
+  { id: 'mvp', sport: 'basketball', ask: 'An NBA regular season MVP', base: 11, from: 1956, to: 2025, winners: 'Bob Pettit,Bob Cousy,Bill Russell,Bob Pettit,Wilt Chamberlain,Bill Russell*3,Oscar Robertson,Bill Russell,Wilt Chamberlain*3,Wes Unseld,Willis Reed,Kareem Abdul-Jabbar*2,Dave Cowens,Kareem Abdul-Jabbar,Bob McAdoo,Kareem Abdul-Jabbar*2,Bill Walton,Moses Malone,Kareem Abdul-Jabbar,Julius Erving,Moses Malone*2,Larry Bird*3,Magic Johnson,Michael Jordan,Magic Johnson*2,Michael Jordan*2,Charles Barkley,Hakeem Olajuwon,David Robinson,Michael Jordan,Karl Malone,Michael Jordan,Karl Malone,Shaquille O Neal,Allen Iverson,Tim Duncan*2,Kevin Garnett,Steve Nash*2,Dirk Nowitzki,Kobe Bryant,LeBron James*2,Derrick Rose,LeBron James*2,Kevin Durant,Stephen Curry*2,Russell Westbrook,James Harden,Giannis Antetokounmpo*2,Nikola Jokic*2,Joel Embiid,Nikola Jokic,Shai Gilgeous-Alexander' },
+  { id: 'f1d', sport: 'f1', ask: "A Formula 1 drivers' champion", base: 13, from: 1950, to: 2025, winners: 'Giuseppe Farina,Juan Manuel Fangio,Alberto Ascari*2,Juan Manuel Fangio*4,Mike Hawthorn,Jack Brabham*2,Phil Hill,Graham Hill,Jim Clark,John Surtees,Jim Clark,Jack Brabham,Denny Hulme,Graham Hill,Jackie Stewart,Jochen Rindt,Jackie Stewart,Emerson Fittipaldi,Jackie Stewart,Emerson Fittipaldi,Niki Lauda,James Hunt,Niki Lauda,Mario Andretti,Jody Scheckter,Alan Jones,Nelson Piquet,Keke Rosberg,Nelson Piquet,Niki Lauda,Alain Prost*2,Nelson Piquet,Ayrton Senna,Alain Prost,Ayrton Senna*2,Nigel Mansell,Alain Prost,Michael Schumacher*2,Damon Hill,Jacques Villeneuve,Mika Hakkinen*2,Michael Schumacher*5,Fernando Alonso*2,Kimi Raikkonen,Lewis Hamilton,Jenson Button,Sebastian Vettel*4,Lewis Hamilton*2,Nico Rosberg,Lewis Hamilton*4,Max Verstappen*4,Lando Norris' },
+  { id: 'f1c', sport: 'f1', ask: "A Formula 1 constructors' champion", base: 14, from: 1958, to: 2025, winners: 'Vanwall,Cooper*2,Ferrari,BRM,Lotus,Ferrari,Lotus,Brabham*2,Lotus,Matra,Lotus,Tyrrell,Lotus*2,McLaren,Ferrari*3,Lotus,Ferrari,Williams*2,Ferrari*2,McLaren*2,Williams*2,McLaren*4,Williams*3,Benetton,Williams*2,McLaren,Ferrari*6,Renault*2,Ferrari*2,Brawn,Red Bull*4,Mercedes*8,Red Bull*2,McLaren*2' },
+  { id: 'gp', sport: 'motogp', ask: 'A premier class motorcycle world champion', base: 15, from: 1949, to: 2025, winners: 'Leslie Graham,Umberto Masetti,Geoff Duke,Umberto Masetti,Geoff Duke*3,John Surtees,Libero Liberati,John Surtees*3,Gary Hocking,Mike Hailwood*4,Giacomo Agostini*7,Phil Read*2,Giacomo Agostini,Barry Sheene*2,Kenny Roberts*3,Marco Lucchinelli,Franco Uncini,Freddie Spencer,Eddie Lawson,Freddie Spencer,Eddie Lawson,Wayne Gardner,Eddie Lawson*2,Wayne Rainey*3,Kevin Schwantz,Mick Doohan*5,Alex Criville,Kenny Roberts Jr,Valentino Rossi*5,Nicky Hayden,Casey Stoner,Valentino Rossi*2,Jorge Lorenzo,Casey Stoner,Jorge Lorenzo,Marc Marquez*2,Jorge Lorenzo,Marc Marquez*4,Joan Mir,Fabio Quartararo,Francesco Bagnaia*2,Jorge Martin,Marc Marquez' },
+  { id: 'wim', sport: 'tennis', ask: "A men's Wimbledon champion", base: 16, from: 1968, to: 2025, winners: 'Rod Laver*2,John Newcombe*2,Stan Smith,Jan Kodes,Jimmy Connors,Arthur Ashe,Bjorn Borg*5,John McEnroe,Jimmy Connors,John McEnroe*2,Boris Becker*2,Pat Cash,Stefan Edberg,Boris Becker,Stefan Edberg,Michael Stich,Andre Agassi,Pete Sampras*3,Richard Krajicek,Pete Sampras*4,Goran Ivanisevic,Lleyton Hewitt,Roger Federer*5,Rafael Nadal,Roger Federer,Rafael Nadal,Novak Djokovic,Roger Federer,Andy Murray,Novak Djokovic*2,Andy Murray,Roger Federer,Novak Djokovic*2,-,Novak Djokovic*2,Carlos Alcaraz*2,Jannik Sinner' },
+  { id: 'wimw', sport: 'tennis', ask: "A women's Wimbledon champion", base: 17, from: 1968, to: 2025, winners: 'Billie Jean King,Ann Jones,Margaret Court,Evonne Goolagong,Billie Jean King*2,Chris Evert,Billie Jean King,Chris Evert,Virginia Wade,Martina Navratilova*2,Evonne Goolagong,Chris Evert,Martina Navratilova*6,Steffi Graf*2,Martina Navratilova,Steffi Graf*3,Conchita Martinez,Steffi Graf*2,Martina Hingis,Jana Novotna,Lindsay Davenport,Venus Williams*2,Serena Williams*2,Maria Sharapova,Venus Williams,Amelie Mauresmo,Venus Williams*2,Serena Williams*2,Petra Kvitova,Serena Williams,Marion Bartoli,Petra Kvitova,Serena Williams*2,Garbine Muguruza,Angelique Kerber,Simona Halep,-,Ashleigh Barty,Elena Rybakina,Marketa Vondrousova,Barbora Krejcikova,Iga Swiatek' },
+  { id: 'rg', sport: 'tennis', ask: "A men's French Open champion", base: -1, from: 1968, to: 2025, winners: 'Ken Rosewall,Rod Laver,Jan Kodes*2,Andres Gimeno,Ilie Nastase,Bjorn Borg*2,Adriano Panatta,Guillermo Vilas,Bjorn Borg*4,Mats Wilander,Yannick Noah,Ivan Lendl,Mats Wilander,Ivan Lendl*2,Mats Wilander,Michael Chang,Andres Gomez,Jim Courier*2,Sergi Bruguera*2,Thomas Muster,Yevgeny Kafelnikov,Gustavo Kuerten,Carlos Moya,Andre Agassi,Gustavo Kuerten*2,Albert Costa,Juan Carlos Ferrero,Gaston Gaudio,Rafael Nadal*4,Roger Federer,Rafael Nadal*5,Stan Wawrinka,Novak Djokovic,Rafael Nadal*4,Novak Djokovic,Rafael Nadal,Novak Djokovic,Carlos Alcaraz*2' },
+  { id: 'uso', sport: 'tennis', ask: "A men's US Open champion", base: -1, from: 1968, to: 2025, winners: 'Arthur Ashe,Rod Laver,Ken Rosewall,Stan Smith,Ilie Nastase,John Newcombe,Jimmy Connors,Manuel Orantes,Jimmy Connors,Guillermo Vilas,Jimmy Connors,John McEnroe*3,Jimmy Connors*2,John McEnroe,Ivan Lendl*3,Mats Wilander,Boris Becker,Pete Sampras,Stefan Edberg*2,Pete Sampras,Andre Agassi,Pete Sampras*2,Patrick Rafter*2,Andre Agassi,Marat Safin,Lleyton Hewitt,Pete Sampras,Andy Roddick,Roger Federer*5,Juan Martin del Potro,Rafael Nadal,Novak Djokovic,Andy Murray,Rafael Nadal,Marin Cilic,Novak Djokovic,Stan Wawrinka,Rafael Nadal,Novak Djokovic,Rafael Nadal,Dominic Thiem,Daniil Medvedev,Carlos Alcaraz,Novak Djokovic,Jannik Sinner,Carlos Alcaraz' },
+];
+
+/** How obscure the players are who only appear in the French and US Open histories. */
+const EXTRA: Record<string, Points> = Object.fromEntries(
+  ([[100, 'Andres Gimeno,Manuel Orantes,Andres Gomez,Albert Costa,Gaston Gaudio'], [75, 'Ken Rosewall,Adriano Panatta,Sergi Bruguera,Thomas Muster,Yevgeny Kafelnikov,Carlos Moya'], [50, 'Ilie Nastase,Guillermo Vilas,Yannick Noah,Michael Chang,Jim Courier,Juan Carlos Ferrero,Patrick Rafter,Marat Safin,Juan Martin del Potro,Marin Cilic,Dominic Thiem'], [25, 'Mats Wilander,Ivan Lendl,Gustavo Kuerten,Stan Wawrinka,Andy Roddick,Daniil Medvedev']] as [Points, string][]).flatMap(([p, names]) => names.split(',').map((n) => [n, p])),
+);
+
+export const years = (winners: string) => winners.split(',').flatMap((w) => { const [name, n] = w.split('*'); return Array<string>(Number(n ?? 1)).fill(name); });
+
+function built(x: Series): Question[] {
+  const list = years(x.winners);
+  // the same player or club keeps the fame rating it has in every question
+  const known = new Map<string, Answer>();
+  for (const q of CLASSIC.filter((c) => c.sport === x.sport)) for (const a of q.answers) known.set(a.name, a);
+  if (x.base >= 0) for (const a of CLASSIC[x.base].answers) known.set(a.name, a);
+  const answer = (name: string): Answer => {
+    const k = known.get(name);
+    const full = norm(name);
+    return { name, keys: k?.keys ?? [full, full.split(' ').pop()!], points: k?.points ?? EXTRA[name] ?? 50 };
+  };
+
+  const out: Question[] = [];
+  // the hand-written question already covers this list
+  const seen = new Set<string>(x.base >= 0 ? [CLASSIC[x.base].answers.map((a) => a.name).sort().join()] : []);
+  const add = (suffix: string, from: number, to: number, keep: (wins: number) => boolean = () => true) => {
+    const wins = new Map<string, number>();
+    list.forEach((n, i) => {
+      const year = x.when?.[i] ?? x.from + i;
+      if (year >= from && year <= to && n !== '-') wins.set(n, (wins.get(n) ?? 0) + 1);
+    });
+    const names = [...wins.keys()].filter((n) => keep(wins.get(n)!));
+    const signature = [...names].sort().join();
+    if (names.length < 3 || seen.has(signature)) return;
+    seen.add(signature);
+    const answers = names.map(answer);
+    // the rarest answer in any question is worth full marks
+    const top = Math.max(...answers.map((a) => a.points));
+    out.push({ id: `${x.id}:${suffix}:${from}-${to}`, sport: x.sport, q: `${x.ask}${suffix} from ${from} to ${to}`, answers: answers.map((a) => (a.points === top && top >= 50 ? { ...a, points: 100 as Points } : a)) });
+  };
+
+  const first = Math.ceil(x.from / 5) * 5;
+  for (const span of [10, 15, 20, 30]) for (let y = first; y + span - 1 <= x.to; y += 5) add('', y, y + span - 1);
+  for (let y = first + 10; y < x.to - 5; y += 5) {
+    add('', y, x.to);
+    add('', x.from, y - 1);
+  }
+  for (const [from, to] of [[x.from, x.to], [1970, x.to], [1980, x.to], [1990, x.to], [2000, x.to], [x.from, 1989], [x.from, 1999]]) {
+    if (from < x.from) continue;
+    add(' who won it more than once', from, to, (n) => n > 1);
+    add(' who won it exactly once', from, to, (n) => n === 1);
+  }
+  return out;
+}
+
+export const QUESTIONS: Question[] = [...CLASSIC.map((q, i) => ({ ...q, id: `c${i}` })), ...SERIES.flatMap(built)];
+export const HISTORIES = SERIES;
+
 /** One typo in a longer word, two in a very long one. */
 function close(a: string, b: string) {
   const max = b.length >= 10 ? 2 : b.length >= 5 ? 1 : 0;
@@ -95,11 +173,33 @@ export function judge(question: Question, typed: string): Verdict {
   return { kind: found.length ? 'unclear' : 'wrong' };
 }
 
-/** `n` questions in random order, taking the sports in turn so one sport cannot fill the game. */
-export function draw(n: number): Question[] {
+/**
+ * `n` questions, taking the sports in turn. Ones not yet asked come first, and one game never has two
+ * from the same history.
+ */
+export function draw(n: number, seen: ReadonlySet<string> = new Set()): Question[] {
   const shuffle = <T>(a: T[]) => a.map((x) => [Math.random(), x] as const).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
-  const piles = shuffle([...new Set(QUESTIONS.map((q) => q.sport))]).map((s) => shuffle(QUESTIONS.filter((q) => q.sport === s)));
+  const family = (q: Question) => (q.id!.startsWith('c') ? q.id! : q.id!.split(':')[0]);
+  const used = new Set<string>();
+  const sports = shuffle([...new Set(QUESTIONS.map((q) => q.sport))]);
+  // sorted so that popping takes unseen questions first
+  const piles = sports.map((s) => shuffle(QUESTIONS.filter((q) => q.sport === s)).sort((a, b) => Number(!seen.has(a.id!)) - Number(!seen.has(b.id!))));
   const out: Question[] = [];
-  while (out.length < n && piles.some((p) => p.length)) for (const p of piles) if (p.length && out.length < n) out.push(p.pop()!);
+  const fresh = (p: Question[]) => p.length > 0 && !seen.has(p[p.length - 1].id!);
+  while (out.length < n && piles.some((p) => p.length)) {
+    // a sport with nothing new left sits out while others still have new questions
+    const turn = piles.some(fresh) ? piles.filter(fresh) : piles;
+    for (const p of turn) {
+      if (out.length >= n) break;
+      let i = p.length - 1;
+      while (i >= 0 && used.has(family(p[i]))) i--;
+      // a new question matters more than variety
+      if (i < 0 || (seen.has(p[i].id!) && fresh(p))) i = p.length - 1;
+      if (i < 0) continue;
+      const [q] = p.splice(i, 1);
+      used.add(family(q));
+      out.push(q);
+    }
+  }
   return shuffle(out);
 }
