@@ -62,7 +62,6 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
   const theme = useTheme();
   // a live refraction shader on every card makes scrolling stutter, so cards use plain glass unless asked
   const level = useStore((s) => s.glass);
-  const smooth = useStore((s) => s.smooth);
   const xmas = useStore((s) => !!s.beforeXmas);
   const global = useStore((s) => s.surface);
   const own = useStore((s) => s.overrides[kind]);
@@ -74,8 +73,7 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
   // A tint marks a selection or a special surface, so it keeps the original rendering and stays visible.
   const look = color ? 'auto' : sf.style;
   const fill = (backgroundColor: string) => <View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor }]} />;
-  // the live shader re-renders on every scrolled frame, so Smooth mode never runs it (previews still do)
-  const glass = plain || (smooth && !preview)
+  const glass = plain
     ? false
     : look === 'glass'
     ? level !== 'off' || !!preview
@@ -93,8 +91,7 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
         reducedTransparencyFallbackColor={theme.base}
       />
     );
-  } else if (smooth && kind === 'nav' && !color && (look === 'auto' || look === 'glass')) inner = fill(rgba(mix(theme.base, '#FFFFFF', 0.1), 0.97)); // content scrolls under it
-  else if (look === 'auto' || look === 'glass') inner = fill(color ?? (sf.color ? rgba(sf.color, 0.45) : variant === 'flat' ? theme.glassFlat : theme.glassDeep));
+  } else if (look === 'auto' || look === 'glass') inner = fill(color ?? (sf.color ? rgba(sf.color, 0.45) : variant === 'flat' ? theme.glassFlat : theme.glassDeep));
   else if (look === 'solid') inner = fill(paint);
   else if (look === 'opaque') inner = fill(rgba(paint, 0.92));
   else if (look === 'translucent') inner = fill(rgba(paint, STRENGTH[sf.strength]));

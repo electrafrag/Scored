@@ -39,7 +39,7 @@ function Appearance() {
       </Section>
       <Section title="Liquid glass">
         <Chips<'bar' | 'cards' | 'all' | 'off'> items={[{ id: 'bar', label: 'Bar only' }, { id: 'cards', label: 'Main cards' }, { id: 'all', label: 'Everywhere' }, { id: 'off', label: 'Off' }]} value={glass} onChange={(v) => patch({ glass: v })} />
-        <T k="caption" style={{ marginTop: 10, marginHorizontal: 4 }}>Liquid glass shows only with Smooth mode off. Bar only is the lightest choice.</T>
+        <T k="caption" style={{ marginTop: 10, marginHorizontal: 4 }}>Bar only is the lightest choice.</T>
       </Section>
     </>
   );
@@ -147,18 +147,6 @@ function About() {
   );
 }
 
-/** Sits above the looks that Smooth mode overrides, so no control there silently does nothing. */
-function SmoothSwitch() {
-  const smooth = useStore((s) => s.smooth);
-  return (
-    <View style={{ marginBottom: 6 }}>
-      <Group>
-        <SettingsRow label="Smooth mode" detail={smooth ? 'On: the background moves, but live glass and entrance effects are off. Turn off to use those.' : 'Off: all effects run. Turn on if the app stutters.'} value={smooth} onValue={(v) => patch({ smooth: v })} />
-      </Group>
-    </View>
-  );
-}
-
 const SECTIONS: Record<string, [string, React.ComponentType]> = {
   appearance: ['Appearance', Appearance],
   cards: ['Card styles', CardStyles],
@@ -181,7 +169,6 @@ export default function SettingsSection() {
   }, [scale]);
   return (
     <Screen title={title} back>
-      {['appearance', 'cards', 'motion'].includes(section) ? <SmoothSwitch /> : null}
       {ready ? <Body key={section} /> : null}
     </Screen>
   );

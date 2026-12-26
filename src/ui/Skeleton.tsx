@@ -1,6 +1,5 @@
-import React, { useEffect } from 'react';
-import { DimensionValue, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import React, { useEffect, useRef } from 'react';
+import { Animated, DimensionValue, View } from 'react-native';
 import { T } from './Text';
 import { Glass } from './Glass';
 import { Press } from './Press';
@@ -10,13 +9,16 @@ import { useMotion } from '@/state/useMotion';
 import { useTheme } from '@/theme/theme';
 
 export function Skeleton({ h = 16, w = '100%', r = 10 }: { h?: number; w?: DimensionValue; r?: number }) {
-  const o = useSharedValue(0.35);
+  const o = useRef(new Animated.Value(0.35)).current;
   const { shimmer } = useMotion();
   useEffect(() => {
-    o.value = shimmer ? withRepeat(withTiming(0.8, { duration: 900 }), -1, true) : 0.55;
+    if (!shimmer) return o.setValue(0.55);
+    const fade = (toValue: number) => Animated.timing(o, { toValue, duration: 900, useNativeDriver: true, isInteraction: false });
+    const a = Animated.loop(Animated.sequence([fade(0.8), fade(0.35)]));
+    a.start();
+    return () => a.stop();
   }, [o, shimmer]);
-  const a = useAnimatedStyle(() => ({ opacity: o.value }));
-  return <Animated.View style={[{ height: h, width: w, borderRadius: r, backgroundColor: line(0.12) }, a]} />;
+  return <Animated.View style={{ height: h, width: w, borderRadius: r, backgroundColor: line(0.12), opacity: o }} />;
 }
 
 export function SkeletonList({ rows = 5, h = 64 }: { rows?: number; h?: number }) {
