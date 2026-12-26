@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard, Share, TextInput, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { PACKS, QUESTIONS, Question, TIERS, daily, draw, judge, packQuestions } from '@/data/scorium';
+import { PACKS, QUESTIONS, Question, daily, draw, judge, packQuestions } from '@/data/scorium';
 import { SPORTS } from '@/data/types';
 import { readJson, writeJson } from '@/data/storage';
 import { useTheme } from '@/theme/theme';
@@ -14,7 +14,7 @@ import { Screen, Section } from '@/ui/Screen';
 import { T } from '@/ui/Text';
 
 const SHOTS = 7;
-const PACK_SHOTS = 14;
+const PACK_SHOTS = 10;
 const PREVIEW = 3;
 const SECONDS = 25;
 const SEEN = 'scoriu:seen';
@@ -45,23 +45,20 @@ function Button({ label, onPress, quiet }: { label: string; onPress: () => void;
 /** Every accepted answer, rarest first. */
 function Board({ question }: { question: Question }) {
   return (
-    <View style={{ gap: 8 }}>
-      {TIERS.map((tier) => {
-        const names = question.answers.filter((a) => a.points === tier).map((a) => a.name);
-        return names.length ? (
-          <View key={tier} style={{ flexDirection: 'row', gap: 10 }}>
-            <T k="headline" style={{ width: 34, fontSize: 13, color: tier === 100 ? GOLD : colors.ink }}>{tier}</T>
-            <T k="body" style={{ flex: 1, fontSize: 13 }}>{names.join(', ')}</T>
-          </View>
-        ) : null;
-      })}
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+      {[...question.answers].sort((a, b) => b.points - a.points).map((a) => (
+        <View key={a.name} style={{ width: '50%', flexDirection: 'row', gap: 8, paddingVertical: 4, paddingRight: 8 }}>
+          <T k="headline" style={{ width: 28, fontSize: 13, color: a.points >= 90 ? GOLD : colors.ink }}>{a.points}</T>
+          <T k="body" numberOfLines={2} style={{ flex: 1, fontSize: 13 }}>{a.name}</T>
+        </View>
+      ))}
     </View>
   );
 }
 
 export default function Scorium() {
   const theme = useTheme();
-  const width = useWindowDimensions().width - 36 - 20;
+  const width = useWindowDimensions().width - 36;
   const focused = useIsFocused();
   const [game, setGame] = useState<Game | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -207,7 +204,7 @@ export default function Scorium() {
                     <T k="headline" style={{ fontSize: 14 }}>{x.answer ?? 'Missed'}</T>
                     <T k="caption" style={{ color: theme.accentSoft }}>{board === i ? 'Hide answers' : 'All answers'}</T>
                   </View>
-                  <T k="headline" style={{ color: x.points === 100 ? GOLD : colors.ink }}>{x.points}</T>
+                  <T k="headline" style={{ color: x.points >= 90 ? GOLD : colors.ink }}>{x.points}</T>
                 </Press>
                 {board === i ? <Board question={q} /> : null}
               </View>
@@ -249,18 +246,16 @@ export default function Scorium() {
               </>
             )}
           </Glass>
-          <Glass variant="frost" radius={28} contentStyle={{ padding: 10, gap: 10 }}>
-            <FreeKick width={width} shot={shot} accent={theme.accent} />
-            {shot ? (
-              <View style={{ padding: 6, gap: 10 }}>
-                <T k="title" style={{ textAlign: 'center', color: shot.points === 100 ? GOLD : colors.ink }}>+{shot.points}</T>
+          <FreeKick width={width} shot={shot} />
+          {shot ? (
+            <Glass variant="frost" radius={28} contentStyle={{ padding: 16, gap: 10 }}>
+                <T k="title" style={{ textAlign: 'center', color: shot.points >= 90 ? GOLD : colors.ink }}>+{shot.points}</T>
                 <T k="body" style={{ textAlign: 'center' }}>{turns[turns.length - 1]?.answer ?? 'No answer'}</T>
                 <Button label={turns.length >= game.questions.length ? 'See result' : 'Next shot'} onPress={reset} />
                 <Button quiet label={board === at ? 'Hide answers' : 'All answers'} onPress={() => setBoard(board === at ? null : at)} />
                 {board === at ? <Board question={question} /> : null}
-              </View>
-            ) : null}
-          </Glass>
+            </Glass>
+          ) : null}
           <Press onPress={() => setGame(null)} style={{ alignSelf: 'center', padding: 8 }}>
             <T k="caption">Leave game</T>
           </Press>

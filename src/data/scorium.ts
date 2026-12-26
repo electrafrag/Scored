@@ -6,8 +6,8 @@
 import type { Sport } from './types';
 
 export const TIERS = [100, 75, 50, 25, 10] as const;
-export type Points = (typeof TIERS)[number];
-export type Answer = { name: string; keys: string[]; points: Points };
+export type Points = (typeof TIERS)[number]; // the rarity band an answer is filed in
+export type Answer = { name: string; keys: string[]; points: number };
 export type Question = { id?: string; sport: Sport; q: string; answers: Answer[] };
 
 /** Lower case, no accents or punctuation. */
@@ -67,6 +67,16 @@ const CLASSIC: Question[] = [
     'Jan Kodes;Richard Krajicek', 'Stan Smith;John Newcombe;Pat Cash;Michael Stich', 'Arthur Ashe;Rod Laver;Jimmy Connors;Stefan Edberg;Goran Ivanisevic;Lleyton Hewitt', 'Bjorn Borg;John McEnroe;Boris Becker;Andre Agassi;Pete Sampras;Andy Murray', 'Roger Federer;Rafael Nadal|Rafa;Novak Djokovic;Carlos Alcaraz;Jannik Sinner'),
   make('tennis', "A women's Wimbledon singles champion from 1968 to 2025",
     'Ann Jones;Conchita Martinez;Marion Bartoli', 'Evonne Goolagong|Cawley;Virginia Wade;Jana Novotna;Marketa Vondrousova;Barbora Krejcikova', 'Margaret Court;Lindsay Davenport;Amelie Mauresmo;Garbine Muguruza;Elena Rybakina;Ashleigh Barty|Ash Barty;Billie Jean King;Petra Kvitova', 'Chris Evert;Martina Hingis;Angelique Kerber;Simona Halep;Iga Swiatek', 'Martina Navratilova;Steffi Graf;Serena Williams|Serena;Venus Williams|Venus;Maria Sharapova'),
+  make('football', 'A club that has won the UEFA Cup or Europa League from 1990 to 2025',
+    'CSKA Moscow|CSKA;Shakhtar Donetsk|Shakhtar;Zenit|Zenit St Petersburg;Villarreal', 'Schalke|Schalke 04;Parma;Galatasaray;Feyenoord;Atalanta', 'Valencia;Eintracht Frankfurt|Frankfurt|Eintracht;Ajax;Tottenham|Spurs', 'Juventus|Juve;Porto;Atletico Madrid|Atletico|Atleti;Bayern Munich|Bayern', 'Sevilla;Chelsea;Liverpool;Inter Milan|Inter;Manchester United|Man United|Man Utd'),
+  make('football', 'A club that has won the Copa Libertadores',
+    'Argentinos Juniors;Once Caldas;LDU Quito|LDU;Velez Sarsfield|Velez', 'Vasco da Gama|Vasco;Colo-Colo|Colo Colo;Botafogo;Atletico Nacional;San Lorenzo', 'Olimpia;Nacional;Cruzeiro;Internacional;Atletico Mineiro;Corinthians;Fluminense;Racing Club|Racing', 'Independiente;Estudiantes;Penarol;Gremio;Sao Paulo;Santos;Palmeiras', 'Boca Juniors|Boca;River Plate|River;Flamengo'),
+  make('football', 'A club that has won the FA Cup from 1990 to 2025',
+    'Wigan Athletic|Wigan;Portsmouth', 'Crystal Palace|Palace;Everton;Leicester City|Leicester', 'Tottenham|Spurs', 'Liverpool;Manchester City|Man City', 'Arsenal;Chelsea;Manchester United|Man United|Man Utd'),
+  make('football', "A nation that has won the men's Copa America",
+    'Bolivia', 'Paraguay;Peru', 'Colombia;Chile', '', 'Brazil;Argentina;Uruguay'),
+  make('football', 'A nation that has won the Africa Cup of Nations',
+    'Sudan;Ethiopia', 'DR Congo;Congo;Zambia', 'Tunisia;Algeria;South Africa', 'Morocco;Ghana;Ivory Coast|Cote d Ivoire', 'Egypt;Cameroon;Nigeria;Senegal'),
 ];
 
 /*
@@ -127,7 +137,7 @@ function built(x: Series): Question[] {
     const answers = names.map(answer);
     // the rarest answer in any question is worth full marks
     const top = Math.max(...answers.map((a) => a.points));
-    out.push({ id: `${x.id}:${suffix}:${from}-${to}`, sport: x.sport, q: `${x.ask}${suffix} from ${from} to ${to}`, answers: answers.map((a) => (a.points === top && top >= 50 ? { ...a, points: 100 as Points } : a)) });
+    out.push({ id: `${x.id}:${suffix}:${from}-${to}`, sport: x.sport, q: `${x.ask}${suffix} from ${from} to ${to}`, answers: answers.map((a) => (a.points === top && top >= 50 ? { ...a, points: 100 } : a)) });
   };
 
   const first = Math.ceil(x.from / 5) * 5;
@@ -144,7 +154,24 @@ function built(x: Series): Question[] {
   return out;
 }
 
-export const QUESTIONS: Question[] = [...CLASSIC.map((q, i) => ({ ...q, id: `c${i}` })), ...SERIES.flatMap(built)];
+/* Each rarity band is spread into uneven scores, fixed per name. Only the rarest answer of a question gets 100. */
+const RANGE: Record<number, [number, number]> = { 100: [91, 99], 75: [71, 89], 50: [46, 69], 25: [23, 44], 10: [6, 19] };
+const hash = (s: string) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+
+function scored(q: Question): Question {
+  const rarest = q.answers.filter((a) => a.points === 100).sort((a, b) => hash(b.name) - hash(a.name))[0];
+  return {
+    ...q,
+    answers: q.answers.map((a) => {
+      const [lo, hi] = RANGE[a.points];
+      let v = lo + (hash(a.name) % (hi - lo + 1));
+      if (v % 5 === 0) v += 1;
+      return { ...a, points: a === rarest ? 100 : v };
+    }),
+  };
+}
+
+export const QUESTIONS: Question[] = [...CLASSIC.map((q, i) => ({ ...q, id: `c${i}` })), ...SERIES.flatMap(built)].map(scored);
 export const HISTORIES = SERIES;
 
 /** One typo in a longer word, two in a very long one. */
@@ -173,31 +200,36 @@ export function judge(question: Question, typed: string): Verdict {
   return { kind: found.length ? 'unclear' : 'wrong' };
 }
 
+/** Which hand-written question each history belongs with, so both count as one competition. */
+const SAME: Record<string, number> = { wc: 0, euro: 1, ucl: 3, pl: 4, bdo: 9, nba: 10, mvp: 11, f1d: 13, f1c: 14, gp: 15, wim: 16, wimw: 17 };
+export const topic = (q: Question) => {
+  if (q.id!.startsWith('c')) return q.id!;
+  const series = q.id!.split(':')[0];
+  return series in SAME ? `c${SAME[series]}` : series;
+};
+
 /**
- * `n` questions, taking the sports in turn. Ones not yet asked come first, and one game never has two
- * from the same history.
+ * `n` questions, taking the sports in turn. Within a sport the competition used least in this game goes
+ * next, so one trophy cannot take over a round, and questions not asked before come first.
  */
 export function draw(n: number, seen: ReadonlySet<string> = new Set(), pool: Question[] = QUESTIONS, random: () => number = Math.random): Question[] {
   const shuffle = <T>(a: T[]) => a.map((x) => [random(), x] as const).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
-  const family = (q: Question) => (q.id!.startsWith('c') ? q.id! : q.id!.split(':')[0]);
-  const used = new Set<string>();
-  const sports = shuffle([...new Set(pool.map((q) => q.sport))]);
-  // sorted so that popping takes unseen questions first
-  const piles = sports.map((s) => shuffle(pool.filter((q) => q.sport === s)).sort((a, b) => Number(!seen.has(a.id!)) - Number(!seen.has(b.id!))));
+  const piles = shuffle([...new Set(pool.map((q) => q.sport))]).map((s) => shuffle(pool.filter((q) => q.sport === s)));
+  const used = new Map<string, number>();
   const out: Question[] = [];
-  const fresh = (p: Question[]) => p.length > 0 && !seen.has(p[p.length - 1].id!);
   while (out.length < n && piles.some((p) => p.length)) {
-    // a sport with nothing new left sits out while others still have new questions
-    const turn = piles.some(fresh) ? piles.filter(fresh) : piles;
-    for (const p of turn) {
-      if (out.length >= n) break;
-      let i = p.length - 1;
-      while (i >= 0 && used.has(family(p[i]))) i--;
-      // a new question matters more than variety
-      if (i < 0 || (seen.has(p[i].id!) && fresh(p))) i = p.length - 1;
-      if (i < 0) continue;
-      const [q] = p.splice(i, 1);
-      used.add(family(q));
+    for (const p of piles) {
+      if (out.length >= n || !p.length) continue;
+      const least = Math.min(...p.map((q) => used.get(topic(q)) ?? 0));
+      const open = p.filter((q) => (used.get(topic(q)) ?? 0) === least);
+      // pick the competition first, so one with hundreds of variants is no likelier than one with a single question
+      const unseen = open.filter((q) => !seen.has(q.id!));
+      const from = unseen.length ? unseen : open;
+      const topics = [...new Set(from.map(topic))];
+      const chosen = topics[Math.floor(random() * topics.length)];
+      const q = from.find((x) => topic(x) === chosen)!;
+      p.splice(p.indexOf(q), 1);
+      used.set(chosen, (used.get(chosen) ?? 0) + 1);
       out.push(q);
     }
   }
@@ -206,7 +238,7 @@ export function draw(n: number, seen: ReadonlySet<string> = new Set(), pool: Que
 
 const PACK_OF: Record<string, string> = { wc: 'nations', euro: 'nations', ucl: 'clubs', pl: 'clubs', bdo: 'bdo', nba: 'basketball', mvp: 'basketball', f1d: 'f1', f1c: 'f1', gp: 'motogp', wim: 'tennis', wimw: 'tennis', rg: 'tennis', uso: 'tennis' };
 // the hand-written questions, in order
-const CLASSIC_PACK = ['nations', 'nations', 'nations', 'clubs', 'clubs', 'clubs', 'clubs', 'clubs', 'clubs', 'bdo', 'basketball', 'basketball', 'basketball', 'f1', 'f1', 'motogp', 'tennis', 'tennis'];
+const CLASSIC_PACK = ['nations', 'nations', 'nations', 'clubs', 'clubs', 'clubs', 'clubs', 'clubs', 'clubs', 'bdo', 'basketball', 'basketball', 'basketball', 'f1', 'f1', 'motogp', 'tennis', 'tennis', 'clubs', 'clubs', 'clubs', 'nations', 'nations'];
 
 export const PACKS = [
   { id: 'clubs', label: 'Club champions' },
