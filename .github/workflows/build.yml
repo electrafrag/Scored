@@ -1,4 +1,4 @@
-name: Build APK
+name: Build APK and IPA
 on:
   push:
     branches: [main]
@@ -61,3 +61,57 @@ jobs:
           TAG="v2.0.${{ github.run_number }}"
           cp android/app/build/outputs/apk/release/app-release.apk "Scored-$TAG.apk"
           gh release create "$TAG" "Scored-$TAG.apk" --title "Scored $TAG" --notes "Automated build of commit ${GITHUB_SHA::7}."
+
+  # iPhone build. It is unsigned: whoever installs it signs it with their own Apple ID (Sideloadly, AltStore).
+  ipa:
+    needs: apk
+    runs-on: macos-26
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_API_SPORTS_KEY: ${{ secrets.API_SPORTS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+
+      - name: Use the newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | grep -vi beta | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Market values
+        run: python3 scripts/values.py || echo '::warning::market values unavailable'
+
+      - name: Stamp build number
+        run: |
+          node -e "
+          const fs=require('fs');const a=JSON.parse(fs.readFileSync('app.json'));
+          a.expo.version='2.0.${{ github.run_number }}';
+          a.expo.ios.buildNumber='${{ github.run_number }}';
+          fs.writeFileSync('app.json',JSON.stringify(a,null,2));"
+
+      - name: Generate native project
+        run: npx expo prebuild --platform ios --no-install --clean
+
+      - name: Install pods
+        working-directory: ios
+        run: pod install
+
+      - name: Build unsigned app
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Scored.xcworkspace -scheme Scored -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee xcodebuild.log | grep -E "error:|BUILD " || { tail -60 xcodebuild.log; exit 1; }
+
+      - name: Add the IPA to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v2.0.${{ github.run_number }}"
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Scored.app Payload/
+          zip -qry "Scored-$TAG.ipa" Payload
+          gh release upload "$TAG" "Scored-$TAG.ipa" --clobber

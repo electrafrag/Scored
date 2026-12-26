@@ -11,6 +11,7 @@ import { SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from '@expo-google-fonts
 import { Backdrop } from '@/ui/Backdrop';
 import { TopScrim } from '@/ui/TopScrim';
 import { Launch } from '@/ui/Launch';
+import { UpdatePrompt } from '@/ui/UpdatePrompt';
 import { getState, hydrate, useStore } from '@/state/store';
 import { newsFor } from '@/data/espn';
 import { prune } from '@/data/cache';
@@ -76,6 +77,7 @@ export default function Root() {
             </Stack>
             <TopScrim />
           </View>
+          <UpdatePrompt />
           <Launch />
           </View>
         </BottomSheetModalProvider>
