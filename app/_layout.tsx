@@ -17,6 +17,7 @@ import { newsFor } from '@/data/espn';
 import { prune } from '@/data/cache';
 import { useScheme } from '@/theme/theme';
 import { applyScheme, colors } from '@/theme/tokens';
+import { applyLanguage } from '@/i18n';
 import { useMotion } from '@/state/useMotion';
 import { registerBackgroundAlerts, setupNotifications } from '@/services/alerts';
 
@@ -34,6 +35,8 @@ export default function Root() {
   // set before anything below renders, so every screen reads the right palette
   const scheme = useScheme();
   applyScheme(scheme);
+  const lang = useStore((s) => s.lang);
+  applyLanguage(lang);
 
   useEffect(() => {
     hydrate().then(() => {
@@ -61,7 +64,7 @@ export default function Root() {
       <SafeAreaProvider>
         <BottomSheetModalProvider>
           <View style={styles.root}>
-          <View key={scheme} style={[styles.root, { backgroundColor: colors.base }]}>
+          <View key={`${scheme}${lang}`} style={[styles.root, { backgroundColor: colors.base }]}>
             <Backdrop />
             <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
             <Stack

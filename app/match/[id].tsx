@@ -18,6 +18,7 @@ import { T } from '@/ui/Text';
 import { LiveDot } from '@/ui/LiveDot';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { StaleNote } from '@/ui/StaleNote';
+import { MatchExtras } from '@/ui/MatchExtras';
 import { statusText } from '@/ui/MatchRow';
 import { fitName } from '@/ui/names';
 import { useTheme } from '@/theme/theme';
@@ -130,6 +131,8 @@ export default function MatchScreen() {
               </View>
             ) : null}
           </Glass>
+
+          <MatchExtras key={m.id} m={m} />
 
           {m.leagueSlug === 'euroleague' || (!basketball && m.leagueSlug && m.leagueSlug !== 'all') ? (
             <Press onPress={() => r.push(basketball ? ('/euroleague' as never) : { pathname: '/league/[id]', params: { id: m.leagueSlug! } })} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingTop: 14 }}>

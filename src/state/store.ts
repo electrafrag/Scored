@@ -5,6 +5,7 @@ import type { Sport } from '@/data/types';
 import { AnimStyle, ColorMode, PRESETS, Speed, XMAS } from '@/theme/presets';
 import { HOME, HomeLayout, LAYOUTS, Layouts, MOTION, Motion, Overrides, SURFACE, Surface, cleanHome, cleanLayouts, cleanMotion, cleanOverrides, cleanSurface } from '@/theme/look';
 import type { UserPreset } from './presets';
+import type { Prediction } from '@/data/predict';
 
 export type FavTeam = { id: number | string; name: string; logo?: string | null; source: 'espn' | 'api'; league?: string };
 export type FavPlayer = { id: number; name: string; photo?: string | null; sport?: 'football' | 'basketball'; league?: string };
@@ -38,6 +39,9 @@ export type State = {
   presets: UserPreset[];
   beforeXmas: Partial<State> | null; // what to go back to; set while the Christmas theme is on
   xmasOffered: boolean;
+  lang: string;
+  predictions: Record<string, Prediction>;
+  reminders: Record<string, string>; // match id to the scheduled notification
 };
 
 const initial: State = {
@@ -67,6 +71,9 @@ const initial: State = {
   presets: [],
   beforeXmas: null,
   xmasOffered: false,
+  lang: 'en',
+  predictions: {},
+  reminders: {},
 };
 
 let state: State = initial;

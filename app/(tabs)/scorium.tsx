@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Keyboard, Share, TextInput, View, useWindowDimensions } from 'react-native';
+import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { PACKS, QUESTIONS, Question, daily, draw, judge, packQuestions } from '@/data/scorium';
@@ -12,6 +12,8 @@ import { Glass } from '@/ui/Glass';
 import { FreeKick, Shot } from '@/ui/FreeKick';
 import { Press } from '@/ui/Press';
 import { Screen, Section } from '@/ui/Screen';
+import { ShareCard } from '@/ui/ShareCard';
+import { Streak, extend } from '@/data/predict';
 import { T } from '@/ui/Text';
 
 const SHOTS = 7;
@@ -19,6 +21,8 @@ const PACK_SHOTS = 10;
 const PREVIEW = 3;
 const SECONDS = 25;
 const SEEN = 'scoriu:seen';
+const STREAK = 'scorium:streak';
+const DUEL_SHOTS = 5; // each
 const DAILY = 'scorium:daily';
 const BEST = 'scorium:best';
 const GOLD = '#FFD54A';
@@ -29,7 +33,7 @@ const FOOTBALL = QUESTIONS.filter((q) => q.sport === 'football');
 const keyFor = (base: string, s: Scope) => (s === 'football' ? `${base}:football` : base);
 
 type Turn = { id: string; points: number; answer: string | null };
-type Game = { mode: 'daily' | 'unlimited' | 'pack'; scope: Scope; title: string; questions: Question[]; timed: boolean };
+type Game = { mode: 'daily' | 'unlimited' | 'pack' | 'duel'; scope: Scope; title: string; questions: Question[]; timed: boolean };
 type Saved = { date: string; turns: Turn[] };
 
 const today = () => {
@@ -79,6 +83,8 @@ export default function Scorium() {
   const [untimed, setUntimed] = useState(false);
   const [scope, setScope] = useState<Scope>('all');
   const shots = useRef(0);
+  const [streak, setStreak] = useState<Streak | null>(null);
+  const [card, setCard] = useState(false);
   const pool = scope === 'football' ? FOOTBALL : QUESTIONS;
   const packs = scope === 'football' ? PACKS.filter((p) => packQuestions(p.id).every((q) => q.sport === 'football')) : PACKS;
 
@@ -88,6 +94,9 @@ export default function Scorium() {
   const total = sum(turns);
   const todays = saved?.date === today() ? saved.turns : [];
 
+  useEffect(() => {
+    void readJson<Streak>(STREAK).then((v) => v && setStreak(v));
+  }, []);
   useEffect(() => {
     void readJson<Scope>(SCOPE).then((v) => v === 'football' && setScope('football'));
   }, []);
@@ -123,7 +132,7 @@ export default function Scorium() {
     const date = today();
     begin({ mode: 'daily', scope, title: scope === 'football' ? 'Football Daily' : 'Daily', questions: daily(date, SHOTS, pool), timed: true }, saved?.date === date ? saved.turns : []);
   };
-  const startFresh = async (mode: 'unlimited' | 'pack', title: string, from: Question[], n: number, timed: boolean) => {
+  const startFresh = async (mode: 'unlimited' | 'pack' | 'duel', title: string, from: Question[], n: number, timed: boolean) => {
     const seen = new Set((await readJson<string[]>(SEEN)) ?? []);
     const questions = draw(n, seen, from);
     const keep = seen.size > QUESTIONS.length - 60 ? [] : [...seen];
@@ -141,9 +150,14 @@ export default function Scorium() {
       const record = { date: today(), turns: next };
       setSaved(record);
       void writeJson(keyFor(DAILY, game.scope), record);
+      if (next.length >= game.questions.length) {
+        const s = extend(streak, record.date);
+        setStreak(s);
+        void writeJson(STREAK, s);
+      }
     }
     setTimeout(() => Haptics.notificationAsync(points ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => {}), 1500);
-  }, [question, game, turns]);
+  }, [question, game, turns, streak]);
 
   // three seconds to read the question, then the clock; both stop while another tab is showing
   useEffect(() => {
@@ -164,13 +178,16 @@ export default function Scorium() {
     setNote(v.kind === 'unclear' ? 'More than one match. Use the full name.' : `"${typed.trim()}" is not on the list. Try another.`);
     setTyped('');
   };
+  // in a duel the two players take turns, so even shots belong to the first
+  const scoreOf = (player: number) => sum(turns.filter((_, i) => i % 2 === player));
+  const duel = game?.mode === 'duel';
+  const winner = duel ? (scoreOf(0) === scoreOf(1) ? 'It is a draw' : `Player ${scoreOf(0) > scoreOf(1) ? 1 : 2} wins`) : '';
   const share = () => {
     if (!game) return;
-    const head = game.mode === 'daily' ? `Scorium ${game.title} ${today()}` : `Scorium ${game.title}`;
-    void Share.share({ message: `${head}\n${total} of ${most(game.questions)}\n${turns.map((x, i) => `${i + 1}. ${x.points}`).join('\n')}\nPlayed in Scored` }).catch(() => {});
+    setCard(true);
   };
 
-  const subtitle = !game ? 'Rare answers go top bins' : over ? game.title : `${game.title} · shot ${at + 1} of ${game.questions.length} · ${total} points`;
+  const subtitle = !game ? 'Rare answers go top bins' : over ? game.title : duel ? `Player ${(at % 2) + 1} · ${scoreOf(0)} to ${scoreOf(1)}` : `${game.title} · shot ${at + 1} of ${game.questions.length} · ${total} points`;
 
   return (
     <Screen tabs title="Scorium" subtitle={subtitle}>
@@ -183,12 +200,18 @@ export default function Scorium() {
             <T k="title">{scope === 'football' ? 'Football Daily' : 'Daily'} {SHOTS}</T>
             <T k="body">Seven free kicks, {SECONDS} seconds each. The same questions for everyone today.</T>
             {todays.length ? <T k="headline">Today: {sum(todays)} points after {todays.length} of {SHOTS}</T> : null}
+            {streak ? <T k="caption">Daily streak: {streak.last === today() || Date.parse(today()) - Date.parse(streak.last) <= 86400000 ? streak.n : 0} days · best {streak.best}</T> : null}
             <Button label={todays.length >= SHOTS ? "See today's result" : todays.length ? 'Carry on' : 'Play today'} onPress={startDaily} />
           </Glass>
           <Glass variant="frost" radius={30} style={{ marginTop: 14 }} contentStyle={{ padding: 20, gap: 12 }}>
             <T k="title">Unlimited</T>
             <T k="body">Seven new questions, as often as you like.{best ? ` Your best is ${best}.` : ''}</T>
             <Button label="Play" onPress={() => void startFresh('unlimited', scope === 'football' ? 'Football Unlimited' : 'Unlimited', pool, SHOTS, true)} />
+          </Glass>
+          <Glass variant="frost" radius={30} style={{ marginTop: 14 }} contentStyle={{ padding: 20, gap: 12 }}>
+            <T k="title">Duel</T>
+            <T k="body">Two players, one phone, {DUEL_SHOTS} shots each. Pass it over after every kick.</T>
+            <Button label="Play" onPress={() => void startFresh('duel', 'Duel', pool, DUEL_SHOTS * 2, true)} />
           </Glass>
           <Section
             title="Packs"
@@ -211,15 +234,15 @@ export default function Scorium() {
         </>
       ) : over ? (
         <Glass variant="frost" radius={28} contentStyle={{ padding: 20, gap: 12 }}>
-          <T k="display" style={{ textAlign: 'center', fontSize: 46, lineHeight: 52 }}>{total}</T>
-          <T k="body" style={{ textAlign: 'center' }}>out of {most(game.questions)} · {turns.filter((x) => x.points).length} of {turns.length} scored</T>
+          <T k="display" style={{ textAlign: 'center', fontSize: 46, lineHeight: 52 }}>{duel ? `${scoreOf(0)} - ${scoreOf(1)}` : total}</T>
+          <T k="body" style={{ textAlign: 'center' }}>{duel ? winner : `out of ${most(game.questions)} · ${turns.filter((x) => x.points).length} of ${turns.length} scored`}</T>
           {turns.map((x, i) => {
             const q = game.questions[i];
             return (
               <View key={i} style={{ borderTopWidth: 0.5, borderColor: line(0.1), paddingTop: 10, gap: 8 }}>
                 <Press onPress={() => setBoard(board === i ? null : i)} style={{ flexDirection: 'row', gap: 10 }}>
                   <View style={{ flex: 1 }}>
-                    <T k="caption">{q.q}</T>
+                    <T k="caption">{duel ? `Player ${(i % 2) + 1}: ` : ''}{q.q}</T>
                     <T k="headline" style={{ fontSize: 14 }}>{x.answer ?? 'Missed'}</T>
                     <T k="caption" style={{ color: theme.accentSoft }}>{board === i ? 'Hide answers' : 'All answers'}</T>
                   </View>
@@ -231,6 +254,7 @@ export default function Scorium() {
           })}
           <Button label="Share result" onPress={share} />
           <Button quiet label="Back to Scorium" onPress={() => setGame(null)} />
+          {card ? <ShareCard data={{ top: duel ? 'Scorium Duel' : game.mode === 'daily' ? `Scorium ${game.title} ${today()}` : `Scorium ${game.title}`, big: duel ? `${scoreOf(0)} - ${scoreOf(1)}` : String(total), lines: duel ? [winner] : [`out of ${most(game.questions)}`, turns.map((x) => x.points).join('  ')] }} onClose={() => setCard(false)} /> : null}
         </Glass>
       ) : question ? (
         <View style={{ gap: 12 }}>
@@ -270,7 +294,7 @@ export default function Scorium() {
             <Glass variant="frost" radius={28} contentStyle={{ padding: 16, gap: 10 }}>
                 <T k="title" style={{ textAlign: 'center', color: shot.points >= 90 ? GOLD : colors.ink }}>+{shot.points}</T>
                 <T k="body" style={{ textAlign: 'center' }}>{turns[turns.length - 1]?.answer ?? 'No answer'}</T>
-                <Button label={turns.length >= game.questions.length ? 'See result' : 'Next shot'} onPress={reset} />
+                <Button label={turns.length >= game.questions.length ? 'See result' : duel ? `Pass to Player ${(turns.length % 2) + 1}` : 'Next shot'} onPress={reset} />
                 <Button quiet label={board === at ? 'Hide answers' : 'All answers'} onPress={() => setBoard(board === at ? null : at)} />
                 {board === at ? <Board question={question} /> : null}
             </Glass>

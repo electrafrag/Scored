@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Bell, Database, Info, Layers, LayoutDashboard, Palette, Square, Star, Wind } from 'lucide-react-native';
+import { Bell, Database, GitCompare, Globe, Info, Target, Layers, LayoutDashboard, Palette, Square, Star, Wind } from 'lucide-react-native';
 import { leagueName } from '@/data/espnStats';
 import { leagueDirectory } from '@/data/leagues';
 import { patch, useStore } from '@/state/store';
@@ -82,9 +82,16 @@ export default function Profile() {
         </Glass>
       </Section>
 
+      <Section title="Play and tools">
+        <Group>
+          <SettingsRow Icon={Target} label="Predictions" onPress={() => r.push('/predictions' as never)} />
+          <SettingsRow Icon={GitCompare} label="Compare" detail="Two players or two teams" onPress={() => r.push('/compare' as never)} />
+        </Group>
+      </Section>
+
       <Section title="Settings">
         <Group>
-          {([['appearance', 'Appearance', Palette], ['cards', 'Card styles', Square], ['motion', 'Animations', Wind], ['layout', 'Layouts', LayoutDashboard], ['presets', 'Presets', Layers], ['notifications', 'Notifications', Bell], ['data', 'Data and backup', Database], ['about', 'About and updates', Info]] as const).map(([section, label, Icon]) => (
+          {([['language', 'Language', Globe], ['appearance', 'Appearance', Palette], ['cards', 'Card styles', Square], ['motion', 'Animations', Wind], ['layout', 'Layouts', LayoutDashboard], ['presets', 'Presets', Layers], ['notifications', 'Notifications', Bell], ['data', 'Data and backup', Database], ['about', 'About and updates', Info]] as const).map(([section, label, Icon]) => (
             <SettingsRow key={section} Icon={Icon} label={label} onPress={() => r.push({ pathname: '/settings/[section]', params: { section } } as never)} />
           ))}
         </Group>

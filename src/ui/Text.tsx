@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text as RNText, TextProps, StyleSheet } from 'react-native';
+import { tr } from '@/i18n';
 import { colors, font } from '@/theme/tokens';
 
 type Kind = 'display' | 'title' | 'headline' | 'body' | 'caption' | 'micro' | 'num';
@@ -16,6 +17,7 @@ const kinds = (k: Kind): object => {
   }
 };
 
-export function T({ k = 'body', style, ...rest }: TextProps & { k?: Kind }) {
-  return <RNText {...rest} style={StyleSheet.flatten([kinds(k), style])} />;
+export function T({ k = 'body', style, children, ...rest }: TextProps & { k?: Kind }) {
+  // whole labels are looked up in the chosen language; names and numbers have no entry and pass through
+  return <RNText {...rest} style={StyleSheet.flatten([kinds(k), style])}>{typeof children === 'string' ? tr(children) : children}</RNText>;
 }

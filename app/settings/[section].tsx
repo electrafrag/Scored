@@ -8,6 +8,7 @@ import { clearEspnCache } from '@/data/espnStats';
 import { checkFollowed } from '@/services/alerts';
 import { checkForUpdate, currentBuild, installUpdate, REPO, UpdateInfo } from '@/services/updater';
 import { Festive, festiveMode, patch, setChristmas, useStore } from '@/state/store';
+import { LANGS } from '@/i18n';
 import { useMotion } from '@/state/useMotion';
 import { colors, font, line } from '@/theme/tokens';
 import { AnimationStudio } from '@/ui/AnimationStudio';
@@ -148,7 +149,20 @@ function About() {
   );
 }
 
+function Language() {
+  const lang = useStore((s) => s.lang);
+  return (
+    <>
+      <Group>
+        {LANGS.map(([code, name]) => <SettingsRow key={code} label={name} detail={code === lang ? '✓' : undefined} onPress={() => patch({ lang: code })} />)}
+      </Group>
+      <T k="caption" style={{ marginTop: 10, marginHorizontal: 4 }}>Menus and main buttons are translated. Longer explanations, news, match data and Scorium questions stay in English.</T>
+    </>
+  );
+}
+
 const SECTIONS: Record<string, [string, React.ComponentType]> = {
+  language: ['Language', Language],
   appearance: ['Appearance', Appearance],
   cards: ['Card styles', CardStyles],
   motion: ['Animations', AnimationStudio],

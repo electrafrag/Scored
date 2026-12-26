@@ -72,3 +72,10 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 - Tab swipes scale and fade the pages; the bar highlight stretches and icons lift.
 - Snowfall and Santa openings, also shown automatically while the Christmas theme is on.
 - Not tested on a device.
+
+## Predictions, compare, reminders, duel, share cards, languages
+
+- app/predictions.tsx, app/compare.tsx, src/ui/MatchExtras.tsx, src/ui/ShareCard.tsx (adds expo-sharing), src/services/reminders.ts.
+- Scorium Duel and a daily streak.
+- src/i18n: 15 languages besides English for menu and button words only; Arabic is not mirrored. Translations not checked by native speakers.
+- Predictions are not part of the backup. Not tested on a device.
