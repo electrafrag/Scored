@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
-import { line } from '@/theme/tokens';
 import { View } from 'react-native';
 import { getJson } from '@/data/http';
 import { useAsync } from '@/state/useAsync';
-import { Glass } from '@/ui/Glass';
-import { Img } from '@/ui/Img';
 import { Screen, Section } from '@/ui/Screen';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
-import { T } from '@/ui/Text';
 import { YearPicker } from '@/ui/YearPicker';
+import { Standings } from '@/ui/Standings';
 
 type Row = { id: string; name: string; logo?: string; won: number; lost: number; seed: number };
 
@@ -35,16 +32,11 @@ export default function Nba() {
       <YearPicker from={1970} to={current} value={year} onChange={setYear} spans />
       {!groups ? <View style={{ marginTop: 14 }}>{q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={6} h={46} />}</View> : groups.length ? groups.map((g) => (
         <Section key={g.name} title={g.name}>
-          <Glass kind="table" variant="frost" radius={26} contentStyle={{ paddingVertical: 6 }}>
-            {g.rows.map((t, i) => (
-              <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 14, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
-                <T k="caption" style={{ width: 22 }}>{i + 1}</T>
-                <Img uri={t.logo} size={22} label={t.name} />
-                <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 13 }}>{t.name}</T>
-                <T k="headline" style={{ fontSize: 13 }}>{t.won}-{t.lost}</T>
-              </View>
-            ))}
-          </Glass>
+          <Standings
+            nameLabel="Team"
+            columns={[{ label: 'W', width: 30, strong: true }, { label: 'L', width: 30 }, { label: 'Win %', width: 50 }]}
+            rows={g.rows.map((t, i) => ({ key: t.id, rank: i + 1, name: t.name, logo: t.logo ?? null, values: [t.won, t.lost, t.won + t.lost ? `${((100 * t.won) / (t.won + t.lost)).toFixed(1)}` : '-'] }))}
+          />
         </Section>
       )) : <View style={{ marginTop: 14 }}><Empty text="No table published for this season." /></View>}
     </Screen>

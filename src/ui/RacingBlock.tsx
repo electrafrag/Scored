@@ -15,6 +15,7 @@ import { Section } from './Screen';
 import { Empty, ErrorCard, SkeletonList } from './Skeleton';
 import { T } from './Text';
 import { YearPicker } from './YearPicker';
+import { Standings } from './Standings';
 
 type Tab = 'races' | 'riders' | 'teams';
 
@@ -102,13 +103,22 @@ export function RacingBlock({ series }: { series: Series }) {
       ) : (
         <Section title={`${shown === 'teams' ? 'Constructors' : person} ${year}`}>
           {!table.data ? (table.error && !table.loading ? <ErrorCard message={table.error} onRetry={table.reload} /> : <SkeletonList rows={6} h={52} />) : table.data.length ? (
-            <Glass variant="frost" radius={26}>
-              {table.data.map((d, i) => (
-                <Row key={d.name + i} first={!i} pos={d.pos} name={d.name} sub={[d.team, d.wins ? `${d.wins} wins` : ''].filter(Boolean).join(' · ')} value={d.points}
-                  face={shown === 'riders' && year === now ? <PlayerImg name={d.name} lookup={d.wiki ?? d.name} direct={heads.data?.of(d.name)} sport="f1" size={38} /> : undefined}
-                  onPress={shown === 'riders' ? () => onWho(d.name, d.wiki) : undefined} />
-              ))}
-            </Glass>
+            <Standings
+              nameLabel={shown === 'teams' ? 'Constructor' : person.slice(0, -1)}
+              columns={[{ label: 'Gap', width: 46 }, { label: 'Pts', width: 46, strong: true }]}
+              rows={table.data.map((d, i) => {
+                const gap = Number(table.data![0].points) - Number(d.points);
+                return {
+                  key: d.name + i,
+                  rank: d.pos,
+                  name: d.name,
+                  sub: [d.team, d.wins ? `${d.wins} wins` : ''].filter(Boolean).join(' · '),
+                  values: [gap > 0 ? `-${Math.round(gap * 10) / 10}` : '', d.points],
+                  face: shown === 'riders' && year === now ? <PlayerImg name={d.name} lookup={d.wiki ?? d.name} direct={heads.data?.of(d.name)} sport="f1" size={34} /> : undefined,
+                  onPress: shown === 'riders' ? () => onWho(d.name, d.wiki) : undefined,
+                };
+              })}
+            />
           ) : <Empty text="No standings published for this season." />}
         </Section>
       )}

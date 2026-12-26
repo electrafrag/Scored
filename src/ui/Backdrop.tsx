@@ -122,6 +122,68 @@ function Sleigh({ w, h }: { w: number; h: number }) {
   );
 }
 
+const SHEETS = {
+  starsA: require('../../assets/stars-a.png'),
+  starsB: require('../../assets/stars-b.png'),
+  bokehA: require('../../assets/bokeh-a.png'),
+  bokehB: require('../../assets/bokeh-b.png'),
+  confettiA: require('../../assets/confetti-a.png'),
+  confettiB: require('../../assets/confetti-b.png'),
+};
+
+/** A tinted sheet of particles that travels exactly one screen and repeats: `up` rises, otherwise it falls. */
+function Drift({ w, h, source, color, duration, opacity, up, sway = 10 }: { w: number; h: number; source: number; color: string; duration: number; opacity: number; up?: boolean; sway?: number }) {
+  const t = useLoop(duration);
+  const translateY = t.interpolate({ inputRange: [0, 1], outputRange: up ? [0, -h] : [-h, 0] });
+  const translateX = useMemo(() => curve(t, (p) => sway * Math.sin(p * Math.PI * 4)), [t, sway]);
+  const picture = <Image source={source} tintColor={color} resizeMode="stretch" fadeDuration={0} style={{ width: w, height: h }} />;
+  return (
+    <RNAnimated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: w, height: h * 2, opacity, transform: [{ translateY }, { translateX }] }}>
+      {picture}
+      {picture}
+    </RNAnimated.View>
+  );
+}
+
+function Twinkle({ w, h, source, color, duration, phase }: { w: number; h: number; source: number; color: string; duration: number; phase: number }) {
+  const t = useLoop(duration);
+  const opacity = useMemo(() => curve(t, (p) => 0.3 + 0.7 * (1 - Math.cos((p + phase) * Math.PI * 2)) / 2), [t, phase]);
+  return (
+    <RNAnimated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, opacity }}>
+      <Image source={source} tintColor={color} resizeMode="stretch" fadeDuration={0} style={{ width: w, height: h }} />
+    </RNAnimated.View>
+  );
+}
+
+/** A circle that grows out from the middle and fades away. */
+function Ring({ w, h, color, duration, phase, opacity }: { w: number; h: number; color: string; duration: number; phase: number; opacity: number }) {
+  const t = useLoop(duration);
+  const size = w * 1.7;
+  const style = useMemo(() => ({
+    opacity: curve(t, (p) => { const q = (p + phase) % 1; return opacity * Math.sin(q * Math.PI); }),
+    // the jump from full size back to the start happens while the ring is invisible
+    transform: [{ scale: curve(t, (p) => 0.08 + 0.92 * ((p + phase) % 1)) }],
+  }), [t, phase, opacity]);
+  return <RNAnimated.View pointerEvents="none" style={[{ position: 'absolute', left: (w - size) / 2, top: h * 0.3 - size / 2, width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: color }, style]} />;
+}
+
+/** Pitch markings, drawn once and left still; only the lights above them move. */
+const PitchLines = memo(function PitchLines({ w, h, color }: { w: number; h: number; color: string }) {
+  const m = 18;
+  const bw = w * 0.56;
+  const sw = w * 0.28;
+  return (
+    <Svg width={w} height={h} style={{ position: 'absolute' }}>
+      {Array.from({ length: 10 }, (_, i) => (i % 2 ? null : <Rect key={i} x={0} y={(h / 10) * i} width={w} height={h / 10} fill={color} opacity={0.07} />))}
+      <Rect x={m} y={m} width={w - 2 * m} height={h - 2 * m} stroke={color} strokeWidth={1.5} strokeOpacity={0.32} fill="none" />
+      <Path d={`M${m} ${h / 2} L${w - m} ${h / 2}`} stroke={color} strokeWidth={1.5} strokeOpacity={0.32} />
+      <Circle cx={w / 2} cy={h / 2} r={w * 0.19} stroke={color} strokeWidth={1.5} strokeOpacity={0.32} fill="none" />
+      {[m, h - m - h * 0.14].map((y) => <Rect key={y} x={(w - bw) / 2} y={y} width={bw} height={h * 0.14} stroke={color} strokeWidth={1.5} strokeOpacity={0.32} fill="none" />)}
+      {[m, h - m - h * 0.055].map((y) => <Rect key={y} x={(w - sw) / 2} y={y} width={sw} height={h * 0.055} stroke={color} strokeWidth={1.5} strokeOpacity={0.32} fill="none" />)}
+    </Svg>
+  );
+});
+
 export type Look = { key: string; anim: AnimStyle; colors: string[]; base: string; k: number; speed: number; art?: AnimStyle };
 
 export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
@@ -150,6 +212,52 @@ export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
         <Snow w={w} h={h} source={SNOW_FAR} duration={d(22000)} opacity={0.55} />
         <Snow w={w} h={h} source={SNOW_NEAR} duration={d(14000)} opacity={0.8} />
         {anim === 'santa' ? <Sleigh w={w} h={h} /> : null}
+      </>
+    );
+  }
+  if (anim === 'floodlights') {
+    return (
+      <>
+        <Orb id={`${id}a`} color={c1} w={w * 0.55} h={h * 1.2} x={w * 0.14} y={h * 0.3} dx={w * 0.14} dy={0} duration={d(9000)} opacity={o(0.95)} motion="sway" rotate={-28} />
+        <Orb id={`${id}b`} color={c2} w={w * 0.55} h={h * 1.2} x={w * 0.86} y={h * 0.3} dx={-w * 0.14} dy={0} duration={d(11000)} opacity={o(0.95)} motion="sway" phase={0.4} rotate={28} />
+        <Orb id={`${id}c`} color={c4} w={w * 0.75} h={w * 0.75} x={w * 0.02} y={0} dx={0} dy={0} duration={d(5000)} opacity={o(0.8)} motion="pulse" />
+        <Orb id={`${id}d`} color={c4} w={w * 0.75} h={w * 0.75} x={w * 0.98} y={0} dx={0} dy={0} duration={d(5600)} opacity={o(0.8)} motion="pulse" phase={0.5} />
+        <Orb id={`${id}e`} color={c3} w={w * 1.7} h={w} x={w * 0.5} y={h} dx={0} dy={0} duration={d(9000)} opacity={o(0.7)} motion="none" />
+      </>
+    );
+  }
+  if (anim === 'pitch') {
+    return (
+      <>
+        <Orb id={`${id}a`} color={c1} w={w * 1.5} h={w * 1.5} x={w * 0.2} y={h * 0.2} dx={w * 0.5} dy={h * 0.12} duration={d(17000)} opacity={o(0.8)} motion="drift" />
+        <Orb id={`${id}b`} color={c2} w={w * 1.5} h={w * 1.5} x={w * 0.8} y={h * 0.82} dx={-w * 0.5} dy={-h * 0.12} duration={d(21000)} opacity={o(0.75)} motion="drift" />
+        <PitchLines w={w} h={h} color={c4} />
+      </>
+    );
+  }
+  if (anim === 'stars' || anim === 'bokeh' || anim === 'confetti' || anim === 'rings') {
+    return (
+      <>
+        <Orb id={`${id}a`} color={c1} w={w * 1.6} h={w * 1.6} x={w * 0.1} y={h * 0.1} dx={0} dy={0} duration={d(9000)} opacity={o(anim === 'stars' ? 0.6 : 0.8)} motion="none" />
+        <Orb id={`${id}b`} color={c2} w={w * 1.5} h={w * 1.5} x={w} y={h * 0.62} dx={0} dy={0} duration={d(9000)} opacity={o(anim === 'stars' ? 0.45 : 0.7)} motion="none" />
+        {anim === 'stars' ? (
+          <>
+            <Twinkle w={w} h={h} source={SHEETS.starsA} color="#FFFFFF" duration={d(5200)} phase={0} />
+            <Twinkle w={w} h={h} source={SHEETS.starsB} color={c4} duration={d(3800)} phase={0.5} />
+          </>
+        ) : anim === 'bokeh' ? (
+          <>
+            <Drift up w={w} h={h} source={SHEETS.bokehB} color={c2} duration={d(34000)} opacity={o(0.9)} sway={18} />
+            <Drift up w={w} h={h} source={SHEETS.bokehA} color={c4} duration={d(22000)} opacity={o(0.8)} sway={14} />
+          </>
+        ) : anim === 'confetti' ? (
+          <>
+            <Drift w={w} h={h} source={SHEETS.confettiB} color={c2} duration={d(19000)} opacity={o(0.6)} sway={22} />
+            <Drift w={w} h={h} source={SHEETS.confettiA} color={c4} duration={d(12000)} opacity={o(0.8)} sway={16} />
+          </>
+        ) : (
+          [0, 0.25, 0.5, 0.75].map((phase, i) => <Ring key={phase} w={w} h={h} color={i % 2 ? c2 : c4} duration={d(12000)} phase={phase} opacity={o(0.55)} />)
+        )}
       </>
     );
   }
@@ -184,6 +292,8 @@ export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
   );
 }
 
+const STILL_SHEET: Partial<Record<AnimStyle, number>> = { stars: SHEETS.starsA, bokeh: SHEETS.bokehA, confetti: SHEETS.confettiA };
+
 /** The same look frozen, drawn as one screen-sized picture, for the Still setting and reduced motion. */
 const StillScene = memo(function StillScene({ look, w, h }: { look: Look; w: number; h: number }) {
   const { anim, colors: [c1, c2, c3, c4], k } = look;
@@ -211,6 +321,8 @@ const StillScene = memo(function StillScene({ look, w, h }: { look: Look; w: num
         {lights.map((l, i) => <Circle key={i} cx={l.x * w} cy={l.y * h} r={l.r * w} fill={`url(#${id}${i})`} opacity={Math.min(1, l.o * k)} />)}
         {winter ? flakes.map((f, i) => <Circle key={`f${i}`} cx={f.x} cy={f.y} r={f.r} fill="#FFFFFF" fillOpacity={0.6} />) : null}
       </Svg>
+      {anim === 'pitch' ? <PitchLines w={w} h={h} color={c4} /> : null}
+      {STILL_SHEET[anim] ? <Image source={STILL_SHEET[anim]} tintColor={c4} resizeMode="stretch" fadeDuration={0} style={{ position: 'absolute', width: w, height: h, opacity: 0.6 }} /> : null}
       {anim === 'santa' ? <Image source={SLEIGH} style={{ position: 'absolute', top: h * 0.12, right: w * 0.04, width: w * 0.5, height: w * 0.5 * (170 / 640) }} /> : null}
     </>
   );

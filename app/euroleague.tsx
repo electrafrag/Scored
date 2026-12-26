@@ -13,6 +13,7 @@ import { Screen } from '@/ui/Screen';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { T } from '@/ui/Text';
 import { YearPicker } from '@/ui/YearPicker';
+import { Standings } from '@/ui/Standings';
 
 type Tab = 'table' | 'results' | 'fixtures';
 
@@ -38,24 +39,11 @@ export default function EuroLeague() {
         {!d ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={4} h={90} />) : tab === 'table' ? (
           d.table.length ? (
             <>
-              <Glass kind="table" variant="frost" radius={26} contentStyle={{ paddingVertical: 8 }}>
-                <View style={{ flexDirection: 'row', paddingHorizontal: 14, paddingVertical: 6, gap: 8 }}>
-                  <T k="micro" style={{ width: 22 }}>#</T>
-                  <T k="micro" style={{ flex: 1 }}>Team</T>
-                  {['P', 'W', 'L', '+/-'].map((h) => <T key={h} k="micro" style={{ width: h === '+/-' ? 40 : 24, textAlign: 'right' }}>{h}</T>)}
-                </View>
-                {d.table.map((t, i) => (
-                  <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 9, gap: 8, borderTopWidth: 0.5, borderColor: line(0.08) }}>
-                    <T k="caption" style={{ width: 22, color: i < 6 ? theme.accentSoft : undefined }}>{i + 1}</T>
-                    <Img uri={t.logo} size={20} label={t.name} />
-                    <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 13 }}>{t.name}</T>
-                    <T k="caption" style={{ width: 24, textAlign: 'right' }}>{t.played}</T>
-                    <T k="headline" style={{ width: 24, textAlign: 'right', fontSize: 13 }}>{t.won}</T>
-                    <T k="caption" style={{ width: 24, textAlign: 'right' }}>{t.lost}</T>
-                    <T k="caption" style={{ width: 40, textAlign: 'right' }}>{t.diff > 0 ? `+${t.diff}` : t.diff}</T>
-                  </View>
-                ))}
-              </Glass>
+              <Standings
+                nameLabel="Team"
+                columns={[{ label: 'P', width: 28 }, { label: '+/-', width: 44 }, { label: 'W', width: 30, strong: true }]}
+                rows={d.table.map((t, i) => ({ key: String(t.id), rank: i + 1, name: t.name, logo: t.logo ?? null, zone: i < 6 ? theme.accent : null, sub: `${t.won} won  ${t.lost} lost`, values: [t.played, t.diff > 0 ? `+${t.diff}` : t.diff, t.won] }))}
+              />
               <T k="caption" style={{ fontSize: 10, marginTop: 8, paddingHorizontal: 6 }}>Worked out from results: wins, then point difference. Official tie-breaks can differ.</T>
             </>
           ) : <Empty text="No games published yet." />

@@ -3,26 +3,11 @@ import { Alert, Share, TextInput, View } from 'react-native';
 import { useKept } from '@/state/useKept';
 import { patch, getState, useStore } from '@/state/store';
 import { BUILT_IN, DEFAULT_LOOK, UserPreset, lookOf, makeBackup, readBackup } from '@/state/presets';
-import { CARD_KINDS, CardKind, SURFACE, Surface, resolveSurface } from '@/theme/look';
-import { Screen, Section } from '@/ui/Screen';
-import { Chips } from '@/ui/Chips';
-import { ColorPicker } from '@/ui/ColorPicker';
+import { Section } from '@/ui/Screen';
 import { Glass } from '@/ui/Glass';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { colors, font, line } from '@/theme/tokens';
-import { useTheme } from '@/theme/theme';
-
-const opts = <V extends string>(...v: V[]) => v.map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) }));
-
-export function Field<V extends string>({ label, items, value, onChange }: { label: string; items: { id: V; label: string }[]; value: V; onChange: (v: V) => void }) {
-  return (
-    <View style={{ gap: 6 }}>
-      <T k="micro">{label}</T>
-      <Chips<V> items={items} value={value} onChange={onChange} />
-    </View>
-  );
-}
 
 export function Action({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -35,55 +20,6 @@ export function Action({ label, onPress }: { label: string; onPress: () => void 
 }
 
 const inputStyle = () => ({ color: colors.ink, fontFamily: font.medium, fontSize: 14, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: line(0.07) }) as const;
-
-export function CardStyles() {
-  const theme = useTheme();
-  const [scope, setScope] = useState<'all' | CardKind>('all');
-  const global = useStore((s) => s.surface);
-  const overrides = useStore((s) => s.overrides);
-  const own = scope === 'all' ? undefined : overrides[scope];
-  const sf = resolveSurface(global, own);
-
-  // "All cards" edits the defaults only, so individual choices survive.
-  const set = (p: Partial<Surface>) =>
-    scope === 'all' ? patch({ surface: { ...global, ...p } }) : patch({ overrides: { ...overrides, [scope]: { ...own, ...p } } });
-  const reset = () => {
-    if (scope === 'all') return patch({ surface: SURFACE });
-    const next = { ...overrides };
-    delete next[scope];
-    patch({ overrides: next });
-  };
-
-  return (
-    <View>
-      <Chips<'all' | CardKind> items={[{ id: 'all', label: 'All cards' }, ...CARD_KINDS]} value={scope} onChange={setScope} />
-      <Glass preview={sf} variant="frost" radius={26} style={{ marginTop: 14 }} contentStyle={{ padding: 20, gap: 4 }}>
-        <T k="headline">Preview</T>
-        <T k="caption">{scope === 'all' ? 'The default for every card' : own ? 'Has its own style' : 'Following All cards'}</T>
-      </Glass>
-      <View style={{ marginTop: 16, gap: 14 }}>
-        <Field label="Style" items={[{ id: 'auto', label: 'Scored' }, ...opts('glass', 'solid', 'opaque', 'translucent', 'minimal')]} value={sf.style} onChange={(style) => set({ style })} />
-        {sf.style === 'glass' || sf.style === 'translucent' ? (
-          <Field label={sf.style === 'glass' ? 'Glass strength' : 'Opacity'} items={opts('low', 'medium', 'high')} value={sf.strength} onChange={(strength) => set({ strength })} />
-        ) : null}
-        {sf.style === 'glass' ? <Field label="Blur" items={opts('light', 'strong')} value={sf.blur} onChange={(blur) => set({ blur })} /> : null}
-        <Field label="Corners" items={opts('sharp', 'default', 'round')} value={sf.corners} onChange={(corners) => set({ corners })} />
-        <Field label="Border" items={[{ id: 'auto', label: 'Scored' }, ...opts('thin', 'thick', 'none')]} value={sf.border} onChange={(border) => set({ border })} />
-        <Field label="Shadow" items={opts('none', 'soft', 'deep')} value={sf.shadow} onChange={(shadow) => set({ shadow })} />
-        <Field label="Spacing inside cards" items={opts('compact', 'default', 'roomy')} value={sf.padding} onChange={(padding) => set({ padding })} />
-        <Field label="Contrast" items={opts('normal', 'high')} value={sf.contrast} onChange={(contrast) => set({ contrast })} />
-        <View style={{ gap: 10 }}>
-          <T k="micro">Card colour</T>
-          <Chips<'theme' | 'own'> items={[{ id: 'theme', label: 'Follow theme' }, { id: 'own', label: 'Pick a colour' }]} value={sf.color ? 'own' : 'theme'} onChange={(v) => set({ color: v === 'own' ? theme.accent.startsWith('#') && theme.accent.length === 7 ? theme.accent : '#3B82F6' : null })} />
-          {sf.color ? <ColorPicker value={sf.color} onChange={(color) => set({ color })} /> : null}
-        </View>
-        <View style={{ flexDirection: 'row' }}>
-          <Action label={scope === 'all' ? 'Reset defaults' : 'Follow All cards'} onPress={reset} />
-        </View>
-      </View>
-    </View>
-  );
-}
 
 export function Presets() {
   const presets = useStore((s) => s.presets);

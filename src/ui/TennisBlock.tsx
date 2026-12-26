@@ -9,6 +9,7 @@ import { DateStrip, dayAt } from './DateStrip';
 import { Glass } from './Glass';
 import { Img } from './Img';
 import { Press } from './Press';
+import { Standings } from './Standings';
 import { Section } from './Screen';
 import { Empty, ErrorCard, SkeletonList } from './Skeleton';
 import { T } from './Text';
@@ -56,18 +57,11 @@ export function TennisBlock() {
           )) : <Empty text="No matches on this day." />}
         </>
       ) : !ranks.data ? (ranks.error && !ranks.loading ? <ErrorCard message={ranks.error} onRetry={ranks.reload} /> : <SkeletonList rows={6} h={46} />) : ranks.data.length ? (
-        <Glass variant="frost" radius={26}>
-          {ranks.data.map((x, i) => (
-            <Press key={x.name + i} onPress={() => onWho(x.name)} scale={0.99}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
-                <T k="caption" style={{ width: 28 }}>{x.rank}</T>
-                {x.flag ? <Img uri={x.flag} size={18} label={x.name} /> : null}
-                <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>{x.name}</T>
-                <T k="headline" style={{ fontSize: 14 }}>{x.points}</T>
-              </View>
-            </Press>
-          ))}
-        </Glass>
+        <Standings
+          nameLabel="Player"
+          columns={[{ label: 'Pts', width: 56, strong: true }]}
+          rows={ranks.data.map((x, i) => ({ key: x.name + i, rank: x.rank, name: x.name, logo: x.flag || undefined, values: [x.points], onPress: () => onWho(x.name) }))}
+        />
       ) : <Empty text="No rankings published." />}
     </View>
   );

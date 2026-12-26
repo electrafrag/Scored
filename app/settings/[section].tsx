@@ -15,7 +15,8 @@ import { Chips } from '@/ui/Chips';
 import { Glass } from '@/ui/Glass';
 import { Screen, Section } from '@/ui/Screen';
 import { Group, SettingsRow } from '@/ui/SettingsRow';
-import { BackupReset, CardStyles, Presets } from '@/ui/SettingsSections';
+import { BackupReset, Presets } from '@/ui/SettingsSections';
+import { CardStyles } from '@/ui/CardStudio';
 import { T } from '@/ui/Text';
 import { ThemeEditor } from '@/ui/ThemeEditor';
 

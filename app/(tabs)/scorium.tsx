@@ -7,6 +7,7 @@ import { SPORTS } from '@/data/types';
 import { readJson, writeJson } from '@/data/storage';
 import { useTheme } from '@/theme/theme';
 import { colors, font, line } from '@/theme/tokens';
+import { Chips } from '@/ui/Chips';
 import { Glass } from '@/ui/Glass';
 import { FreeKick, Shot } from '@/ui/FreeKick';
 import { Press } from '@/ui/Press';
@@ -21,9 +22,14 @@ const SEEN = 'scoriu:seen';
 const DAILY = 'scorium:daily';
 const BEST = 'scorium:best';
 const GOLD = '#FFD54A';
+const SCOPE = 'scorium:scope';
+type Scope = 'all' | 'football';
+const FOOTBALL = QUESTIONS.filter((q) => q.sport === 'football');
+// football keeps its own daily result and best score
+const keyFor = (base: string, s: Scope) => (s === 'football' ? `${base}:football` : base);
 
 type Turn = { id: string; points: number; answer: string | null };
-type Game = { mode: 'daily' | 'unlimited' | 'pack'; title: string; questions: Question[]; timed: boolean };
+type Game = { mode: 'daily' | 'unlimited' | 'pack'; scope: Scope; title: string; questions: Question[]; timed: boolean };
 type Saved = { date: string; turns: Turn[] };
 
 const today = () => {
@@ -71,7 +77,10 @@ export default function Scorium() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [best, setBest] = useState(0);
   const [untimed, setUntimed] = useState(false);
+  const [scope, setScope] = useState<Scope>('all');
   const shots = useRef(0);
+  const pool = scope === 'football' ? FOOTBALL : QUESTIONS;
+  const packs = scope === 'football' ? PACKS.filter((p) => packQuestions(p.id).every((q) => q.sport === 'football')) : PACKS;
 
   const at = shot ? turns.length - 1 : turns.length;
   const question = game?.questions[at];
@@ -80,13 +89,20 @@ export default function Scorium() {
   const todays = saved?.date === today() ? saved.turns : [];
 
   useEffect(() => {
-    void readJson<Saved>(DAILY).then((v) => v && setSaved(v));
-    void readJson<number>(BEST).then((v) => v && setBest(v));
+    void readJson<Scope>(SCOPE).then((v) => v === 'football' && setScope('football'));
   }, []);
+  useEffect(() => {
+    let live = true;
+    setSaved(null);
+    setBest(0);
+    void readJson<Saved>(keyFor(DAILY, scope)).then((v) => live && v && setSaved(v));
+    void readJson<number>(keyFor(BEST, scope)).then((v) => live && v && setBest(v));
+    return () => { live = false; };
+  }, [scope]);
   useEffect(() => {
     if (over && game?.mode === 'unlimited' && total > best) {
       setBest(total);
-      void writeJson(BEST, total);
+      void writeJson(keyFor(BEST, game.scope), total);
     }
   }, [over, game, total, best]);
 
@@ -105,14 +121,14 @@ export default function Scorium() {
   };
   const startDaily = () => {
     const date = today();
-    begin({ mode: 'daily', title: 'Daily', questions: daily(date, SHOTS), timed: true }, saved?.date === date ? saved.turns : []);
+    begin({ mode: 'daily', scope, title: scope === 'football' ? 'Football Daily' : 'Daily', questions: daily(date, SHOTS, pool), timed: true }, saved?.date === date ? saved.turns : []);
   };
-  const startFresh = async (mode: 'unlimited' | 'pack', title: string, pool: Question[], n: number, timed: boolean) => {
+  const startFresh = async (mode: 'unlimited' | 'pack', title: string, from: Question[], n: number, timed: boolean) => {
     const seen = new Set((await readJson<string[]>(SEEN)) ?? []);
-    const questions = draw(n, seen, pool);
+    const questions = draw(n, seen, from);
     const keep = seen.size > QUESTIONS.length - 60 ? [] : [...seen];
     void writeJson(SEEN, [...keep, ...questions.map((q) => q.id!)]);
-    begin({ mode, title, questions, timed });
+    begin({ mode, scope, title, questions, timed });
   };
 
   const shoot = useCallback((points: number, answer: string | null) => {
@@ -124,7 +140,7 @@ export default function Scorium() {
     if (game.mode === 'daily') {
       const record = { date: today(), turns: next };
       setSaved(record);
-      void writeJson(DAILY, record);
+      void writeJson(keyFor(DAILY, game.scope), record);
     }
     setTimeout(() => Haptics.notificationAsync(points ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => {}), 1500);
   }, [question, game, turns]);
@@ -150,7 +166,7 @@ export default function Scorium() {
   };
   const share = () => {
     if (!game) return;
-    const head = game.mode === 'daily' ? `Scorium Daily ${today()}` : `Scorium ${game.title}`;
+    const head = game.mode === 'daily' ? `Scorium ${game.title} ${today()}` : `Scorium ${game.title}`;
     void Share.share({ message: `${head}\n${total} of ${most(game.questions)}\n${turns.map((x, i) => `${i + 1}. ${x.points}`).join('\n')}\nPlayed in Scored` }).catch(() => {});
   };
 
@@ -160,8 +176,11 @@ export default function Scorium() {
     <Screen tabs title="Scorium" subtitle={subtitle}>
       {!game ? (
         <>
+          <View style={{ marginBottom: 14 }}>
+            <Chips<Scope> items={[{ id: 'all', label: 'All sports' }, { id: 'football', label: 'Football only' }]} value={scope} onChange={(v) => { setScope(v); void writeJson(SCOPE, v); }} />
+          </View>
           <Glass variant="liquid" radius={30} contentStyle={{ padding: 20, gap: 12 }}>
-            <T k="title">Daily {SHOTS}</T>
+            <T k="title">{scope === 'football' ? 'Football Daily' : 'Daily'} {SHOTS}</T>
             <T k="body">Seven free kicks, {SECONDS} seconds each. The same questions for everyone today.</T>
             {todays.length ? <T k="headline">Today: {sum(todays)} points after {todays.length} of {SHOTS}</T> : null}
             <Button label={todays.length >= SHOTS ? "See today's result" : todays.length ? 'Carry on' : 'Play today'} onPress={startDaily} />
@@ -169,7 +188,7 @@ export default function Scorium() {
           <Glass variant="frost" radius={30} style={{ marginTop: 14 }} contentStyle={{ padding: 20, gap: 12 }}>
             <T k="title">Unlimited</T>
             <T k="body">Seven new questions, as often as you like.{best ? ` Your best is ${best}.` : ''}</T>
-            <Button label="Play" onPress={() => void startFresh('unlimited', 'Unlimited', QUESTIONS, SHOTS, true)} />
+            <Button label="Play" onPress={() => void startFresh('unlimited', scope === 'football' ? 'Football Unlimited' : 'Unlimited', pool, SHOTS, true)} />
           </Glass>
           <Section
             title="Packs"
@@ -180,7 +199,7 @@ export default function Scorium() {
             }
           >
             <Glass variant="frost" radius={26} contentStyle={{ paddingHorizontal: 16 }}>
-              {PACKS.map((p, i) => (
+              {packs.map((p, i) => (
                 <Press key={p.id} onPress={() => void startFresh('pack', p.label, packQuestions(p.id), PACK_SHOTS, !untimed)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 15, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.1) }}>
                   <T k="headline" style={{ fontSize: 14 }}>{p.label}</T>
                   <T k="caption">{Math.min(PACK_SHOTS, packQuestions(p.id).length)} shots</T>

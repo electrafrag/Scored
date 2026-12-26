@@ -252,7 +252,7 @@ export const PACKS = [
 export const packQuestions = (pack: string) => QUESTIONS.filter((q) => (q.id!.startsWith('c') ? CLASSIC_PACK[Number(q.id!.slice(1))] : PACK_OF[q.id!.split(':')[0]]) === pack);
 
 /** The same seven for everyone on a given date: the date seeds the shuffle. */
-export function daily(date: string, n: number): Question[] {
+export function daily(date: string, n: number, pool: Question[] = QUESTIONS): Question[] {
   let h = 2166136261;
   for (const c of date) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   const random = () => {
@@ -260,5 +260,5 @@ export function daily(date: string, n: number): Question[] {
     h = Math.imul(h ^ (h >>> 13), 3266489909);
     return ((h ^= h >>> 16) >>> 0) / 4294967296;
   };
-  return draw(n, new Set(), QUESTIONS, random);
+  return draw(n, new Set(), pool, random);
 }

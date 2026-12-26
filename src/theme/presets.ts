@@ -1,5 +1,5 @@
 // Plain data with no imports, so both the store and the theme can use it.
-export type AnimStyle = 'drift' | 'orbit' | 'pulse' | 'waves' | 'aurora' | 'snow' | 'santa' | 'still';
+export type AnimStyle = 'drift' | 'orbit' | 'pulse' | 'waves' | 'aurora' | 'snow' | 'santa' | 'floodlights' | 'pitch' | 'stars' | 'bokeh' | 'confetti' | 'rings' | 'still';
 export type Speed = 'slow' | 'normal' | 'fast';
 export type ColorMode = 'one' | 'two';
 
@@ -11,6 +11,12 @@ export const ANIMS: { id: AnimStyle; label: string }[] = [
   { id: 'aurora', label: 'Aurora' },
   { id: 'snow', label: 'Snow' },
   { id: 'santa', label: 'Santa' },
+  { id: 'floodlights', label: 'Floodlights' },
+  { id: 'pitch', label: 'Pitch' },
+  { id: 'stars', label: 'Night sky' },
+  { id: 'bokeh', label: 'Bokeh' },
+  { id: 'confetti', label: 'Confetti' },
+  { id: 'rings', label: 'Rings' },
   { id: 'still', label: 'Still' },
 ];
 const festive = { colorMode: 'two', appearance: 'dark', vividness: 'vivid' } as const;

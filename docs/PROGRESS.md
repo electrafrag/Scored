@@ -55,3 +55,12 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 ## iPhone and update prompt
 - `build.yml` job `ipa` attaches an unsigned IPA to each release (sideload with a user's own Apple ID). Never run on a real iPhone.
 - `UpdatePrompt` checks GitHub on launch and on return to the app.
+
+## Scorium scope, seasons, card studio, backgrounds
+
+- Scorium can be set to football only (own Daily result and best score; football packs only).
+- Season picker: previous/next buttons and a by-decade sheet.
+- One table design (src/ui/Standings.tsx) for football, NBA, EuroLeague, F1/MotoGP and tennis.
+- Card style studio rebuilt (src/ui/CardStudio.tsx): live stage, ready-made looks, visual option tiles.
+- New backgrounds: Floodlights, Pitch, Night sky, Bokeh, Confetti, Rings (scripts/skyart.py).
+- Not tested on a device.

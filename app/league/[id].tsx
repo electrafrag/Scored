@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { line } from '@/theme/tokens';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { leagueMatches } from '@/data/espn';
 import { leagueLeaders, leagueName, leagueTable, teamLogo, type Leader, type Row } from '@/data/espnStats';
@@ -18,6 +18,7 @@ import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { LeagueGroup } from '@/ui/LeagueGroup';
 import { YearPicker } from '@/ui/YearPicker';
+import { Standings } from '@/ui/Standings';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 
 type Tab = 'table' | 'fixtures' | 'results' | 'scorers' | 'assists';
@@ -52,40 +53,31 @@ function formOf(results: Match[]): Form {
 const RESULT = { W: '#34D399', D: '#94A3B8', L: '#FF4D6D' };
 
 function Table({ rows, title, onTeam, extra, form }: { rows: Row[]; title: string; onTeam: (id: string) => void; extra: boolean; form: Form | null }) {
-  const { width } = useWindowDimensions();
-  const cols: ('P' | 'W' | 'D' | 'L' | 'GF' | 'GA' | 'GD' | 'Pts')[] = extra ? ['GF', 'GA', 'Pts'] : width < 360 ? ['P', 'GD', 'Pts'] : ['P', 'W', 'D', 'L', 'GD', 'Pts'];
-  const size = (h: string) => (h === 'GD' || h === 'Pts' ? 32 : 22);
-  const value = (row: Row, h: string) => (h === 'GF' ? row.gf : h === 'GA' ? row.ga : h === 'P' ? row.p : h === 'W' ? row.w : h === 'D' ? row.d : h === 'L' ? row.l : h === 'GD' ? (row.gd > 0 ? `+${row.gd}` : row.gd) : row.pts);
+  const gd = (n: number) => (n > 0 ? `+${n}` : String(n));
+  const columns = extra
+    ? [{ label: 'GF', width: 30 }, { label: 'GA', width: 30 }, { label: 'Pts', width: 36, strong: true }]
+    : [{ label: 'P', width: 28 }, { label: 'GD', width: 38 }, { label: 'Pts', width: 36, strong: true }];
   return (
-    <Glass kind="table" variant="frost" radius={26}>
-      {title ? <T k="micro" style={{ paddingHorizontal: 16, paddingTop: 16 }}>{title}</T> : null}
-      <View style={{ flexDirection: 'row', paddingHorizontal: 12, paddingTop: 14, paddingBottom: 6 }}>
-        <T k="micro" style={{ width: 32 }}>#</T>
-        <T k="micro" style={{ flex: 1 }}>Team</T>
-        {cols.map((h) => <T key={h} k="micro" style={{ width: size(h), textAlign: 'center' }}>{h}</T>)}
-        {extra && form ? <T k="micro" style={{ width: 66, textAlign: 'center' }}>Last 5</T> : null}
-      </View>
-      {rows.map((row) => (
-        <Press key={row.id} onPress={() => onTeam(row.id)} scale={0.99}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderTopWidth: 0.5, borderColor: line(0.07) }}>
-            <View style={{ width: 3, height: 22, borderRadius: 2, backgroundColor: row.zoneColor ?? 'transparent', marginRight: 7 }} />
-            <T k="caption" style={{ width: 22 }}>{row.rank}</T>
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Img uri={row.logo} size={22} label={row.name} />
-              <T k="headline" numberOfLines={1} style={{ fontSize: 13, flex: 1 }}>{width < 420 && row.name.length > 13 ? row.short : row.name}</T>
-            </View>
-            {cols.map((h) => (
-              <T key={h} k={h === 'Pts' ? 'headline' : 'caption'} style={[{ width: size(h), textAlign: 'center' }, h === 'Pts' && { fontSize: 14, fontFamily: 'SpaceGrotesk_700Bold' }]}>{value(row, h)}</T>
-            ))}
-            {extra && form ? (
-              <View style={{ width: 66, flexDirection: 'row', justifyContent: 'flex-end', gap: 3 }} accessibilityLabel={`Last results ${(form.get(row.id) ?? []).join(' ')}`}>
-                {(form.get(row.id) ?? []).map((x, i) => <View key={i} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: RESULT[x] }} />)}
-              </View>
-            ) : null}
+    <Standings
+      title={title}
+      nameLabel="Team"
+      columns={columns}
+      rows={rows.map((row) => ({
+        key: row.id,
+        rank: row.rank,
+        name: row.name,
+        logo: row.logo ?? null,
+        zone: row.zoneColor,
+        sub: extra ? undefined : `${row.w} won  ${row.d} drawn  ${row.l} lost`,
+        after: extra && form ? (
+          <View style={{ flexDirection: 'row', gap: 4, marginTop: 4 }} accessibilityLabel={`Last results ${(form.get(row.id) ?? []).join(' ')}`}>
+            {(form.get(row.id) ?? []).map((x, i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: RESULT[x] }} />)}
           </View>
-        </Press>
-      ))}
-    </Glass>
+        ) : null,
+        values: extra ? [row.gf, row.ga, row.pts] : [row.p, gd(row.gd), row.pts],
+        onPress: () => onTeam(row.id),
+      }))}
+    />
   );
 }
 
