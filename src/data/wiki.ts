@@ -13,10 +13,20 @@ export type Club = { years: string; team: string; apps?: string; goals?: string 
 
 export async function findPeople(q: string): Promise<Person[]> {
   const r = await getJson(`${API}&action=query&generator=search&gsrlimit=8&gsrsearch=${encodeURIComponent(q)}&prop=description|pageimages&piprop=thumbnail&pithumbsize=200`, UA);
+  // Wikipedia reports refusals inside a normal reply; say so instead of "nobody found"
+  if (r?.error) throw new Error(`Wikipedia could not search right now (${r.error.code}). Try again.`);
   return Object.values<any>(r?.query?.pages ?? {})
     .filter((p) => SPORTSPERSON.test(p.description ?? ''))
     .sort((a, b) => a.index - b.index)
     .map((p) => ({ title: p.title, about: p.description, photo: p.thumbnail?.source }));
+}
+
+/** The article title for a name, trying three ways before giving up. */
+export async function findTitle(name: string): Promise<string | undefined> {
+  const direct = await getJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(name.trim().replace(/ /g, '_'))}`, UA).catch(() => null);
+  if (direct?.type === 'standard' && SPORTSPERSON.test(direct.description ?? '')) return direct.title;
+  const found = (await findPeople(name))[0] ?? (await findPeople(`${name} footballer`))[0];
+  return found?.title;
 }
 
 /** Wiki markup to plain words. */

@@ -12,7 +12,7 @@ export default function TabsLayout() {
   const [distance, setDistance] = useState(1);
   useEffect(() => {
     // one tab at a time, so they never all build in the same moment
-    const timers = [2600, 4200, 5800].map((ms, i) => setTimeout(() => setDistance(i + 2), ms));
+    const timers = [2600, 4200, 5800, 7400].map((ms, i) => setTimeout(() => setDistance(i + 2), ms));
     return () => timers.forEach(clearTimeout);
   }, []);
   return (
@@ -25,6 +25,7 @@ export default function TabsLayout() {
       <TopTabs.Screen name="index" />
       <TopTabs.Screen name="scores" />
       <TopTabs.Screen name="search" />
+      <TopTabs.Screen name="scoriu" />
       <TopTabs.Screen name="news" />
       <TopTabs.Screen name="profile" />
     </TopTabs>

@@ -45,3 +45,7 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 - Removed NativeWind and Tailwind (no component used them).
 - Reanimated `ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS` on; Reanimated and Worklets built from source so it applies.
 - Background, press feedback, live dot and loading pulse run on the native driver; glows and snow are small stretched images.
+
+## Scoriu
+- Rare-answer penalty game tab: `src/data/scoriu.ts` (bank, rarity is editorial), `src/ui/Penalty.tsx`, `app/(tabs)/scoriu.tsx`.
+- Career lookup tries the exact article, then two searches. Not checked against live Wikipedia.

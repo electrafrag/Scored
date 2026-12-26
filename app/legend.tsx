@@ -2,7 +2,7 @@ import React from 'react';
 import { Linking, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Trophy } from 'lucide-react-native';
-import { findPeople, legend } from '@/data/wiki';
+import { findTitle, legend } from '@/data/wiki';
 import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
@@ -18,7 +18,7 @@ export default function LegendScreen() {
   const { title, name } = useLocalSearchParams<{ title?: string; name?: string }>();
   const theme = useTheme();
   const q = useAsync(async () => {
-    const page = title ?? (await findPeople(name ?? ''))[0]?.title;
+    const page = title ?? (await findTitle(name ?? ''));
     if (!page) throw new Error('No career page found for this name.');
     return legend(page);
   }, [title, name]);
