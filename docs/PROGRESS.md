@@ -80,8 +80,11 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 - src/i18n: 15 languages besides English for menu and button words only; Arabic is not mirrored. Translations not checked by native speakers.
 - Predictions are not part of the backup. Not tested on a device.
 
-## Liquid bar
 
-- modules/scored-audio (Java): Visualizer on the sound output, and the cover colour of the playing media session (needs notification access; the listener service is empty).
-- src/ui/MusicBar.tsx: while music plays, the bar's background is a shape with a flowing top edge in place of the glass. Both switches are under Appearance, Music, off by default. Android only.
-- Not tested on a device. Sideloaded installs may need Allow restricted settings.
+## Widget, alerts, calendar, offline, players, recap, friends (2.0.52)
+- Music liquid effect removed at the user's request; the Liquid Glass bar stays.
+- modules/scored-native (Java, Android): home screen widget; instant alerts via a foreground service that polls
+  while a followed team plays, woken by an exact alarm; calendar insert. No server.
+- Offline copies of match days and match pages, with a banner saying when they were saved.
+- Friends league works by exchanging codes (no server, not tamper-proof).
+- Not tested on a device. iPhone has no widget or instant alerts.

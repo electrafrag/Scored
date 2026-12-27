@@ -1,3 +1,5 @@
+import { setOfflineSince } from './offline';
+
 export class HttpError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -18,7 +20,9 @@ export async function getJson<T = any>(url: string, init?: RequestInit, timeoutM
   try {
     const res = await fetch(url, { ...init, signal: ctrl.signal });
     if (!res.ok) throw new HttpError(res.status, explain(res.status));
-    return (await res.json()) as T;
+    const body = (await res.json()) as T;
+    setOfflineSince(null);
+    return body;
   } catch (e: any) {
     if (e?.name === 'AbortError') throw new Error('The data source took too long to answer. Try again.');
     if (e instanceof TypeError) throw new Error('No connection. Check your internet and try again.');

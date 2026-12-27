@@ -26,6 +26,8 @@ export async function setupNotifications() {
 
 async function notify(title: string, body: string, id: string) {
   addNotice(title, body, id);
+  // with live alerts on, the Android service already shows this one
+  if (getState().liveAlerts && Platform.OS === 'android') return;
   await Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: null }).catch(() => {});
 }
 

@@ -20,6 +20,8 @@ import { applyScheme, colors } from '@/theme/tokens';
 import { applyLanguage } from '@/i18n';
 import { useMotion } from '@/state/useMotion';
 import { registerBackgroundAlerts, setupNotifications } from '@/services/alerts';
+import { syncNative } from '@/services/native';
+import { OfflineNote } from '@/ui/OfflineNote';
 
 export { CrashScreen as ErrorBoundary } from '@/ui/CrashScreen';
 
@@ -37,6 +39,15 @@ export default function Root() {
   applyScheme(scheme);
   const lang = useStore((s) => s.lang);
   applyLanguage(lang);
+  const teams = useStore((s) => s.favTeams);
+  const alerts = useStore((s) => s.alerts);
+  const liveAlerts = useStore((s) => s.liveAlerts);
+  // the widget and the live alerts keep their own copy of who is followed
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(syncNative, 3000);
+    return () => clearTimeout(t);
+  }, [ready, teams, alerts, liveAlerts]);
 
   useEffect(() => {
     hydrate().then(() => {
@@ -79,6 +90,7 @@ export default function Root() {
               <Stack.Screen name="onboarding" options={{ animation: motion.transition === 'none' ? 'none' : 'fade' }} />
             </Stack>
             <TopScrim />
+            <OfflineNote />
           </View>
           <UpdatePrompt />
           <Launch />

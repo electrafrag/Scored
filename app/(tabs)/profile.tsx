@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Bell, Database, GitCompare, Globe, Info, Target, Layers, LayoutDashboard, Palette, Square, Star, Wind } from 'lucide-react-native';
+import { Bell, Database, GitCompare, Globe, Info, Target, Trophy, Users, UserRound, Layers, LayoutDashboard, Palette, Square, Star, Wind } from 'lucide-react-native';
 import { leagueName } from '@/data/espnStats';
 import { leagueDirectory } from '@/data/leagues';
 import { patch, useStore } from '@/state/store';
@@ -85,6 +85,9 @@ export default function Profile() {
       <Section title="Play and tools">
         <Group>
           <SettingsRow Icon={Target} label="Predictions" onPress={() => r.push('/predictions' as never)} />
+          <SettingsRow Icon={Users} label="Friends league" detail="Compete on predictions" onPress={() => r.push('/friends' as never)} />
+          <SettingsRow Icon={UserRound} label="Followed players" detail="Their matches and news" onPress={() => r.push('/following' as never)} />
+          <SettingsRow Icon={Trophy} label="Your season" detail="Recap you can share" onPress={() => r.push('/recap' as never)} />
           <SettingsRow Icon={GitCompare} label="Compare" detail="Two players or two teams" onPress={() => r.push('/compare' as never)} />
         </Group>
       </Section>

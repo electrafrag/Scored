@@ -1,4 +1,4 @@
-package com.scored.audio;
+package com.scored.nativekit;
 
 import com.facebook.react.ReactPackage;
 import com.facebook.react.bridge.NativeModule;
@@ -8,10 +8,10 @@ import com.facebook.react.uimanager.ViewManager;
 import java.util.Collections;
 import java.util.List;
 
-public class ScoredAudioPackage implements ReactPackage {
+public class ScoredNativePackage implements ReactPackage {
   @Override
   public List<NativeModule> createNativeModules(ReactApplicationContext context) {
-    return Collections.singletonList(new ScoredAudioModule(context));
+    return Collections.singletonList(new ScoredNativeModule(context));
   }
 
   @Override

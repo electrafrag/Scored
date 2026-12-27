@@ -1,7 +1,7 @@
 apply plugin: "com.android.library"
 
 android {
-  namespace "com.scored.audio"
+  namespace "com.scored.nativekit"
   compileSdk rootProject.ext.compileSdkVersion
   defaultConfig {
     minSdk rootProject.ext.minSdkVersion

@@ -6,10 +6,9 @@ import { Home, Goal, Radio, Search, Newspaper, User } from 'lucide-react-native'
 import * as Haptics from 'expo-haptics';
 import { Glass } from './Glass';
 import { Press } from './Press';
-import { LiquidShape, useMusic } from './MusicBar';
 import { T } from './Text';
 import { colors, line, scheme } from '@/theme/tokens';
-import { mix, rgba, useTheme } from '@/theme/theme';
+import { rgba, useTheme } from '@/theme/theme';
 import { useMotion } from '@/state/useMotion';
 
 const ICONS: Record<string, any> = { index: Home, scores: Radio, search: Search, scorium: Goal, news: Newspaper, profile: User };
@@ -33,10 +32,6 @@ export function TabBar({ state, emitter, navigateToTab, position }: MaterialTopT
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const [width, setWidth] = React.useState(0);
-  const [box, setBox] = React.useState({ w: 0, h: 0 });
-  const music = useMusic();
-  // dark enough (or pale enough) for the icons to stay readable on any cover
-  const liquid = mix(music.tint ?? theme.accent, scheme === 'light' ? '#FFFFFF' : '#000000', scheme === 'light' ? 0.55 : 0.4);
   const cell = width / state.routes.length;
   const pill = Math.min(62, cell - 2); // six tabs leave narrower cells
   const at = state.routes.map((_, i) => i);
@@ -50,14 +45,11 @@ export function TabBar({ state, emitter, navigateToTab, position }: MaterialTopT
   });
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 12) + 6 }}>
-      {/* the background is its own layer, so the liquid can replace the glass while music plays */}
-      <View onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ padding: 6 }}>
-        {music.playing && box.w ? <LiquidShape width={box.w} height={box.h} color={liquid} levels={music.levels} phase={music.phase} />
-          : <Glass kind="nav" variant="liquid" radius={34} interactive={false} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} />}
+      <Glass kind="nav" variant="liquid" radius={34} interactive={false} contentStyle={{ padding: 6 }}>
         <View style={{ flexDirection: 'row' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
           {cell > 0 ? (
             // one highlight that follows the pager while you drag
-            <RNAnimated.View style={{ position: 'absolute', top: 4, left: (cell - pill) / 2, width: pill, height: 46, borderRadius: 23, backgroundColor: music.playing ? (scheme === 'light' ? rgba(mix(music.tint ?? theme.accent, '#000000', 0.25), 0.95) : 'rgba(255,255,255,0.2)') : rgba(theme.accent, scheme === 'light' ? 0.92 : 0.4), borderWidth: 0.6, borderColor: line(0.28), transform: [{ translateX: position.interpolate({ inputRange: at, outputRange: at.map((i) => i * cell) }) }, { scaleX: stretch(1.55) }, { scaleY: stretch(0.8) }] }} />
+            <RNAnimated.View style={{ position: 'absolute', top: 4, left: (cell - pill) / 2, width: pill, height: 46, borderRadius: 23, backgroundColor: rgba(theme.accent, scheme === 'light' ? 0.92 : 0.4), borderWidth: 0.6, borderColor: line(0.28), transform: [{ translateX: position.interpolate({ inputRange: at, outputRange: at.map((i) => i * cell) }) }, { scaleX: stretch(1.55) }, { scaleY: stretch(0.8) }] }} />
           ) : null}
           {state.routes.map((route, i) => (
             <Tab
@@ -75,7 +67,7 @@ export function TabBar({ state, emitter, navigateToTab, position }: MaterialTopT
             />
           ))}
         </View>
-      </View>
+      </Glass>
     </View>
   );
 }

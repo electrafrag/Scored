@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Bell, BellRing, Minus, Plus, Share2 } from 'lucide-react-native';
+import { Bell, BellRing, CalendarPlus, Minus, Plus, Share2 } from 'lucide-react-native';
 import type { Match } from '@/data/types';
 import { points } from '@/data/predict';
 import { tr } from '@/i18n';
+import { addToCalendar } from '@/services/native';
 import { toggleReminder } from '@/services/reminders';
 import { patch, useStore } from '@/state/store';
 import { useTheme } from '@/theme/theme';
@@ -31,7 +32,7 @@ export function MatchExtras({ m }: { m: Match }) {
 
   const save = () => {
     if (m.kickoff <= Date.now()) return setMsg('The match has started, so predictions are closed.');
-    patch({ predictions: { ...all, [m.id]: { id: m.id, feed: m.feed, league: m.league, home: m.home.name, away: m.away.name, kickoff: m.kickoff, h, a } } });
+    patch({ predictions: { ...all, [m.id]: { id: m.id, feed: m.feed, league: m.league, home: m.home.name, away: m.away.name, kickoff: m.kickoff, h, a, made: Date.now() } } });
     setMsg('');
   };
 
@@ -59,6 +60,7 @@ export function MatchExtras({ m }: { m: Match }) {
     <View style={{ marginTop: 12, gap: 10 }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {open ? pill(reminder ? BellRing : Bell, reminder ? 'Reminder set' : 'Remind me', () => void toggleReminder({ id: m.id, home: m.home.name, away: m.away.name, kickoff: m.kickoff }).then((e) => setMsg(e ?? '')).catch(() => setMsg('Could not set the reminder.')), reminder) : null}
+        {open ? pill(CalendarPlus, 'Calendar', () => void addToCalendar(m).then((ok) => setMsg(ok ? '' : 'No calendar app was found.'), () => setMsg('Could not open the calendar.'))) : null}
         {m.status !== 'scheduled' ? pill(Share2, 'Share result', () => setCard(true)) : null}
       </View>
       {football && open ? (

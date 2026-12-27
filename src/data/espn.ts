@@ -1,6 +1,7 @@
 import { cached, peek } from './cache';
 import { getJson } from './http';
 import { readJson, writeJson } from './storage';
+import { offline } from './offline';
 import { BASKETBALL_LEAGUES, LeagueInfo, TOP_FOOTBALL, leagueDirectory } from './leagues';
 import type { BoxPlayer, Lineup, LineupPlayer, Match, MatchDetail, MatchEvent, MatchStatus, NewsItem, Odds, Sport, StatRow } from './types';
 
@@ -214,8 +215,15 @@ export async function savedMatches(sport: Sport): Promise<Match[] | null> {
 let lastSaved = 0;
 
 /** All matches of a sport on the viewer's calendar day, in kick-off order. */
+// a saved match that was being played must not look like it still is
+const asSaved = (m: Match): Match => (m.status === 'live' || m.status === 'halftime' ? { ...m, status: 'live', clock: 'Saved' } : m);
+
 export async function matchesFor(sport: Sport, date: Date, force = false): Promise<Match[]> {
   if (sport !== 'football' && sport !== 'basketball') return [];
+  return offline(`espn:day:${sport}:${date.toDateString()}`, () => freshMatches(sport, date, force), (list) => list.map(asSaved));
+}
+
+async function freshMatches(sport: 'football' | 'basketball', date: Date, force: boolean): Promise<Match[]> {
   const start = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
   const both = await Promise.all(espnDates(start, end).map((d) => sharedDay(sport, d, force)));
@@ -311,6 +319,10 @@ function parseBox(root: any, homeId: string): MatchDetail['box'] {
 
 /** Everything about one match. Works for any competition, so it needs only the id and the feed path. */
 export async function loadMatchDetail(id: string, feedPath: string): Promise<MatchDetail> {
+  return offline(`espn:match:${id}`, () => freshDetail(id, feedPath), (d) => ({ ...d, match: asSaved(d.match) }));
+}
+
+async function freshDetail(id: string, feedPath: string): Promise<MatchDetail> {
   if (feedPath === EL_FEED) return elMatch(id);
   const [kind, slugInPath] = feedPath.split('/');
   const sport: Sport = kind === 'basketball' ? 'basketball' : 'football';

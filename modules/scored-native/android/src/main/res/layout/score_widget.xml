@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/score_widget_bg"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:padding="16dp">
+  <TextView android:id="@+id/widget_top" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#A78BFA" android:textSize="12sp" android:textStyle="bold" android:text="Scored" />
+  <TextView android:id="@+id/widget_home" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
+  <TextView android:id="@+id/widget_away" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
+  <TextView android:id="@+id/widget_foot" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:maxLines="1" android:ellipsize="end" android:textColor="#B3FFFFFF" android:textSize="11sp" />
+</LinearLayout>

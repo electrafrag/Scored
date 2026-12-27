@@ -2,6 +2,7 @@
 export type Prediction = {
   id: string; feed: string; league: string; home: string; away: string; kickoff: number;
   h: number; a: number; // the guess
+  made?: number; // when it was saved; the friends league only counts guesses made before kick-off
   result?: { h: number; a: number } | 'void'; // filled once the match is over; void when it was not played
 };
 

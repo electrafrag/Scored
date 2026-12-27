@@ -145,6 +145,8 @@ export default function Scorium() {
     Keyboard.dismiss();
     const next = [...turns, { id: question.id!, points, answer }];
     setTurns(next);
+    // the rarest answer ever given, for the season recap
+    if (answer && points) void readJson<{ points: number }>('scorium:top').then(async (top) => { if (!top || points > top.points) await writeJson('scorium:top', { answer, points }); });
     setShot({ id: ++shots.current, points, side: Math.random() < 0.5 ? -1 : 1 });
     if (game.mode === 'daily') {
       const record = { date: today(), turns: next };

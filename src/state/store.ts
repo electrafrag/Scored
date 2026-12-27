@@ -6,6 +6,7 @@ import { AnimStyle, ColorMode, PRESETS, Speed, XMAS } from '@/theme/presets';
 import { HOME, HomeLayout, LAYOUTS, Layouts, MOTION, Motion, Overrides, SURFACE, Surface, cleanHome, cleanLayouts, cleanMotion, cleanOverrides, cleanSurface } from '@/theme/look';
 import type { UserPreset } from './presets';
 import type { Prediction } from '@/data/predict';
+import type { Friend, Results } from '@/data/friends';
 
 export type FavTeam = { id: number | string; name: string; logo?: string | null; source: 'espn' | 'api'; league?: string };
 export type FavPlayer = { id: number; name: string; photo?: string | null; sport?: 'football' | 'basketball'; league?: string };
@@ -40,10 +41,11 @@ export type State = {
   beforeXmas: Partial<State> | null; // what to go back to; set while the Christmas theme is on
   xmasOffered: boolean;
   lang: string;
-  musicBar: boolean; // the bar's top edge flows with the phone's sound
-  coverTint: boolean; // the bar takes the colour of the song's cover
   predictions: Record<string, Prediction>;
   reminders: Record<string, string>; // match id to the scheduled notification
+  liveAlerts: boolean; // alerts that keep coming while the app is closed (Android)
+  friends: Friend[];
+  results: Results; // final scores used by the friends league
 };
 
 const initial: State = {
@@ -74,10 +76,11 @@ const initial: State = {
   beforeXmas: null,
   xmasOffered: false,
   lang: 'en',
-  musicBar: false,
-  coverTint: false,
   predictions: {},
   reminders: {},
+  liveAlerts: false,
+  friends: [],
+  results: {},
 };
 
 let state: State = initial;
