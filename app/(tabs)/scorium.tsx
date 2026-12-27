@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { PACKS, QUESTIONS, Question, daily, draw, judge, packQuestions } from '@/data/scorium';
+import { PACKS, Question, daily, draw, judge, packQuestions, questions as allQuestions } from '@/data/scorium';
 import { SPORTS } from '@/data/types';
 import { readJson, writeJson } from '@/data/storage';
 import { useTheme } from '@/theme/theme';
@@ -28,7 +28,8 @@ const BEST = 'scorium:best';
 const GOLD = '#FFD54A';
 const SCOPE = 'scorium:scope';
 type Scope = 'all' | 'football';
-const FOOTBALL = QUESTIONS.filter((q) => q.sport === 'football');
+let footballOnly: Question[] | null = null;
+const football = () => (footballOnly ??= allQuestions().filter((q) => q.sport === 'football'));
 // football keeps its own daily result and best score
 const keyFor = (base: string, s: Scope) => (s === 'football' ? `${base}:football` : base);
 
@@ -85,8 +86,9 @@ export default function Scorium() {
   const shots = useRef(0);
   const [streak, setStreak] = useState<Streak | null>(null);
   const [card, setCard] = useState(false);
-  const pool = scope === 'football' ? FOOTBALL : QUESTIONS;
-  const packs = scope === 'football' ? PACKS.filter((p) => packQuestions(p.id).every((q) => q.sport === 'football')) : PACKS;
+  const pool = scope === 'football' ? football() : allQuestions();
+  // working out each pack walks the whole bank, so it is done once per choice
+  const packs = useMemo(() => (scope === 'football' ? PACKS.filter((p) => packQuestions(p.id).every((q) => q.sport === 'football')) : PACKS), [scope]);
 
   const at = shot ? turns.length - 1 : turns.length;
   const question = game?.questions[at];
@@ -135,7 +137,7 @@ export default function Scorium() {
   const startFresh = async (mode: 'unlimited' | 'pack' | 'duel', title: string, from: Question[], n: number, timed: boolean) => {
     const seen = new Set((await readJson<string[]>(SEEN)) ?? []);
     const questions = draw(n, seen, from);
-    const keep = seen.size > QUESTIONS.length - 60 ? [] : [...seen];
+    const keep = [...seen].slice(-3000); // enough to avoid repeats without the list growing for ever
     void writeJson(SEEN, [...keep, ...questions.map((q) => q.id!)]);
     begin({ mode, scope, title, questions, timed });
   };

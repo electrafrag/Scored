@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
-import { FIRST_YEAR, type Race, type Series, raceResults, races, riderStandings, teamStandings } from '@/data/racing';
+import { FIRST_YEAR, type Race, type Series, f1Winners, raceResults, races, riderStandings, teamStandings } from '@/data/racing';
 import { f1Headshots } from '@/data/f1';
 import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
@@ -15,38 +15,35 @@ import { Section } from './Screen';
 import { Empty, ErrorCard, SkeletonList } from './Skeleton';
 import { T } from './Text';
 import { YearPicker } from './YearPicker';
-import { Standings } from './Standings';
+import { ColorRow, Entry, Podium, shortTeam, teamColor } from './Podium';
 
 type Tab = 'races' | 'riders' | 'teams';
 
-function Row({ pos, name, sub, value, face, first, onPress }: { pos: string; name: string; sub: string; value: string | number; face?: React.ReactNode; first: boolean; onPress?: () => void }) {
-  return (
-    <Press onPress={onPress} scale={0.99}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: first ? 0 : 0.5, borderColor: line(0.08) }}>
-        <T k="headline" style={{ width: 26, color: colors.inkFaint, fontSize: 13 }}>{pos}</T>
-        {face}
-        <View style={{ flex: 1 }}>
-          <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{name}</T>
-          {sub ? <T k="caption" numberOfLines={1}>{sub}</T> : null}
-        </View>
-        <T k="headline" style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 14 }}>{value}</T>
-      </View>
-    </Press>
-  );
-}
-
 function Results({ series, year, race, onWho }: { series: Series; year: number; race: Race; onWho: (name: string, wiki?: string) => void }) {
   const q = useAsync(() => raceResults(series, year, race), [series, year, race.id], { fresh: true });
-  if (!q.data) return <View style={{ padding: 14 }}>{q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <T k="caption">Loading results...</T>}</View>;
+  if (!q.data) return <View style={{ paddingTop: 10 }}>{q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={54} />}</View>;
   if (!q.data.length) return <T k="caption" style={{ padding: 14 }}>No classification published.</T>;
   return (
-    <View>
-      {q.data.map((s) => (
-        <View key={s.title}>
-          <T k="micro" style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}>{s.title}</T>
-          {s.rows.map((r, i) => <Row key={r.name + i} first={!i} pos={r.pos} name={r.name} sub={[r.team, r.time].filter(Boolean).join(' · ')} value={r.points ? `+${r.points}` : ''} onPress={() => onWho(r.name, r.wiki)} />)}
-        </View>
-      ))}
+    <View style={{ paddingTop: 6, gap: 6 }}>
+      {q.data.map((s) => {
+        const entries: Entry[] = s.rows.map((r, i) => ({
+          key: r.name + i,
+          rank: r.pos === 'R' ? 'DNF' : r.pos,
+          name: r.name,
+          sub: shortTeam(r.team),
+          value: r.points ? `+${r.points}` : '',
+          note: r.time,
+          color: teamColor(r.team),
+          onPress: () => onWho(r.name, r.wiki),
+        }));
+        return (
+          <View key={s.title} style={{ gap: 6 }}>
+            <T k="headline" style={{ fontSize: 13, paddingTop: 8, paddingHorizontal: 4 }}>{s.title}</T>
+            <Podium items={entries.slice(0, 3).map((e) => ({ ...e, value: e.rank, note: String(e.value), name: e.name.split(' ').slice(1).join(' ') || e.name }))} />
+            {entries.map((e) => <ColorRow key={e.key} e={e} />)}
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -62,6 +59,7 @@ export function RacingBlock({ series }: { series: Series }) {
   const cal = useAsync(() => races(series, year), [series, year], { fresh: true });
   const table = useAsync(async () => (tab === 'riders' ? riderStandings(series, year) : tab === 'teams' ? teamStandings(year) : []), [series, year, tab], { fresh: true });
   const heads = useAsync(() => (series === 'f1' ? f1Headshots() : Promise.resolve({ of: () => null as string | null })), [series]);
+  const winners = useAsync(() => (series === 'f1' ? f1Winners(year) : Promise.resolve({} as Record<string, { name: string; team: string }>)), [series, year], { fresh: true });
   const person = series === 'f1' ? 'Drivers' : 'Riders';
   const next = year === now ? cal.data?.find((x) => !x.done) : undefined;
   const onWho = (name: string, wiki?: string) => r.push({ pathname: '/legend', params: wiki ? { title: wiki } : { name } } as never);
@@ -81,45 +79,62 @@ export function RacingBlock({ series }: { series: Series }) {
         </Glass>
       ) : null}
       {shown === 'races' ? (
-        !cal.data ? (cal.error && !cal.loading ? <ErrorCard message={cal.error} onRetry={cal.reload} /> : <SkeletonList rows={5} h={56} />) : cal.data.length ? (
-          <Glass variant="frost" radius={26}>
-            {cal.data.map((x, i) => (
-              <View key={x.id} style={{ borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
-                <Press onPress={() => x.done && setOpen(open === x.id ? null : x.id)} scale={0.99}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}>
-                    <T k="headline" style={{ width: 24, fontSize: 13, color: colors.inkFaint }}>{x.round}</T>
-                    <View style={{ flex: 1 }}>
-                      <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{x.name}</T>
-                      <T k="caption" numberOfLines={1}>{[new Date(x.start).toLocaleDateString([], { day: 'numeric', month: 'short' }), x.place].filter(Boolean).join(' · ')}</T>
+        !cal.data ? (cal.error && !cal.loading ? <ErrorCard message={cal.error} onRetry={cal.reload} /> : <SkeletonList rows={5} h={76} />) : cal.data.length ? (
+          <View style={{ gap: 8 }}>
+            {cal.data.map((x) => {
+              const won = winners.data?.[x.id];
+              const isNext = next?.id === x.id;
+              const date = new Date(x.start);
+              const tint = won ? teamColor(won.team) : isNext ? theme.accent : line(0.18);
+              return (
+                <View key={x.id}>
+                  <Press onPress={() => x.done && setOpen(open === x.id ? null : x.id)} scale={0.98}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 20, backgroundColor: 'rgba(12,10,22,0.66)', borderWidth: isNext ? 1.5 : 0.5, borderColor: isNext ? theme.accent : line(0.1) }}>
+                      <View style={{ width: 52, height: 58, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderBottomWidth: 3, borderColor: tint }}>
+                        <T k="num" style={{ fontSize: 21, lineHeight: 25, color: '#fff' }}>{date.getDate()}</T>
+                        <T k="caption" style={{ fontSize: 10 }}>{date.toLocaleDateString([], { month: 'short' })}</T>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <T k="caption" style={{ fontSize: 10, color: isNext ? theme.accentSoft : colors.inkFaint }}>{isNext ? `Next up, round ${x.round}` : `Round ${x.round}`}</T>
+                        <T k="headline" numberOfLines={1} style={{ fontSize: 14, color: '#fff' }}>{x.name}</T>
+                        <T k="caption" numberOfLines={1} style={{ fontSize: 11 }}>{x.place}</T>
+                        {won ? <T k="caption" numberOfLines={1} style={{ fontSize: 11, color: tint }}>Winner: {won.name}</T> : null}
+                      </View>
+                      {x.done ? open === x.id ? <ChevronUp size={17} color={theme.accentSoft} /> : <ChevronDown size={17} color={colors.inkDim} /> : null}
                     </View>
-                    {x.done ? open === x.id ? <ChevronUp size={16} color={theme.accentSoft} /> : <ChevronDown size={16} color={colors.inkDim} /> : null}
-                  </View>
-                </Press>
-                {open === x.id ? <Results series={series} year={year} race={x} onWho={onWho} /> : null}
-              </View>
-            ))}
-          </Glass>
+                  </Press>
+                  {open === x.id ? <Results series={series} year={year} race={x} onWho={onWho} /> : null}
+                </View>
+              );
+            })}
+          </View>
         ) : <Empty text="No races listed for this season." />
       ) : (
         <Section title={`${shown === 'teams' ? 'Constructors' : person} ${year}`}>
-          {!table.data ? (table.error && !table.loading ? <ErrorCard message={table.error} onRetry={table.reload} /> : <SkeletonList rows={6} h={52} />) : table.data.length ? (
-            <Standings
-              nameLabel={shown === 'teams' ? 'Constructor' : person.slice(0, -1)}
-              columns={[{ label: 'Gap', width: 46 }, { label: 'Pts', width: 46, strong: true }]}
-              rows={table.data.map((d, i) => {
-                const gap = Number(table.data![0].points) - Number(d.points);
-                return {
-                  key: d.name + i,
-                  rank: d.pos,
-                  name: d.name,
-                  sub: [d.team, d.wins ? `${d.wins} wins` : ''].filter(Boolean).join(' · '),
-                  values: [gap > 0 ? `-${Math.round(gap * 10) / 10}` : '', d.points],
-                  face: shown === 'riders' && year === now ? <PlayerImg name={d.name} lookup={d.wiki ?? d.name} direct={heads.data?.of(d.name)} sport="f1" size={34} /> : undefined,
-                  onPress: shown === 'riders' ? () => onWho(d.name, d.wiki) : undefined,
-                };
-              })}
-            />
-          ) : <Empty text="No standings published for this season." />}
+          {!table.data ? (table.error && !table.loading ? <ErrorCard message={table.error} onRetry={table.reload} /> : <SkeletonList rows={6} h={56} />) : table.data.length ? (() => {
+            const lead = Number(table.data[0].points) || 1;
+            const entries: Entry[] = table.data.map((d, i) => {
+              const gap = Math.round((Number(table.data![0].points) - Number(d.points)) * 10) / 10;
+              return {
+                key: d.name + i,
+                rank: d.pos,
+                name: shown === 'teams' ? shortTeam(d.name) : d.name,
+                sub: [shortTeam(d.team), d.wins ? `${d.wins} wins` : ''].filter(Boolean).join(' · '),
+                value: d.points,
+                note: gap > 0 ? `-${gap}` : 'Leader',
+                color: teamColor(d.team || d.name),
+                face: shown === 'riders' && year === now ? <PlayerImg name={d.name} lookup={d.wiki ?? d.name} direct={heads.data?.of(d.name)} sport="f1" size={36} /> : undefined,
+                onPress: shown === 'riders' ? () => onWho(d.name, d.wiki) : undefined,
+              };
+            });
+            return (
+              <View style={{ gap: 7 }}>
+                <Podium items={entries.slice(0, 3).map((e) => ({ ...e, note: `P${e.rank}`, sub: undefined }))} />
+                {entries.map((e) => <ColorRow key={e.key} e={e} share={Number(e.value) / lead} />)}
+                {table.data.some((d) => d.summed) ? <T k="caption" style={{ paddingHorizontal: 4 }}>Added up from race and sprint results, so later penalties may not be included.</T> : null}
+              </View>
+            );
+          })() : <Empty text="No standings published for this season." />}
         </Section>
       )}
     </View>

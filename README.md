@@ -20,3 +20,6 @@ Never commit a key. Add it at runtime in Profile > Data, or add the GitHub secre
 
 ## Releases
 Every push to `main` builds a signed APK and publishes it to Releases (`v1.0.<run>`). The in-app updater compares that tag with the installed build.
+
+## Scorium question data
+`assets/scorium.json` is built by `scripts/questions.py` from: jfjelstul/worldcup and jfjelstul/englishfootball (CC BY-SA 4.0), f1db/f1db (CC BY 4.0), martj42/international_results (CC0), NocturneBear/NBA-Data-2010-2024. The generated file is shared under CC BY-SA 4.0.

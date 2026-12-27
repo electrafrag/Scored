@@ -3,7 +3,7 @@ import { getJson } from './http';
 
 export type Series = 'f1' | 'motogp';
 export type Race = { id: string; round: number; name: string; place: string; start: number; done: boolean };
-export type Standing = { pos: string; name: string; team: string; points: number; wins?: number; wiki?: string };
+export type Standing = { pos: string; name: string; team: string; points: number; wins?: number; wiki?: string; summed?: boolean };
 export type Finisher = { pos: string; name: string; team: string; time: string; points?: number; wiki?: string };
 export type Session = { title: string; rows: Finisher[] };
 
@@ -87,8 +87,38 @@ export async function riderStandings(series: Series, year: number): Promise<Stan
     return (r?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings ?? []).map((d: any) => ({ pos: d.position ?? d.positionText, name: who(d.Driver), team: d.Constructors?.map((c: any) => c.name).join(', ') ?? '', points: Number(d.points), wins: Number(d.wins), wiki: wikiTitle(d.Driver?.url) }));
   }
   const { season, category } = await gpSeason(year);
-  const r = await get(`${GP}/standings?seasonUuid=${season}&categoryUuid=${category}`);
-  return (r?.classification ?? []).map((x: any) => ({ pos: String(x.position), name: rider(x.rider), team: maker(x), points: Number(x.points), wins: x.race_wins }));
+  try {
+    const r = await get(`${GP}/standings?seasonUuid=${season}&categoryUuid=${category}`);
+    if (r?.classification?.length) return r.classification.map((x: any) => ({ pos: String(x.position), name: rider(x.rider), team: maker(x), points: Number(x.points), wins: x.race_wins }));
+  } catch {
+    // the feed has withdrawn this table (code 410): add it up from the race results instead
+  }
+  return summed(year);
+}
+
+async function summed(year: number): Promise<Standing[]> {
+  const done = (await races('motogp', year)).filter((r) => r.done);
+  const total = new Map<string, Standing & { wins: number }>();
+  // four at a time; if any race cannot be read the table is not shown, because partial totals would be wrong
+  for (let i = 0; i < done.length; i += 4) {
+    const batch = await Promise.all(done.slice(i, i + 4).map((r) => raceResults('motogp', year, r)));
+    for (const session of batch.flat()) {
+      for (const f of session.rows) {
+        const t = total.get(f.name) ?? { pos: '', name: f.name, team: f.team, points: 0, wins: 0, summed: true };
+        t.points += Number(f.points) || 0;
+        if (f.pos === '1' && session.title !== 'Sprint') t.wins++;
+        t.team = f.team || t.team;
+        total.set(f.name, t);
+      }
+    }
+  }
+  return [...total.values()].sort((a, b) => b.points - a.points || b.wins - a.wins).map((t, i) => ({ ...t, pos: String(i + 1) }));
+}
+
+/** Who won each Grand Prix of a Formula 1 season, by round. */
+export async function f1Winners(year: number): Promise<Record<string, { name: string; team: string }>> {
+  const r = await get(`${F1}/${year}/results/1.json?limit=100`);
+  return Object.fromEntries((r?.MRData?.RaceTable?.Races ?? []).map((x: any) => [String(x.round), { name: who(x.Results?.[0]?.Driver), team: x.Results?.[0]?.Constructor?.name ?? '' }]));
 }
 
 /** Constructors' championship: Formula 1 from 1958; MotoGP's feed has none. */

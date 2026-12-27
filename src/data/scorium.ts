@@ -15,7 +15,7 @@ export const norm = (s: string) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/[łŁ]/g, 'l').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 // last words that say nothing on their own
-const COMMON = new Set(['city', 'united', 'milan', 'madrid', 'munich', 'bilbao', 'belgrade', 'split', 'star', 'club', 'jr', 'sr', 'germany']);
+const COMMON = new Set(['city', 'united', 'milan', 'madrid', 'munich', 'bilbao', 'belgrade', 'split', 'star', 'club', 'jr', 'sr', 'germany', 'rovers', 'town', 'county', 'wanderers', 'athletic', 'hotspur', 'albion', 'rangers', 'wednesday', 'stadium', 'stadion', 'estadio', 'stade', 'arena', 'park', 'field', 'circuit', 'ring', 'republic', 'states', 'korea', 'africa', 'zealand', 'arabia', 'city', 'janeiro', 'york']);
 
 function make(sport: Sport, q: string, t100: string, t75: string, t50: string, t25: string, t10: string): Question {
   const answers = [t100, t75, t50, t25, t10].flatMap((tier, i) =>
@@ -171,8 +171,37 @@ function scored(q: Question): Question {
   };
 }
 
-export const QUESTIONS: Question[] = [...CLASSIC.map((q, i) => ({ ...q, id: `c${i}` })), ...SERIES.flatMap(built)].map(scored);
+const HAND: Question[] = [...CLASSIC.map((q, i) => ({ ...q, id: `c${i}` })), ...SERIES.flatMap(built)].map(scored);
 export const HISTORIES = SERIES;
+
+/* The large bank built from public match databases (see scripts/questions.py). It is read on first use, so starting the app does not wait for it. */
+type Bank = { n: (string | string[])[]; q: [number, string, string, [number, number][]][] };
+const BANK_SPORTS: Sport[] = ['football', 'basketball', 'f1', 'motogp', 'tennis'];
+let all: Question[] | null = null;
+
+export function questions(): Question[] {
+  if (all) return all;
+  const bank = require('../../assets/scorium.json') as Bank;
+  const built = bank.q.map(([sport, kind, q, list]): Question => {
+    let answers: Answer[] | null = null;
+    return {
+      id: `${kind}:${hash(q).toString(36)}`,
+      sport: BANK_SPORTS[sport],
+      q,
+      // spellings are only worked out for the questions actually asked
+      get answers() {
+        return (answers ??= list.map(([i, points]) => {
+          const entry = bank.n[i];
+          const [name, ...alias] = typeof entry === 'string' ? [entry] : entry;
+          const full = norm(name);
+          const last = full.split(' ').pop()!;
+          return { name, keys: [...new Set([full, ...alias.map(norm), ...(COMMON.has(last) ? [] : [last])])], points };
+        }));
+      },
+    };
+  });
+  return (all = [...HAND, ...built]);
+}
 
 /** One typo in a longer word, two in a very long one. */
 function close(a: string, b: string) {
@@ -203,7 +232,7 @@ export function judge(question: Question, typed: string): Verdict {
 /** Which hand-written question each history belongs with, so both count as one competition. */
 const SAME: Record<string, number> = { wc: 0, euro: 1, ucl: 3, pl: 4, bdo: 9, nba: 10, mvp: 11, f1d: 13, f1c: 14, gp: 15, wim: 16, wimw: 17 };
 export const topic = (q: Question) => {
-  if (q.id!.startsWith('c')) return q.id!;
+  if (/^c\d/.test(q.id!)) return q.id!;
   const series = q.id!.split(':')[0];
   return series in SAME ? `c${SAME[series]}` : series;
 };
@@ -212,7 +241,7 @@ export const topic = (q: Question) => {
  * `n` questions, taking the sports in turn. Within a sport the competition used least in this game goes
  * next, so one trophy cannot take over a round, and questions not asked before come first.
  */
-export function draw(n: number, seen: ReadonlySet<string> = new Set(), pool: Question[] = QUESTIONS, random: () => number = Math.random): Question[] {
+export function draw(n: number, seen: ReadonlySet<string> = new Set(), pool: Question[] = questions(), random: () => number = Math.random): Question[] {
   const shuffle = <T>(a: T[]) => a.map((x) => [random(), x] as const).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
   const piles = shuffle([...new Set(pool.map((q) => q.sport))]).map((s) => shuffle(pool.filter((q) => q.sport === s)));
   const used = new Map<string, number>();
@@ -248,11 +277,19 @@ export const PACKS = [
   { id: 'f1', label: 'Formula 1' },
   { id: 'motogp', label: 'MotoGP' },
   { id: 'tennis', label: 'Tennis' },
+  { id: 'nick', label: 'Nicknames and fun facts' },
 ];
-export const packQuestions = (pack: string) => QUESTIONS.filter((q) => (q.id!.startsWith('c') ? CLASSIC_PACK[Number(q.id!.slice(1))] : PACK_OF[q.id!.split(':')[0]]) === pack);
+/** Bank categories are named by their subject, so the pack follows from the start of the name. */
+const bankPack = (kind: string) => (/^(nick|fact)/.test(kind) ? 'nick' : /^(wc|int)/.test(kind) ? 'nations' : kind.startsWith('eng') ? 'clubs' : kind.startsWith('nba') ? 'basketball' : kind.startsWith('f1') ? 'f1' : undefined);
+const packs = new Map<string, Question[]>();
+export const packQuestions = (pack: string) => packs.get(pack) ?? packs.set(pack, questions().filter((q) => {
+  if (/^c\d/.test(q.id!)) return CLASSIC_PACK[Number(q.id!.slice(1))] === pack;
+  const kind = q.id!.split(':')[0];
+  return (PACK_OF[kind] ?? bankPack(kind)) === pack;
+})).get(pack)!;
 
 /** The same seven for everyone on a given date: the date seeds the shuffle. */
-export function daily(date: string, n: number, pool: Question[] = QUESTIONS): Question[] {
+export function daily(date: string, n: number, pool: Question[] = questions()): Question[] {
   let h = 2166136261;
   for (const c of date) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   const random = () => {
