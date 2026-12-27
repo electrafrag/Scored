@@ -40,6 +40,7 @@ export type State = {
   beforeXmas: Partial<State> | null; // what to go back to; set while the Christmas theme is on
   xmasOffered: boolean;
   lang: string;
+  musicBar: boolean; // liquid in the bar that follows the phone's sound
   predictions: Record<string, Prediction>;
   reminders: Record<string, string>; // match id to the scheduled notification
 };
@@ -72,6 +73,7 @@ const initial: State = {
   beforeXmas: null,
   xmasOffered: false,
   lang: 'en',
+  musicBar: false,
   predictions: {},
   reminders: {},
 };

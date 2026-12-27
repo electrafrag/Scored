@@ -36,7 +36,8 @@
     "react-native-screens": "~4.31.0",
     "react-native-svg": "15.16.0",
     "react-native-tab-view": "^4.3.6",
-    "react-native-worklets": "0.13.3"
+    "react-native-worklets": "0.13.3",
+    "scored-audio": "file:modules/scored-audio"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",

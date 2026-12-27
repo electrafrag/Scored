@@ -6,6 +6,7 @@ import { Home, Goal, Radio, Search, Newspaper, User } from 'lucide-react-native'
 import * as Haptics from 'expo-haptics';
 import { Glass } from './Glass';
 import { Press } from './Press';
+import { LiquidWave } from './LiquidWave';
 import { T } from './Text';
 import { colors, line, scheme } from '@/theme/tokens';
 import { rgba, useTheme } from '@/theme/theme';
@@ -46,6 +47,7 @@ export function TabBar({ state, emitter, navigateToTab, position }: MaterialTopT
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 12) + 6 }}>
       <Glass kind="nav" variant="liquid" radius={34} interactive={false} contentStyle={{ padding: 6 }}>
+        <LiquidWave />
         <View style={{ flexDirection: 'row' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
           {cell > 0 ? (
             // one highlight that follows the pager while you drag

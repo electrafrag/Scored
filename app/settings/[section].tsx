@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, TextInput, View } from 'react-native';
+import { Linking, PermissionsAndroid, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { Bell, Download, ExternalLink, LayoutDashboard, RefreshCw, Trash2 } from 'lucide-react-native';
@@ -9,6 +9,7 @@ import { checkFollowed } from '@/services/alerts';
 import { checkForUpdate, currentBuild, installUpdate, REPO, UpdateInfo } from '@/services/updater';
 import { Festive, festiveMode, patch, setChristmas, useStore } from '@/state/store';
 import { LANGS } from '@/i18n';
+import { MUSIC_BAR_SUPPORTED } from '@/ui/LiquidWave';
 import { useMotion } from '@/state/useMotion';
 import { colors, font, line } from '@/theme/tokens';
 import { AnimationStudio } from '@/ui/AnimationStudio';
@@ -21,12 +22,34 @@ import { CardStyles } from '@/ui/CardStudio';
 import { T } from '@/ui/Text';
 import { ThemeEditor } from '@/ui/ThemeEditor';
 
+function MusicBar() {
+  const on = useStore((s) => s.musicBar);
+  const [msg, setMsg] = useState('');
+  const toggle = async (v: boolean) => {
+    setMsg('');
+    if (v && (await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO)) !== PermissionsAndroid.RESULTS.GRANTED) {
+      return setMsg('Permission was not given. You can allow it for Scored in your phone settings.');
+    }
+    patch({ musicBar: v });
+  };
+  return (
+    <Section title="Music">
+      <Group>
+        <SettingsRow label="Liquid bar" detail="The bottom bar moves with what your phone is playing" value={on} onValue={(v) => void toggle(v)} />
+      </Group>
+      <T k="caption" style={{ marginTop: 10, marginHorizontal: 4 }}>Reads the phone's sound output, so it works with earbuds. Android calls this the microphone permission, but Scored does not use the microphone or save any sound.</T>
+      {msg ? <T k="caption" style={{ marginTop: 8, marginHorizontal: 4, color: colors.warn }}>{msg}</T> : null}
+    </Section>
+  );
+}
+
 function Appearance() {
   const appearance = useStore((s) => s.appearance);
   const glass = useStore((s) => s.glass);
   const festive = useStore(festiveMode);
   return (
     <>
+      {MUSIC_BAR_SUPPORTED ? <MusicBar /> : null}
       <Section title="Christmas">
         <Chips<Festive> items={[{ id: 'off', label: 'Off' }, { id: 'snow', label: 'Snow' }, { id: 'santa', label: 'Santa' }]} value={festive} onChange={setChristmas} />
         <T k="caption" style={{ marginTop: 10, marginHorizontal: 4 }}>Snow is red and green with falling snow. Santa adds his sleigh flying across a night sky. Off brings your own look back.</T>

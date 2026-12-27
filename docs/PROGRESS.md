@@ -79,3 +79,8 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 - Scorium Duel and a daily streak.
 - src/i18n: 15 languages besides English for menu and button words only; Arabic is not mirrored. Translations not checked by native speakers.
 - Predictions are not part of the backup. Not tested on a device.
+
+## Liquid bar
+
+- modules/scored-audio (Java) reads the sound output with Android Visualizer (session 0); src/ui/LiquidWave.tsx draws it in the bar. Off until switched on under Appearance, Music. Android only. Needs RECORD_AUDIO; the microphone is not used.
+- Not tested on a device. Some phones or apps may give silence.
