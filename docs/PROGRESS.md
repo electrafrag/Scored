@@ -82,5 +82,6 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 
 ## Liquid bar
 
-- modules/scored-audio (Java) reads the sound output with Android Visualizer (session 0); src/ui/LiquidWave.tsx draws it in the bar. Off until switched on under Appearance, Music. Android only. Needs RECORD_AUDIO; the microphone is not used.
-- Not tested on a device. Some phones or apps may give silence.
+- modules/scored-audio (Java): Visualizer on the sound output, and the cover colour of the playing media session (needs notification access; the listener service is empty).
+- src/ui/MusicBar.tsx: while music plays, the bar's background is a shape with a flowing top edge in place of the glass. Both switches are under Appearance, Music, off by default. Android only.
+- Not tested on a device. Sideloaded installs may need Allow restricted settings.

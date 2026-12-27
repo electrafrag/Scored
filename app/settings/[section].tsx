@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, PermissionsAndroid, TextInput, View } from 'react-native';
+import { AppState, Linking, PermissionsAndroid, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { Bell, Download, ExternalLink, LayoutDashboard, RefreshCw, Trash2 } from 'lucide-react-native';
@@ -9,7 +9,7 @@ import { checkFollowed } from '@/services/alerts';
 import { checkForUpdate, currentBuild, installUpdate, REPO, UpdateInfo } from '@/services/updater';
 import { Festive, festiveMode, patch, setChristmas, useStore } from '@/state/store';
 import { LANGS } from '@/i18n';
-import { MUSIC_BAR_SUPPORTED } from '@/ui/LiquidWave';
+import { MUSIC_BAR_SUPPORTED, audio } from '@/ui/MusicBar';
 import { useMotion } from '@/state/useMotion';
 import { colors, font, line } from '@/theme/tokens';
 import { AnimationStudio } from '@/ui/AnimationStudio';
@@ -24,7 +24,16 @@ import { ThemeEditor } from '@/ui/ThemeEditor';
 
 function MusicBar() {
   const on = useStore((s) => s.musicBar);
+  const cover = useStore((s) => s.coverTint);
   const [msg, setMsg] = useState('');
+  const [access, setAccess] = useState(true);
+  // checked again on the way back from the phone's settings
+  useEffect(() => {
+    const check = () => void audio!.hasCoverAccess().then(setAccess);
+    check();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
+    return () => sub.remove();
+  }, []);
   const toggle = async (v: boolean) => {
     setMsg('');
     if (v && (await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO)) !== PermissionsAndroid.RESULTS.GRANTED) {
@@ -32,12 +41,19 @@ function MusicBar() {
     }
     patch({ musicBar: v });
   };
+  const toggleCover = async (v: boolean) => {
+    patch({ coverTint: v });
+    if (v && !(await audio!.hasCoverAccess())) audio!.openCoverAccess();
+  };
   return (
     <Section title="Music">
       <Group>
-        <SettingsRow label="Liquid bar" detail="The bottom bar moves with what your phone is playing" value={on} onValue={(v) => void toggle(v)} />
+        <SettingsRow label="Liquid bar" detail="The top of the bar flows with what your phone is playing" value={on} onValue={(v) => void toggle(v)} />
+        <SettingsRow label="Song cover colour" detail={cover && !access ? 'Waiting for notification access' : 'The bar takes the colour of the cover'} value={cover} onValue={(v) => void toggleCover(v)} />
+        {cover && !access ? <SettingsRow label="Open notification access" onPress={() => audio!.openCoverAccess()} /> : null}
+        {cover && !access ? <SettingsRow label="Greyed out? Open app info" detail="Tap the three dots, then Allow restricted settings" onPress={() => void Linking.openSettings()} /> : null}
       </Group>
-      <T k="caption" style={{ marginTop: 10, marginHorizontal: 4 }}>Reads the phone's sound output, so it works with earbuds. Android calls this the microphone permission, but Scored does not use the microphone or save any sound.</T>
+      <T k="caption" style={{ marginTop: 10, marginHorizontal: 4 }}>The liquid reads your phone's sound output, so it works with earbuds; Android calls this the microphone permission, but the microphone is not used. The cover colour needs notification access, which is how Android shares the current song. Scored does not read your notifications, and nothing leaves your phone.</T>
       {msg ? <T k="caption" style={{ marginTop: 8, marginHorizontal: 4, color: colors.warn }}>{msg}</T> : null}
     </Section>
   );
