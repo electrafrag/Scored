@@ -29,17 +29,18 @@ function Record({ label, value, who }: { label: string; value: string; who?: str
 }
 
 /** Everything about the track: a photograph, its shape, the numbers and the records. */
-export function CircuitCard({ series, year, race }: { series: Series; year: number; race: Race }) {
+export function CircuitCard({ series, year, race, part }: { series: Series; year: number; race: Race; part: 'track' | 'records' }) {
   const theme = useTheme();
   const f1 = series === 'f1' ? f1Circuit(year, race.round) : null;
   const name = f1?.c.name ?? race.place.split(',')[0];
   const photo = useAsync(() => circuitPhoto(name), [name]);
-  const past = useAsync(() => (series === 'motogp' ? motoHistory(year, name) : Promise.resolve([])), [series, year, name]);
+  const past = useAsync(() => (series === 'motogp' && part === 'records' ? motoHistory(year, name) : Promise.resolve([])), [series, year, name, part]);
   const facts: [string, string | number | undefined][] = f1
     ? [['Lap', f1.km ? `${f1.km} km` : undefined], ['Turns', f1.turns], ['Race laps', f1.laps], ['Direction', word(f1.c.direction?.replace('_', '-'))], ['First race', f1.c.first ?? undefined], ['Races held', f1.c.held || undefined]]
     : [];
   return (
     <View style={{ gap: 8 }}>
+      {part === 'track' ? (
       <View style={panel}>
         {photo.data ? (
           <View>
@@ -68,7 +69,8 @@ export function CircuitCard({ series, year, race }: { series: Series; year: numb
           </View>
         ) : null}
       </View>
-      {f1 && (f1.lap || f1.quali || f1.c.wins) ? (
+      ) : null}
+      {part === 'records' && f1 && (f1.lap || f1.quali || f1.c.wins) ? (
         <View style={panel}>
           <T k="headline" style={{ fontSize: 14, color: '#fff', padding: 14 }}>Records</T>
           {f1.lap ? <Record label={`Fastest race lap on this layout, ${f1.lap[2]}`} value={f1.lap[0]} who={f1.lap[1]} /> : null}
@@ -77,7 +79,7 @@ export function CircuitCard({ series, year, race }: { series: Series; year: numb
           {f1.c.poles ? f1.c.poles[1].map((n) => <Record key={n} label="Most times fastest in qualifying" value={String(f1.c.poles![0])} who={n} />) : null}
         </View>
       ) : null}
-      {f1?.c.winners.length ? (
+      {part === 'records' && f1?.c.winners.length ? (
         <View style={panel}>
           <T k="headline" style={{ fontSize: 14, color: '#fff', padding: 14 }}>Recent winners here</T>
           {f1.c.winners.map(([y, n]) => <Record key={y + n} label={String(y)} value="" who={n} />)}
@@ -88,7 +90,7 @@ export function CircuitCard({ series, year, race }: { series: Series; year: numb
           <T k="headline" style={{ fontSize: 14, color: '#fff', padding: 14 }}>Recent winners here</T>
           {past.data.map((w) => <Record key={w.year} label={`${w.year}, ${w.team}`} value={w.time} who={w.name} />)}
         </View>
-      ) : series === 'motogp' && past.loading ? <T k="caption" style={{ color: colors.inkDim, padding: 6 }}>Loading past winners...</T> : null}
+      ) : part === 'records' && series === 'motogp' ? <T k="caption" style={{ color: colors.inkDim, padding: 6 }}>{past.loading ? 'Loading past winners...' : 'No past winners found for this circuit.'}</T> : null}
     </View>
   );
 }
