@@ -162,7 +162,7 @@ function About() {
           <T k="body">To show scores and photos the app contacts the sources above and GitHub. Like any website, they can see your IP address.</T>
         </Glass>
       </Section>
-      <T k="caption" style={{ marginTop: 14, marginHorizontal: 4 }}>Scorium questions are built from the Fjelstul World Cup and English Football databases (CC BY-SA 4.0), F1DB (CC BY 4.0), martj42's international results (CC0) and NocturneBear's NBA data.</T>
+      <T k="caption" style={{ marginTop: 14, marginHorizontal: 4 }}>Scorium questions are built from the Fjelstul World Cup and English Football databases (CC BY-SA 4.0), F1DB (CC BY 4.0, also the track maps and records), martj42's international results (CC0) and NocturneBear's NBA data.</T>
     </>
   );
 }

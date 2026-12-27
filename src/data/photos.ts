@@ -8,7 +8,7 @@ import { readJson, writeJson } from './storage';
  * A photo is only accepted when the article is about that sport and, if we know the age, the birth year matches:
  * showing initials is better than showing the wrong person.
  */
-export type PhotoSport = 'football' | 'basketball' | 'f1';
+export type PhotoSport = 'football' | 'basketball' | 'f1' | 'motogp' | 'tennis';
 type Want = { name: string; sport: PhotoSport; born?: number };
 
 export const WIKI_UA = 'Scored/1.0 (https://github.com/electrafrag/Scored)';
@@ -20,9 +20,11 @@ const ABOUT: Record<PhotoSport, RegExp> = {
   football: /\b(footballer|football player|soccer player)\b/i,
   basketball: /\bbasketball\b/i,
   f1: /(racing driver|formula one|formula 1)/i,
+  motogp: /(motorcycle (road )?racer|motorcycle rider|grand prix (motorcycle )?racer)/i,
+  tennis: /tennis player/i,
 };
 const OTHER_FOOTBALL = /(american football|gridiron|australian rules|gaelic|canadian football|rugby)/i;
-const HINT: Record<PhotoSport, string> = { football: 'footballer', basketball: 'basketball player', f1: 'racing driver' };
+const HINT: Record<PhotoSport, string> = { football: 'footballer', basketball: 'basketball player', f1: 'racing driver', motogp: 'motorcycle racer', tennis: 'tennis player' };
 
 const norm = (s: string) =>
   s

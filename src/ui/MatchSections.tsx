@@ -44,6 +44,7 @@ export function Timeline({ events, onPlayer }: { events: TimelineEvent[]; onPlay
             <View style={{ flexDirection: home ? 'row' : 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
               <T k="caption" style={{ width: 42, textAlign: home ? 'left' : 'right' }}>{e.minute}</T>
               <View style={{ width: 16, alignItems: 'center' }}><Icon k={e.kind} /></View>
+              {e.player ? <PlayerImg name={e.player} size={32} /> : null}
               <View style={{ flex: 1, alignItems: align }}>
                 <T k="headline" numberOfLines={1} style={{ fontSize: 14, color: e.kind === 'sub' ? IN : colors.ink }}>{e.player || e.detail}</T>
                 {e.kind === 'sub' && e.other ? <T k="caption" numberOfLines={1} style={{ color: OUT }}>for {e.other}</T>
@@ -70,6 +71,7 @@ export function Substitutions({ events, home, away }: { events: TimelineEvent[];
             {mine.map((s, i) => (
               <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <T k="headline" style={{ width: 40, fontSize: 13 }}>{s.minute}</T>
+                <PlayerImg name={s.player} size={34} />
                 <View style={{ flex: 1, gap: 3 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><ArrowUp size={13} color={IN} /><T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>{s.player}</T></View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><ArrowDown size={13} color={OUT} /><T k="caption" numberOfLines={1} style={{ flex: 1 }}>{s.other}</T></View>

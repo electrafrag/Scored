@@ -13,7 +13,7 @@ import { Chips } from '@/ui/Chips';
 import { Enter } from '@/ui/Enter';
 import { FollowButton } from '@/ui/FollowButton';
 import { Glass } from '@/ui/Glass';
-import { Img } from '@/ui/Img';
+import { Img, PlayerImg } from '@/ui/Img';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { LeagueGroup } from '@/ui/LeagueGroup';
@@ -145,7 +145,8 @@ export default function LeagueScreen() {
                 <Press key={l.id + i} onPress={() => r.push({ pathname: '/player/[id]', params: { id: l.id } })} scale={0.99}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
                     <T k="caption" style={{ width: 20 }}>{i + 1}</T>
-                    <Img uri={l.teamId ? teamLogo(l.teamId) : null} size={26} label={teamName(l.teamId) || l.name} />
+                    <PlayerImg name={l.name} size={40} />
+                    <Img uri={l.teamId ? teamLogo(l.teamId) : null} size={22} label={teamName(l.teamId) || l.name} />
                     <View style={{ flex: 1 }}>
                       <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{l.name}</T>
                       <T k="micro" numberOfLines={1}>{[teamName(l.teamId), l.apps ? `${l.apps} apps` : ''].filter(Boolean).join(' · ')}</T>

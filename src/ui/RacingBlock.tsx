@@ -8,6 +8,7 @@ import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 import { Chips } from './Chips';
+import { CircuitCard } from './CircuitCard';
 import { Glass } from './Glass';
 import { PlayerImg } from './Img';
 import { Press } from './Press';
@@ -34,12 +35,13 @@ function Results({ series, year, race, onWho }: { series: Series; year: number; 
           value: r.points ? `+${r.points}` : '',
           note: r.time,
           color: teamColor(r.team),
+          face: <PlayerImg name={r.name} lookup={r.wiki ?? r.name} sport={series} size={38} />,
           onPress: () => onWho(r.name, r.wiki),
         }));
         return (
           <View key={s.title} style={{ gap: 6 }}>
             <T k="headline" style={{ fontSize: 13, paddingTop: 8, paddingHorizontal: 4 }}>{s.title}</T>
-            <Podium items={entries.slice(0, 3).map((e) => ({ ...e, value: e.rank, note: String(e.value), name: e.name.split(' ').slice(1).join(' ') || e.name }))} />
+            <Podium items={entries.slice(0, 3).map((e) => ({ ...e, value: e.rank, note: String(e.value), name: e.name.split(' ').slice(-1)[0], face: <PlayerImg name={e.name} lookup={s.rows.find((r) => r.name === e.name)?.wiki ?? e.name} sport={series} size={66} /> }))} />
             {entries.map((e) => <ColorRow key={e.key} e={e} />)}
           </View>
         );
@@ -88,7 +90,7 @@ export function RacingBlock({ series }: { series: Series }) {
               const tint = won ? teamColor(won.team) : isNext ? theme.accent : line(0.18);
               return (
                 <View key={x.id}>
-                  <Press onPress={() => x.done && setOpen(open === x.id ? null : x.id)} scale={0.98}>
+                  <Press onPress={() => setOpen(open === x.id ? null : x.id)} scale={0.98}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 20, backgroundColor: 'rgba(12,10,22,0.66)', borderWidth: isNext ? 1.5 : 0.5, borderColor: isNext ? theme.accent : line(0.1) }}>
                       <View style={{ width: 52, height: 58, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderBottomWidth: 3, borderColor: tint }}>
                         <T k="num" style={{ fontSize: 21, lineHeight: 25, color: '#fff' }}>{date.getDate()}</T>
@@ -100,10 +102,15 @@ export function RacingBlock({ series }: { series: Series }) {
                         <T k="caption" numberOfLines={1} style={{ fontSize: 11 }}>{x.place}</T>
                         {won ? <T k="caption" numberOfLines={1} style={{ fontSize: 11, color: tint }}>Winner: {won.name}</T> : null}
                       </View>
-                      {x.done ? open === x.id ? <ChevronUp size={17} color={theme.accentSoft} /> : <ChevronDown size={17} color={colors.inkDim} /> : null}
+                      {open === x.id ? <ChevronUp size={17} color={theme.accentSoft} /> : <ChevronDown size={17} color={colors.inkDim} />}
                     </View>
                   </Press>
-                  {open === x.id ? <Results series={series} year={year} race={x} onWho={onWho} /> : null}
+                  {open === x.id ? (
+                    <View style={{ paddingTop: 8, gap: 8 }}>
+                      {x.done ? <Results series={series} year={year} race={x} onWho={onWho} /> : null}
+                      <CircuitCard series={series} year={year} race={x} />
+                    </View>
+                  ) : null}
                 </View>
               );
             })}
@@ -123,7 +130,7 @@ export function RacingBlock({ series }: { series: Series }) {
                 value: d.points,
                 note: gap > 0 ? `-${gap}` : 'Leader',
                 color: teamColor(d.team || d.name),
-                face: shown === 'riders' && year === now ? <PlayerImg name={d.name} lookup={d.wiki ?? d.name} direct={heads.data?.of(d.name)} sport="f1" size={36} /> : undefined,
+                face: shown === 'riders' ? <PlayerImg name={d.name} lookup={d.wiki ?? d.name} direct={year === now ? heads.data?.of(d.name) : undefined} sport={series} size={38} /> : undefined,
                 onPress: shown === 'riders' ? () => onWho(d.name, d.wiki) : undefined,
               };
             });

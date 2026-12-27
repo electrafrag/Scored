@@ -7,7 +7,7 @@ import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 import { Chips } from './Chips';
 import { DateStrip, dayAt } from './DateStrip';
-import { Img } from './Img';
+import { Img, PlayerImg } from './Img';
 import { Press } from './Press';
 import { ColorRow, Entry, Podium } from './Podium';
 import { Section } from './Screen';
@@ -30,7 +30,8 @@ function Match({ m, onWho }: { m: TennisMatch; onWho: (n: string) => void }) {
           <Press key={i} onPress={() => !s.name.includes('/') && onWho(s.name)} scale={0.99}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ width: 3, height: 24, borderRadius: 2, backgroundColor: s.winner ? theme.accent : 'transparent' }} />
-              {s.flag ? <Img uri={s.flag} size={20} label={s.name} /> : <View style={{ width: 20 }} />}
+              {s.name.includes('/') || s.name === 'To be decided' ? null : <PlayerImg name={s.name} sport="tennis" size={30} />}
+              {s.flag ? <Img uri={s.flag} size={16} label={s.name} /> : null}
               <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 14, color: lost ? colors.inkDim : '#fff' }}>{s.name}</T>
               {s.sets.map((set, j) => (
                 <View key={j} style={{ width: 27, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: set.won ? theme.accentFill : 'rgba(255,255,255,0.07)' }}>
@@ -78,7 +79,7 @@ export function TennisBlock() {
             sub: moved > 0 ? `Up ${moved}` : moved < 0 ? `Down ${-moved}` : '',
             value: x.points,
             color: tour === 'atp' ? '#4FA8FF' : '#D071FF',
-            face: x.flag ? <Img uri={x.flag} size={24} label={x.name} /> : undefined,
+            face: <PlayerImg name={x.name} sport="tennis" size={38} />,
             onPress: () => onWho(x.name),
           };
         });

@@ -126,3 +126,20 @@ export async function teamStandings(year: number): Promise<Standing[]> {
   const r = await get(`${F1}/${year}/constructorStandings.json?limit=100`);
   return (r?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ?? []).map((c: any) => ({ pos: c.position ?? c.positionText, name: c.Constructor?.name ?? '', team: '', points: Number(c.points), wins: Number(c.wins), wiki: wikiTitle(c.Constructor?.url) }));
 }
+
+/** Who won the premier class at this circuit in the five seasons before. A season without it is left out. */
+export async function motoHistory(year: number, circuit: string): Promise<{ year: number; name: string; team: string; time: string }[]> {
+  const found = await Promise.all([1, 2, 3, 4, 5].map(async (back) => {
+    try {
+      const y = year - back;
+      const race = (await races('motogp', y)).find((r) => r.done && r.place.split(',')[0] === circuit);
+      if (!race) return null;
+      const sessions = await raceResults('motogp', y, race);
+      const first = sessions.find((s) => s.title !== 'Sprint')?.rows.find((r) => r.pos === '1');
+      return first ? { year: y, name: first.name, team: first.team, time: first.time } : null;
+    } catch {
+      return null;
+    }
+  }));
+  return found.filter((x) => !!x);
+}
