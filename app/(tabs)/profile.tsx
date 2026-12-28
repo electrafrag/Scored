@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Bell, Database, GitCompare, Globe, Info, Target, Trophy, Users, UserRound, Layers, LayoutDashboard, Palette, Square, Star, Wind } from 'lucide-react-native';
+import { Bell, GitCompare, Target, Trophy, Users, UserRound, Star } from 'lucide-react-native';
 import { leagueName } from '@/data/espnStats';
 import { leagueDirectory } from '@/data/leagues';
 import { patch, useStore } from '@/state/store';
@@ -12,6 +12,7 @@ import { Glass } from '@/ui/Glass';
 import { Img, PlayerImg } from '@/ui/Img';
 import { Group, SettingsRow } from '@/ui/SettingsRow';
 import { Press } from '@/ui/Press';
+import { SettingsGrid } from '@/ui/SettingsKit';
 import { T } from '@/ui/Text';
 import { colors, line } from '@/theme/tokens';
 
@@ -93,11 +94,7 @@ export default function Profile() {
       </Section>
 
       <Section title="Settings">
-        <Group>
-          {([['language', 'Language', Globe], ['appearance', 'Appearance', Palette], ['cards', 'Card styles', Square], ['motion', 'Animations', Wind], ['layout', 'Layouts', LayoutDashboard], ['presets', 'Presets', Layers], ['notifications', 'Notifications', Bell], ['data', 'Data and backup', Database], ['about', 'About and updates', Info]] as const).map(([section, label, Icon]) => (
-            <SettingsRow key={section} Icon={Icon} label={label} onPress={() => r.push({ pathname: '/settings/[section]', params: { section } } as never)} />
-          ))}
-        </Group>
+        <SettingsGrid />
       </Section>
     </Screen>
   );

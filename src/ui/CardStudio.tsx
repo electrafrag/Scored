@@ -155,6 +155,10 @@ export function CardStyles() {
         </Press>
       </View>
 
+      <Press onPress={() => { const one = <V,>(l: V[]) => l[Math.floor(Math.random() * l.length)]; set({ style: one(['glass', 'translucent', 'solid', 'opaque', 'minimal']), strength: one(['low', 'medium', 'high']), corners: one(['sharp', 'default', 'round']), border: one(['auto', 'thin', 'thick', 'none']), shadow: one(['none', 'soft', 'deep']) }); }} accessibilityRole="button">
+        <View style={{ paddingVertical: 11, borderRadius: 999, alignItems: 'center', backgroundColor: theme.accentFill }}><T k="headline" style={{ fontSize: 13, color: '#fff' }}>Surprise me</T></View>
+      </Press>
+
       <Chips<Panel> items={PANELS} value={panel} onChange={setPanel} />
 
       {panel === 'looks' ? (

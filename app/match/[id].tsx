@@ -20,6 +20,7 @@ import { Beat, Pop } from '@/ui/Motion';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { StaleNote } from '@/ui/StaleNote';
 import { MatchExtras } from '@/ui/MatchExtras';
+import { ElevenCompare, KeyStats, MatchFlow, Scorers } from '@/ui/MatchHub';
 import { statusText } from '@/ui/MatchRow';
 import { fitName } from '@/ui/names';
 import { useTheme } from '@/theme/theme';
@@ -127,6 +128,7 @@ export default function MatchScreen() {
               </View>
               {side(m.away)}
             </View>
+            {basketball ? null : <Scorers events={d.extra.timeline} />}
             {m.venue ? <T k="caption" style={{ textAlign: 'center', marginTop: 14 }}>{m.venue}</T> : null}
             {m.periods?.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, marginTop: 12 }}>
@@ -147,6 +149,13 @@ export default function MatchScreen() {
           <View style={{ marginTop: 18 }}>
             <Chips<Tab> items={[...(basketball ? [] : [{ id: 'summary' as const, label: 'Summary' }]), { id: 'lineups', label: basketball ? 'Players' : 'Lineups' }, { id: 'stats', label: 'Stats' }, ...(basketball ? [] : [{ id: 'commentary' as const, label: 'Commentary' }]), ...(m.leagueSlug === 'euroleague' ? [] : [{ id: 'odds' as const, label: 'Odds' }])]} value={shown} onChange={setTab} />
           </View>
+
+          {shown === 'summary' ? (
+            <>
+              <MatchFlow events={d.extra.timeline} home={m.home} away={m.away} />
+              <KeyStats stats={d.stats} />
+            </>
+          ) : null}
 
           {shown === 'summary' && layout.filter((x) => !x.hidden).map((x) => (x.id === 'timeline' ? (
             <Section key={x.id} title="Timeline">
@@ -173,7 +182,8 @@ export default function MatchScreen() {
             <Section title="Starting XI">
               {d.homeLineup || d.awayLineup ? (
                 <Enter>
-                  <Pitch league={m.leagueSlug ?? 'all'} event={m.id} homeTeam={m.home} awayTeam={m.away} home={d.homeLineup} away={d.awayLineup} onPlayer={setPicked} out={offAt} />
+                  <ElevenCompare league={m.leagueSlug ?? 'all'} home={m.home} away={m.away} homeXI={d.homeLineup} awayXI={d.awayLineup} />
+                  <Pitch events={d.extra.timeline} league={m.leagueSlug ?? 'all'} event={m.id} homeTeam={m.home} awayTeam={m.away} home={d.homeLineup} away={d.awayLineup} onPlayer={setPicked} out={offAt} />
                   <Substitutions events={d.extra.timeline} home={m.home} away={m.away} />
                   {[{ n: m.home.name, l: d.homeLineup }, { n: m.away.name, l: d.awayLineup }].map(({ n, l }) => {
                     const bench = l?.players.filter((p) => !p.starter) ?? [];

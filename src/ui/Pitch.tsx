@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import Svg, { Circle, Line, Rect } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import type { Lineup, LineupPlayer, Team } from '@/data/types';
 import { feet, matchRatings, money, PlayerFacts, squadFacts, valuesDate } from '@/data/lineupInfo';
 import { useAsync } from '@/state/useAsync';
@@ -12,6 +12,8 @@ import { T } from './Text';
 import { Glass } from './Glass';
 import { Press } from './Press';
 import { Chips } from './Chips';
+import { Pop } from './Motion';
+import type { TimelineEvent } from '@/data/matchExtra';
 
 type Metric = 'rating' | 'value' | 'age' | 'height' | 'nation';
 const METRICS: { id: Metric; label: string }[] = [
@@ -59,9 +61,16 @@ function Badge({ metric, f }: { metric: Metric; f?: PlayerFacts }) {
   );
 }
 
-function Dot({ p, color, metric, f, off, onPress }: { off?: string; p: LineupPlayer; color: string; metric: Metric; f?: PlayerFacts; onPress?: (p: LineupPlayer) => void }) {
+function Dot({ p, color, metric, f, off, mark, i, onPress }: { mark?: Marks; i: number; off?: string; p: LineupPlayer; color: string; metric: Metric; f?: PlayerFacts; onPress?: (p: LineupPlayer) => void }) {
   return (
-    <Press onPress={() => onPress?.(p)} style={{ flex: 1, maxWidth: 70, alignItems: 'center' }} scale={0.92}>
+    <Pop i={i} from={0.2} style={{ flex: 1, maxWidth: 70 }}>
+    <Press onPress={() => onPress?.(p)} style={{ alignItems: 'center' }} scale={0.92}>
+      {mark?.yellow || mark?.red ? <View style={{ position: 'absolute', zIndex: 2, top: 18, left: 8, width: 8, height: 12, borderRadius: 2, backgroundColor: mark.red ? '#EF4444' : '#FACC15' }} /> : null}
+      {mark?.assists ? (
+        <View style={{ position: 'absolute', zIndex: 2, top: 16, right: 4, borderRadius: 7, paddingHorizontal: 4, height: 14, justifyContent: 'center', backgroundColor: '#38BDF8' }}>
+          <T k="micro" style={{ fontSize: 8, color: '#000', letterSpacing: 0 }}>{mark.assists}A</T>
+        </View>
+      ) : null}
       <View style={{ borderWidth: 2, borderColor: color, borderRadius: 22 }}>
         <PlayerImg name={p.name} direct={p.photo} size={38} />
       </View>
@@ -82,6 +91,7 @@ function Dot({ p, color, metric, f, off, onPress }: { off?: string; p: LineupPla
         <T k="caption" style={{ fontSize: 10, color: 'rgba(255,255,255,0.65)' }}>{p.number} </T>{surname(p.name)}
       </T>
     </Press>
+    </Pop>
   );
 }
 
@@ -99,7 +109,8 @@ function summary(metric: Metric, facts: (PlayerFacts | undefined)[]) {
   return nums.length < facts.length ? `${text} (${nums.length} of ${facts.length})` : text;
 }
 
-type Props = { out?: Record<string, string>; league: string; event: string; homeTeam: Team; awayTeam: Team; home?: Lineup; away?: Lineup; onPlayer?: (p: LineupPlayer) => void };
+type Marks = { yellow?: boolean; red?: boolean; assists: number };
+type Props = { events?: TimelineEvent[]; out?: Record<string, string>; league: string; event: string; homeTeam: Team; awayTeam: Team; home?: Lineup; away?: Lineup; onPlayer?: (p: LineupPlayer) => void };
 
 function useFacts(league: string, event: string, teamId: string, l?: Lineup) {
   const squad = useAsync(async () => squadFacts(league, teamId), [league, teamId]);
@@ -109,13 +120,20 @@ function useFacts(league: string, event: string, teamId: string, l?: Lineup) {
 }
 
 /** One pitch, both sides: home attacks downward from the top, away upward from the bottom. */
-export function Pitch({ out, league, event, homeTeam, awayTeam, home, away, onPlayer }: Props) {
+export function Pitch({ events, out, league, event, homeTeam, awayTeam, home, away, onPlayer }: Props) {
   const { width } = useWindowDimensions();
   const theme = useTheme();
   const [metric, setMetric] = useState<Metric>('rating');
   const homeFacts = useFacts(league, event, homeTeam.espnId ?? '', home);
   const awayFacts = useFacts(league, event, awayTeam.espnId ?? '', away);
   const w = width - 36;
+  const marks: Record<string, Marks> = {};
+  const of = (id: string) => (marks[id] ??= { assists: 0 });
+  for (const e of events ?? []) {
+    if (e.kind === 'yellow' && e.playerId) of(e.playerId).yellow = true;
+    if (e.kind === 'red' && e.playerId) of(e.playerId).red = true;
+    if (e.kind === 'goal' && e.otherId) of(e.otherId).assists++;
+  }
   // seen from above, the top team's right side is on the viewer's left
   const hr = home ? toRows(home).map((r) => [...r].reverse()) : [];
   const ar = away ? toRows(away).reverse() : [];
@@ -126,7 +144,7 @@ export function Pitch({ out, league, event, homeTeam, awayTeam, home, away, onPl
   const rowsLayout = (rows: LineupPlayer[][], top: number, color: string, facts: (p: LineupPlayer) => PlayerFacts | undefined) =>
     rows.map((row, ri) => (
       <View key={ri} style={{ position: 'absolute', top: top + ri * ((half - 52) / rows.length), left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-evenly', paddingHorizontal: 6 }}>
-        {row.map((p) => <Dot key={p.name + p.number} p={p} color={color} metric={metric} f={facts(p)} off={p.id ? out?.[p.id] : undefined} onPress={onPlayer} />)}
+        {row.map((p, pi) => <Dot key={p.name + p.number} i={ri * 2 + pi} mark={p.id ? marks[p.id] : undefined} p={p} color={color} metric={metric} f={facts(p)} off={p.id ? out?.[p.id] : undefined} onPress={onPlayer} />)}
       </View>
     ));
   const head = (team: Team, l: Lineup | undefined, facts: (p: LineupPlayer) => PlayerFacts | undefined, color: string) =>
@@ -145,6 +163,12 @@ export function Pitch({ out, league, event, homeTeam, awayTeam, home, away, onPl
       {head(homeTeam, home, homeFacts, theme.accentSoft)}
       <Glass variant="frost" radius={28} tint={scheme === 'light' ? 'rgba(10,60,44,0.94)' : 'rgba(10,40,34,0.38)'} style={{ height: h }}>
         <Svg width={w} height={h} style={{ position: 'absolute' }}>
+          {Array.from({ length: 12 }, (_, i) => (i % 2 ? null : <Rect key={i} x={10} y={10 + (i * (h - 20)) / 12} width={w - 20} height={(h - 20) / 12} fill="rgba(255,255,255,0.045)" />))}
+          <Path d={`M${w * 0.38} ${10 + h * 0.11} Q${w / 2} ${10 + h * 0.155} ${w * 0.62} ${10 + h * 0.11}`} stroke={line} strokeWidth={1.5} fill="none" />
+          <Path d={`M${w * 0.38} ${h - 10 - h * 0.11} Q${w / 2} ${h - 10 - h * 0.155} ${w * 0.62} ${h - 10 - h * 0.11}`} stroke={line} strokeWidth={1.5} fill="none" />
+          <Rect x={w * 0.4} y={10} width={w * 0.2} height={h * 0.042} stroke={line} strokeWidth={1.5} fill="none" />
+          <Rect x={w * 0.4} y={h - 10 - h * 0.042} width={w * 0.2} height={h * 0.042} stroke={line} strokeWidth={1.5} fill="none" />
+          <Circle cx={w / 2} cy={half} r={3} fill={line} />
           <Rect x={10} y={10} width={w - 20} height={h - 20} rx={12} stroke={line} strokeWidth={1.5} fill="none" />
           <Line x1={10} y1={half} x2={w - 10} y2={half} stroke={line} strokeWidth={1.5} />
           <Circle cx={w / 2} cy={half} r={w * 0.14} stroke={line} strokeWidth={1.5} fill="none" />

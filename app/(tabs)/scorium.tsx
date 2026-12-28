@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CountUp, Pop } from '@/ui/Motion';
-import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
+import { Enter } from '@/ui/Enter';
+import { LONG_SHOT_HIT } from '@/ui/LongShot';
+import { Beat, CountUp, Pop } from '@/ui/Motion';
+import { Animated, Easing, Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { PACKS, Question, daily, draw, judge, packQuestions, questions as allQuestions } from '@/data/scorium';
@@ -64,6 +66,21 @@ function Board({ question }: { question: Question }) {
           <T k="body" numberOfLines={2} style={{ flex: 1, fontSize: 13 }}>{a.name}</T>
         </View>
       ))}
+    </View>
+  );
+}
+
+/** The seconds left, draining smoothly. */
+function TimeBar({ left }: { left: number }) {
+  const v = useRef(new Animated.Value(left / SECONDS)).current;
+  useEffect(() => {
+    const a = Animated.timing(v, { toValue: Math.max(0, left - 1) / SECONDS, duration: 1000, easing: Easing.linear, useNativeDriver: true, isInteraction: false });
+    a.start();
+    return () => a.stop();
+  }, [v, left]);
+  return (
+    <View style={{ height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: line(0.1) }}>
+      <Animated.View style={{ height: 4, backgroundColor: left <= 8 ? colors.live : '#FFD54A', transformOrigin: 'left', transform: [{ scaleX: v }] }} />
     </View>
   );
 }
@@ -161,7 +178,8 @@ export default function Scorium() {
         void writeJson(STREAK, s);
       }
     }
-    setTimeout(() => Haptics.notificationAsync(points ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => {}), 1500);
+    setTimeout(() => Haptics.notificationAsync(points ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => {}), points >= 90 ? LONG_SHOT_HIT : 1500);
+    if (points >= 90) setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}), LONG_SHOT_HIT + 160);
   }, [question, game, turns, streak]);
 
   // three seconds to read the question, then the clock; both stop while another tab is showing
@@ -201,6 +219,7 @@ export default function Scorium() {
           <View style={{ marginBottom: 14 }}>
             <Chips<Scope> items={[{ id: 'all', label: 'All sports' }, { id: 'football', label: 'Football only' }]} value={scope} onChange={(v) => { setScope(v); void writeJson(SCOPE, v); }} />
           </View>
+          <Enter i={1}>
           <Glass variant="liquid" radius={30} contentStyle={{ padding: 20, gap: 12 }}>
             <T k="title">{scope === 'football' ? 'Football Daily' : 'Daily'} {SHOTS}</T>
             <T k="body">Seven free kicks, {SECONDS} seconds each. The same questions for everyone today.</T>
@@ -208,16 +227,21 @@ export default function Scorium() {
             {streak ? <T k="caption">Daily streak: {streak.last === today() || Date.parse(today()) - Date.parse(streak.last) <= 86400000 ? streak.n : 0} days · best {streak.best}</T> : null}
             <Button label={todays.length >= SHOTS ? "See today's result" : todays.length ? 'Carry on' : 'Play today'} onPress={startDaily} />
           </Glass>
+          </Enter>
+          <Enter i={2}>
           <Glass variant="frost" radius={30} style={{ marginTop: 14 }} contentStyle={{ padding: 20, gap: 12 }}>
             <T k="title">Unlimited</T>
             <T k="body">Seven new questions, as often as you like.{best ? ` Your best is ${best}.` : ''}</T>
             <Button label="Play" onPress={() => void startFresh('unlimited', scope === 'football' ? 'Football Unlimited' : 'Unlimited', pool, SHOTS, true)} />
           </Glass>
+          </Enter>
+          <Enter i={3}>
           <Glass variant="frost" radius={30} style={{ marginTop: 14 }} contentStyle={{ padding: 20, gap: 12 }}>
             <T k="title">Duel</T>
             <T k="body">Two players, one phone, {DUEL_SHOTS} shots each. Pass it over after every kick.</T>
             <Button label="Play" onPress={() => void startFresh('duel', 'Duel', pool, DUEL_SHOTS * 2, true)} />
           </Glass>
+          </Enter>
           <Section
             title="Packs"
             right={
@@ -263,14 +287,16 @@ export default function Scorium() {
         </Glass>
       ) : question ? (
         <View style={{ gap: 12 }}>
+          <Enter key={`q${at}`}>
           <Glass variant="frost" radius={28} contentStyle={{ padding: 16, gap: 10 }}>
+            {game.timed && !shot && !preview ? <TimeBar key={`t${at}`} left={left} /> : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <T k="caption" style={{ color: theme.accentSoft }}>{SPORTS.find((s) => s.id === question.sport)?.label}</T>
               <T k="headline" style={{ fontSize: 13, color: !shot && !preview && left <= 8 && game.timed ? colors.live : colors.inkDim }}>{shot || preview ? '' : game.timed ? `${left}s` : 'No clock'}</T>
             </View>
             <T k="title" style={{ fontSize: 20, lineHeight: 25 }}>Name {question.q.charAt(0).toLowerCase() + question.q.slice(1)}</T>
             {shot ? null : preview > 0 ? (
-              <T k="display" style={{ textAlign: 'center' }}>{preview}</T>
+              <Beat on={preview} size={1.6}><T k="display" style={{ textAlign: 'center' }}>{preview}</T></Beat>
             ) : (
               <>
                 <TextInput
@@ -294,10 +320,11 @@ export default function Scorium() {
               </>
             )}
           </Glass>
+          </Enter>
           <FreeKick width={width} shot={shot} />
           {shot ? (
             <Glass variant="frost" radius={28} contentStyle={{ padding: 16, gap: 10 }}>
-                <Pop from={0.3}><T k="title" style={{ textAlign: 'center', color: shot.points >= 90 ? GOLD : colors.ink }}>+{shot.points}</T></Pop>
+                <Pop key={shot.id} from={0.3} i={shot.points >= 90 ? 44 : 22}><T k="title" style={{ textAlign: 'center', fontSize: shot.points >= 90 ? 38 : 26, lineHeight: 42, color: shot.points >= 90 ? GOLD : colors.ink }}>+{shot.points}</T></Pop>
                 <T k="body" style={{ textAlign: 'center' }}>{turns[turns.length - 1]?.answer ?? 'No answer'}</T>
                 <Button label={turns.length >= game.questions.length ? 'See result' : duel ? `Pass to Player ${(turns.length % 2) + 1}` : 'Next shot'} onPress={reset} />
                 <Button quiet label={board === at ? 'Hide answers' : 'All answers'} onPress={() => setBoard(board === at ? null : at)} />

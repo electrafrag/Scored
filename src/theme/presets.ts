@@ -1,5 +1,5 @@
 // Plain data with no imports, so both the store and the theme can use it.
-export type AnimStyle = 'drift' | 'orbit' | 'pulse' | 'waves' | 'aurora' | 'snow' | 'santa' | 'floodlights' | 'pitch' | 'stars' | 'bokeh' | 'confetti' | 'rings' | 'still';
+export type AnimStyle = 'drift' | 'orbit' | 'pulse' | 'waves' | 'aurora' | 'snow' | 'santa' | 'floodlights' | 'pitch' | 'stars' | 'bokeh' | 'confetti' | 'rings' | 'rain' | 'embers' | 'meteors' | 'fireworks' | 'hexagons' | 'lava' | 'beams' | 'sunset' | 'still';
 export type Speed = 'slow' | 'normal' | 'fast';
 export type ColorMode = 'one' | 'two';
 
@@ -17,6 +17,14 @@ export const ANIMS: { id: AnimStyle; label: string }[] = [
   { id: 'bokeh', label: 'Bokeh' },
   { id: 'confetti', label: 'Confetti' },
   { id: 'rings', label: 'Rings' },
+  { id: 'rain', label: 'Match day rain' },
+  { id: 'embers', label: 'Flares' },
+  { id: 'fireworks', label: 'Fireworks' },
+  { id: 'meteors', label: 'Shooting stars' },
+  { id: 'beams', label: 'Light show' },
+  { id: 'lava', label: 'Lava' },
+  { id: 'sunset', label: 'Sunset drive' },
+  { id: 'hexagons', label: 'Net' },
   { id: 'still', label: 'Still' },
 ];
 const festive = { colorMode: 'two', appearance: 'dark', vividness: 'vivid' } as const;

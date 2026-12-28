@@ -14,11 +14,13 @@ import { useMotion } from '@/state/useMotion';
 import { colors, font, line } from '@/theme/tokens';
 import { AnimationStudio } from '@/ui/AnimationStudio';
 import { Chips } from '@/ui/Chips';
+import { Enter } from '@/ui/Enter';
 import { Glass } from '@/ui/Glass';
 import { Screen, Section } from '@/ui/Screen';
 import { Group, SettingsRow } from '@/ui/SettingsRow';
 import { BackupReset, Presets } from '@/ui/SettingsSections';
 import { CardStyles } from '@/ui/CardStudio';
+import { SettingsHeader, SettingsId, ThemeGallery } from '@/ui/SettingsKit';
 import { T } from '@/ui/Text';
 import { ThemeEditor } from '@/ui/ThemeEditor';
 
@@ -28,6 +30,9 @@ function Appearance() {
   const festive = useStore(festiveMode);
   return (
     <>
+      <Section title="Themes">
+        <ThemeGallery />
+      </Section>
       <Section title="Christmas">
         <Chips<Festive> items={[{ id: 'off', label: 'Off' }, { id: 'snow', label: 'Snow' }, { id: 'santa', label: 'Santa' }]} value={festive} onChange={setChristmas} />
         <T k="caption" style={{ marginTop: 10, marginHorizontal: 4 }}>Snow is red and green with falling snow. Santa adds his sleigh flying across a night sky. Off brings your own look back.</T>
@@ -202,7 +207,8 @@ export default function SettingsSection() {
   }, [scale]);
   return (
     <Screen title={title} back>
-      {ready ? <Body key={section} /> : null}
+      <SettingsHeader id={(section in SECTIONS ? section : 'about') as SettingsId} />
+      {ready ? <Enter key={section} i={1} style={{ marginTop: 10 }}><Body /></Enter> : null}
     </Screen>
   );
 }

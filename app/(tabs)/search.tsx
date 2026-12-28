@@ -11,6 +11,8 @@ import { useAsync } from '@/state/useAsync';
 import { useStaged } from '@/state/useStaged';
 import { Screen, Section } from '@/ui/Screen';
 import { Enter } from '@/ui/Enter';
+import { Chips } from '@/ui/Chips';
+import { COUNTRIES, Legends, Recents, remember, SportGrid } from '@/ui/SearchHub';
 import { Glass } from '@/ui/Glass';
 import { Img, PlayerImg } from '@/ui/Img';
 import { Press } from '@/ui/Press';
@@ -98,12 +100,16 @@ const Browse = memo(function Browse({ hidden }: { hidden: boolean }) {
   const teams = useAsync(popularTeams, []);
   const players = useAsync(() => featuredPlayers(sport), [sport]);
   const [count, setCount] = useState(6);
-  const stage = useStaged(3); // one section at a time, so opening the tab never stalls
+  const stage = useStaged(4); // one section at a time, so opening the tab never stalls
+  const [country, setCountry] = useState('all');
+  const inCountry = useMemo(() => competitions.filter((l) => COUNTRIES.find((c) => c.id === country)!.test.test(l.slug)), [competitions, country]);
   const openTeam = (id: string, league: string) => r.push({ pathname: '/team/[id]', params: { id, league } });
   const openPlayer = (h: Hit) => r.push({ pathname: '/player/[id]', params: h.sport === 'basketball' ? { id: h.id, sport: h.sport, league: h.league ?? 'nba' } : { id: h.id } });
   const openLeague = (slug: string) => r.push({ pathname: '/league/[id]', params: { id: slug } });
   return (
     <View style={hidden ? { display: 'none' } : undefined}>
+          <Recents />
+          <SportGrid />
           <Section title="Top leagues">
             <Strip data={LEAGUES} id={(l) => l.slug} render={(l) => (
                 <Tile label={l.name} onPress={() => openLeague(l.slug)}>
@@ -129,11 +135,13 @@ const Browse = memo(function Browse({ hidden }: { hidden: boolean }) {
               )} />
             )}
           </Section>}
-          {stage < 3 ? null : <Section title={competitions.length ? `All competitions (${competitions.length})` : 'All competitions'}>
+          {stage < 3 ? null : <Legends />}
+          {stage < 4 ? null : <Section title={competitions.length ? `All competitions (${competitions.length})` : 'All competitions'}>
             {!competitions.length ? (dir.error && !dir.loading ? <ErrorCard message={dir.error} onRetry={dir.reload} /> : <SkeletonList rows={4} h={52} />) : (
               <>
-                <Competitions items={competitions.slice(0, count)} followed={followed} onOpen={openLeague} />
-                {count < competitions.length ? (
+                <View style={{ marginBottom: 12 }}><Chips<string> items={COUNTRIES} value={country} onChange={(c) => { setCountry(c); setCount(c === 'all' ? 6 : 20); }} /></View>
+                {inCountry.length ? <Competitions items={inCountry.slice(0, count)} followed={followed} onOpen={openLeague} /> : <Empty text="No competitions listed here." />}
+                {count < inCountry.length ? (
                   <Press onPress={() => setCount((c) => c + 20)} style={{ marginTop: 10 }}>
                     <Glass variant="flat" radius={20} contentStyle={{ paddingVertical: 13, alignItems: 'center' }}>
                       <T k="caption" style={{ color: theme.accentSoft }}>Show more</T>
@@ -146,6 +154,9 @@ const Browse = memo(function Browse({ hidden }: { hidden: boolean }) {
     </View>
   );
 });
+
+type Kind = 'all' | 'teams' | 'players' | 'competitions' | 'legends';
+const KINDS: { id: Kind; label: string }[] = [{ id: 'all', label: 'Everything' }, { id: 'teams', label: 'Teams' }, { id: 'players', label: 'Players' }, { id: 'competitions', label: 'Competitions' }, { id: 'legends', label: 'Legends' }];
 
 function SearchBox({ onTerm }: { onTerm: (t: string) => void }) {
   const theme = useTheme();
@@ -165,13 +176,16 @@ function SearchBox({ onTerm }: { onTerm: (t: string) => void }) {
 export default function SearchTab() {
   const r = useRouter();
   const [term, setTerm] = useState('');
+  const [kind, setKind] = useState<Kind>('all');
   const { followed, list: competitions } = useCompetitions();
   const res = useAsync(async () => ({ term, hits: term.length >= 2 ? await espnSearch(term) : [] }), [term]);
   const past = useAsync(async () => ({ term, people: term.length >= 3 ? await findPeople(term) : [] }), [term]);
   const people = past.data?.term === term ? past.data.people : [];
 
-  const matching = term.length >= 2 ? competitions.filter((l) => fold(l.name).includes(fold(term))).slice(0, 8) : [];
-  const hits = res.data?.term === term ? res.data.hits : null;
+  const matching = term.length >= 2 && (kind === 'all' || kind === 'competitions') ? competitions.filter((l) => fold(l.name).includes(fold(term))).slice(0, 8) : [];
+  const found = res.data?.term === term ? res.data.hits : null;
+  const hits = found?.filter((h) => kind === 'all' || (kind === 'teams' && h.kind === 'team') || (kind === 'players' && h.kind !== 'team')) ?? null;
+  const legends = kind === 'all' || kind === 'legends' ? people : [];
 
   const openTeam = (id: string, league: string) => r.push({ pathname: '/team/[id]', params: { id, league } });
   const openPlayer = (h: Hit) => r.push({ pathname: '/player/[id]', params: h.sport === 'basketball' ? { id: h.id, sport: h.sport, league: h.league ?? 'nba' } : { id: h.id } });
@@ -183,12 +197,18 @@ export default function SearchTab() {
 
       {term.length >= 2 ? (
         <View style={{ marginTop: 18, gap: 14 }}>
-          {matching.length ? <Competitions items={matching} followed={followed} onOpen={openLeague} /> : null}
+          <Chips<Kind> items={KINDS} value={kind} onChange={setKind} />
+          {matching.length ? <Competitions items={matching} followed={followed} onOpen={(slug) => { const l = matching.find((x) => x.slug === slug)!; remember({ key: `l${slug}`, name: l.name, image: l.logo, path: '/league/[id]', params: { id: slug } }); openLeague(slug); }} /> : null}
           {!hits ? (res.error && !res.loading ? <ErrorCard message={res.error} onRetry={res.reload} /> : <SkeletonList rows={5} h={54} />) : hits.length ? (
             <Enter>
               <Glass variant="frost" radius={26}>
                 {hits.map((h, i) => (
-                  <Press key={h.kind + h.id} onPress={() => (h.kind === 'team' ? openTeam(h.id, h.league || 'all') : openPlayer(h))} scale={0.99}>
+                  <Press key={h.kind + h.id} scale={0.99} onPress={() => {
+                    const team = h.kind === 'team';
+                    remember({ key: h.kind + h.id, name: h.name, image: h.logo ?? null, player: !team, path: team ? '/team/[id]' : '/player/[id]', params: team ? { id: h.id, league: h.league || 'all' } : h.sport === 'basketball' ? { id: h.id, sport: 'basketball', league: h.league ?? 'nba' } : { id: h.id } });
+                    if (team) openTeam(h.id, h.league || 'all');
+                    else openPlayer(h);
+                  }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
                       {h.kind === 'team' ? <Img uri={h.logo} size={40} label={h.name} /> : <PlayerImg name={h.name} direct={h.logo} sport={h.sport} size={40} />}
                       <View style={{ flex: 1 }}>
@@ -200,12 +220,12 @@ export default function SearchTab() {
                 ))}
               </Glass>
             </Enter>
-          ) : !matching.length && !people.length ? <Empty text={`No results for "${term}".`} /> : null}
-          {people.length ? (
+          ) : !matching.length && !legends.length ? <Empty text={`No results for "${term}".`} /> : null}
+          {legends.length ? (
             <Section title="Careers and trophies, retired too">
               <Glass variant="frost" radius={26}>
-                {people.map((p, i) => (
-                  <Press key={p.title} onPress={() => r.push({ pathname: '/legend', params: { title: p.title } } as never)} scale={0.99}>
+                {legends.map((p, i) => (
+                  <Press key={p.title} onPress={() => { remember({ key: `w${p.title}`, name: p.title, image: p.photo ?? null, path: '/legend', params: { title: p.title } }); r.push({ pathname: '/legend', params: { title: p.title } } as never); }} scale={0.99}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
                       <Img uri={p.photo} size={40} label={p.title} />
                       <View style={{ flex: 1 }}>

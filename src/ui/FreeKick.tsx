@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Image, Text, View } from 'react-native';
 import { font } from '@/theme/tokens';
+import { LongShot } from './LongShot';
 
 export type Shot = { id: number; points: number; side: 1 | -1 }; // points 0 is a miss
 
@@ -60,7 +61,7 @@ const call = (points: number) =>
   points >= 90 ? 'TOP BINS!' : points >= 70 ? 'WHAT A STRIKE!' : points >= 45 ? 'GOAL!' : points >= 22 ? 'DEFLECTED IN!' : points > 0 ? 'SCRAPPY GOAL!' : 'BLOCKED!';
 
 /** A free kick: run-up, strike, wall, diving keeper. Ready-made pictures moved on the native driver. */
-export function FreeKick({ width, shot }: { width: number; shot: Shot | null }) {
+function CloseKick({ width, shot }: { width: number; shot: Shot | null }) {
   const run = useRef(new Animated.Value(0)).current;
   const fly = useRef(new Animated.Value(0)).current;
   const end = useRef(new Animated.Value(0)).current;
@@ -145,4 +146,9 @@ export function FreeKick({ width, shot }: { width: number; shot: Shot | null }) 
       ) : null}
     </View>
   );
+}
+
+/** A free kick for most answers; the rarest are hit from halfway. */
+export function FreeKick({ width, shot }: { width: number; shot: Shot | null }) {
+  return shot && shot.points >= 90 ? <LongShot key={shot.id} width={width} side={shot.side} /> : <CloseKick width={width} shot={shot} />;
 }

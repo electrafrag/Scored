@@ -129,7 +129,77 @@ const SHEETS = {
   bokehB: require('../../assets/bokeh-b.png'),
   confettiA: require('../../assets/confetti-a.png'),
   confettiB: require('../../assets/confetti-b.png'),
+  rainFar: require('../../assets/rain-far.png'),
+  rainNear: require('../../assets/rain-near.png'),
+  embersFar: require('../../assets/embers-far.png'),
+  embersNear: require('../../assets/embers-near.png'),
+  hex: require('../../assets/hex.png'),
 };
+const METEOR = require('../../assets/meteor.png');
+const BURST = require('../../assets/burst.png');
+
+/** A streak that crosses part of the sky, then stays dark until its next turn. */
+function Meteor({ w, h, x, y, size, color, duration, phase }: { w: number; h: number; x: number; y: number; size: number; color: string; duration: number; phase: number }) {
+  const t = useLoop(duration);
+  const style = useMemo(() => {
+    const q = (p: number) => Math.min(1, ((p + phase) % 1) / 0.3);
+    return {
+      opacity: curve(t, (p) => (q(p) >= 1 ? 0 : Math.sin(q(p) * Math.PI))),
+      transform: [{ translateX: curve(t, (p) => w * 0.55 * q(p)) }, { translateY: curve(t, (p) => w * 0.55 * q(p)) }],
+    };
+  }, [t, w, phase]);
+  return (
+    <RNAnimated.View pointerEvents="none" style={[{ position: 'absolute', left: x * w, top: y * h, width: size, height: size }, style]}>
+      <Image source={METEOR} tintColor={color} fadeDuration={0} style={{ width: size, height: size }} />
+    </RNAnimated.View>
+  );
+}
+
+/** A firework that opens, hangs and fades, then waits for the next one. */
+function Firework({ w, h, x, y, size, color, duration, phase }: { w: number; h: number; x: number; y: number; size: number; color: string; duration: number; phase: number }) {
+  const t = useLoop(duration);
+  const style = useMemo(() => {
+    const q = (p: number) => Math.min(1, ((p + phase) % 1) / 0.45);
+    return {
+      opacity: curve(t, (p) => (q(p) >= 1 ? 0 : Math.min(1, q(p) * 8) * (1 - q(p)))),
+      transform: [{ scale: curve(t, (p) => 0.1 + 0.9 * (1 - (1 - q(p)) ** 3)) }, { translateY: curve(t, (p) => 30 * q(p) ** 2) }],
+    };
+  }, [t, phase]);
+  return (
+    <RNAnimated.View pointerEvents="none" style={[{ position: 'absolute', left: x * w - size / 2, top: y * h - size / 2, width: size, height: size }, style]}>
+      <Image source={BURST} tintColor={color} fadeDuration={0} style={{ width: size, height: size }} />
+    </RNAnimated.View>
+  );
+}
+
+/** A striped sun over a floor of lines that run towards you. */
+function Horizon({ w, h, color, line: ink, duration }: { w: number; h: number; color: string; line: string; duration: number }) {
+  const t = useLoop(duration, duration > 0);
+  const top = h * 0.62;
+  const tall = h - top;
+  const gap = 46;
+  return (
+    <>
+      <Svg width={w} height={h} style={{ position: 'absolute' }}>
+        <Defs>
+          <LinearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFD54A" stopOpacity="0.8" />
+            <Stop offset="1" stopColor={color} stopOpacity="0.6" />
+          </LinearGradient>
+        </Defs>
+        <Circle cx={w / 2} cy={top} r={w * 0.3} fill="url(#sun)" />
+        <Rect x={0} y={top} width={w} height={tall} fill="#000000" opacity={0.45} />
+        {Array.from({ length: 11 }, (_, i) => <Path key={i} d={`M${w / 2 + (i - 5) * w * 0.04} ${top} L${w / 2 + (i - 5) * w * 0.34} ${h}`} stroke={ink} strokeWidth={1.2} strokeOpacity={0.45} />)}
+        <Path d={`M0 ${top} H${w}`} stroke={ink} strokeWidth={2} strokeOpacity={0.8} />
+      </Svg>
+      <View style={{ position: 'absolute', left: 0, top, width: w, height: tall, overflow: 'hidden' }}>
+        <RNAnimated.View style={{ transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, gap] }) }] }}>
+          {Array.from({ length: Math.ceil(tall / gap) + 1 }, (_, i) => <View key={i} style={{ position: 'absolute', top: i * gap - gap / 2, width: w, height: 1.4, backgroundColor: ink, opacity: 0.4 }} />)}
+        </RNAnimated.View>
+      </View>
+    </>
+  );
+}
 
 /** A tinted sheet of particles that travels exactly one screen and repeats: `up` rises, otherwise it falls. */
 function Drift({ w, h, source, color, duration, opacity, up, sway = 10 }: { w: number; h: number; source: number; color: string; duration: number; opacity: number; up?: boolean; sway?: number }) {
@@ -261,6 +331,63 @@ export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
       </>
     );
   }
+  if (anim === 'rain' || anim === 'embers' || anim === 'meteors' || anim === 'fireworks' || anim === 'hexagons' || anim === 'sunset') {
+    return (
+      <>
+        <Orb id={`${id}a`} color={c1} w={w * 1.6} h={w * 1.6} x={w * 0.15} y={h * 0.1} dx={0} dy={0} duration={d(9000)} opacity={o(anim === 'fireworks' || anim === 'meteors' ? 0.45 : 0.75)} motion="none" />
+        <Orb id={`${id}b`} color={c2} w={w * 1.5} h={w * 1.5} x={w} y={h * 0.58} dx={0} dy={0} duration={d(9000)} opacity={o(anim === 'fireworks' || anim === 'meteors' ? 0.35 : 0.65)} motion="none" />
+        {anim === 'rain' ? (
+          <>
+            <Drift w={w} h={h} source={SHEETS.rainFar} color="#CFE0FF" duration={d(1900)} opacity={0.4} sway={0} />
+            <Drift w={w} h={h} source={SHEETS.rainNear} color="#FFFFFF" duration={d(1100)} opacity={0.45} sway={0} />
+          </>
+        ) : anim === 'embers' ? (
+          <>
+            <Orb id={`${id}c`} color="#FF5A1F" w={w * 1.6} h={w} x={w * 0.5} y={h} dx={0} dy={0} duration={d(2600)} opacity={o(0.8)} motion="pulse" />
+            <Drift up w={w} h={h} source={SHEETS.embersFar} color="#FFB347" duration={d(16000)} opacity={o(0.75)} sway={20} />
+            <Drift up w={w} h={h} source={SHEETS.embersNear} color="#FF6A3D" duration={d(9000)} opacity={o(0.85)} sway={28} />
+          </>
+        ) : anim === 'meteors' ? (
+          <>
+            <Twinkle w={w} h={h} source={SHEETS.starsA} color="#FFFFFF" duration={d(5200)} phase={0} />
+            {([[0.05, 0.05, 150, 0], [0.4, 0.18, 110, 0.37], [-0.1, 0.45, 130, 0.68], [0.3, 0.62, 90, 0.2]] as const).map(([x, y, size, phase], i) => (
+              <Meteor key={i} w={w} h={h} x={x} y={y} size={size} color={i % 2 ? c4 : '#FFFFFF'} duration={d(6500 + i * 900)} phase={phase} />
+            ))}
+          </>
+        ) : anim === 'fireworks' ? (
+          ([[0.26, 0.2, 0.62, 0], [0.74, 0.33, 0.5, 0.3], [0.46, 0.56, 0.7, 0.55], [0.8, 0.76, 0.46, 0.8], [0.2, 0.72, 0.4, 0.14]] as const).map(([x, y, size, phase], i) => (
+            <Firework key={i} w={w} h={h} x={x} y={y} size={w * size} color={[c4, c2, '#FFD54A', c1, '#FFFFFF'][i]} duration={d(4200 + i * 500)} phase={phase} />
+          ))
+        ) : anim === 'sunset' ? (
+          <Horizon w={w} h={h} color={c1} line={c4} duration={d(1400)} />
+        ) : (
+          <>
+            <Image source={SHEETS.hex} tintColor={c4} resizeMode="stretch" fadeDuration={0} style={{ position: 'absolute', width: w, height: h, opacity: 0.45 }} />
+            <Orb id={`${id}c`} color={c4} w={w * 1.1} h={w * 1.1} x={w * 0.5} y={h * 0.45} dx={w * 0.45} dy={h * 0.35} duration={d(13000)} opacity={o(0.6)} motion="orbit" />
+          </>
+        )}
+      </>
+    );
+  }
+  if (anim === 'lava') {
+    return (
+      <>
+        {([[c1, 0.2, 0.85, 0.9, 0], [c2, 0.8, 0.7, 0.75, 0.3], [c3, 0.35, 0.45, 0.6, 0.6], [c4, 0.75, 0.25, 0.55, 0.15], [c1, 0.15, 0.15, 0.5, 0.75]] as const).map(([color, x, y, size, phase], i) => (
+          <Orb key={i} id={`${id}${i}`} color={color} w={w * size} h={w * size * 1.25} x={w * x} y={h * y} dx={w * (i % 2 ? -0.12 : 0.12)} dy={h * (i % 2 ? 0.26 : -0.26)} duration={d(14000 + i * 2300)} opacity={o(0.95)} motion="sway" phase={phase} />
+        ))}
+      </>
+    );
+  }
+  if (anim === 'beams') {
+    return (
+      <>
+        {([[c1, 0.1, -36, 0], [c2, 0.36, -14, 0.25], [c3, 0.64, 14, 0.5], [c4, 0.9, 36, 0.75]] as const).map(([color, x, turn, phase], i) => (
+          <Orb key={i} id={`${id}${i}`} color={color} w={w * 0.3} h={h * 1.5} x={w * x} y={h * 0.28} dx={w * 0.28} dy={0} duration={d(5200 + i * 700)} opacity={o(0.9)} motion="sway" phase={phase} rotate={turn} />
+        ))}
+        <Orb id={`${id}f`} color={c2} w={w * 1.8} h={w} x={w * 0.5} y={h} dx={0} dy={0} duration={d(2400)} opacity={o(0.6)} motion="pulse" />
+      </>
+    );
+  }
   if (anim === 'aurora') {
     return (
       <>
@@ -292,10 +419,10 @@ export function Scene({ look, w, h }: { look: Look; w: number; h: number }) {
   );
 }
 
-const STILL_SHEET: Partial<Record<AnimStyle, number>> = { stars: SHEETS.starsA, bokeh: SHEETS.bokehA, confetti: SHEETS.confettiA };
+const STILL_SHEET: Partial<Record<AnimStyle, number>> = { stars: SHEETS.starsA, bokeh: SHEETS.bokehA, confetti: SHEETS.confettiA, rain: SHEETS.rainNear, embers: SHEETS.embersNear, meteors: SHEETS.starsB, hexagons: SHEETS.hex };
 
 /** The same look frozen, drawn as one screen-sized picture, for the Still setting and reduced motion. */
-const StillScene = memo(function StillScene({ look, w, h }: { look: Look; w: number; h: number }) {
+export const StillScene = memo(function StillScene({ look, w, h }: { look: Look; w: number; h: number }) {
   const { anim, colors: [c1, c2, c3, c4], k } = look;
   const id = useRef(Math.random().toString(36).slice(2, 7)).current;
   const winter = anim === 'snow' || anim === 'santa';
@@ -322,6 +449,8 @@ const StillScene = memo(function StillScene({ look, w, h }: { look: Look; w: num
         {winter ? flakes.map((f, i) => <Circle key={`f${i}`} cx={f.x} cy={f.y} r={f.r} fill="#FFFFFF" fillOpacity={0.6} />) : null}
       </Svg>
       {anim === 'pitch' ? <PitchLines w={w} h={h} color={c4} /> : null}
+      {anim === 'sunset' ? <Horizon w={w} h={h} color={c1} line={c4} duration={0} /> : null}
+      {anim === 'fireworks' ? <Image source={BURST} tintColor={c4} fadeDuration={0} style={{ position: 'absolute', left: w * 0.1, top: h * 0.1, width: w * 0.6, height: w * 0.6 }} /> : null}
       {STILL_SHEET[anim] ? <Image source={STILL_SHEET[anim]} tintColor={c4} resizeMode="stretch" fadeDuration={0} style={{ position: 'absolute', width: w, height: h, opacity: 0.6 }} /> : null}
       {anim === 'santa' ? <Image source={SLEIGH} style={{ position: 'absolute', top: h * 0.12, right: w * 0.04, width: w * 0.5, height: w * 0.5 * (170 / 640) }} /> : null}
     </>

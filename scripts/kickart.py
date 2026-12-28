@@ -123,3 +123,39 @@ for k in range(0, 11):
 frame = f'M{L} {LINE} V{TOP} H{R} V{LINE}'
 s += f'<path d="{frame}" fill="none" stroke="#05070F" stroke-width="8.5" stroke-linejoin="round"/><path d="{frame}" fill="none" stroke="#F4F6FF" stroke-width="5.5" stroke-linejoin="round"/>'
 save('stadium', W, H, s, 3)
+
+# the long view for a shot from the halfway line: the same ground, further away, with the whole half in front
+random.seed(9)
+W, H = 340, 460
+GY = 118  # goal line
+CX = W / 2
+s = '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03040D"/><stop offset="1" stop-color="#1B2450"/></linearGradient>'
+s += '<linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F7A3D"/><stop offset="1" stop-color="#0C3F21"/></linearGradient>'
+s += '<radialGradient id="glow"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.25" stop-color="#BFD4FF" stop-opacity="0.45"/><stop offset="1" stop-color="#BFD4FF" stop-opacity="0"/></radialGradient></defs>'
+s += f'<rect width="{W}" height="{GY}" fill="url(#sky)"/>'
+for row in range(12):
+    y = 34 + row * 6
+    for i in range(72):
+        x = i * 4.8 + random.uniform(-1, 1) + (row % 2) * 2
+        c = random.choice(['#E0243F', '#F4F6FF', '#3E66E8', '#F2B705', '#8A93B5', '#4A5274', '#4A5274'])
+        s += f'<circle cx="{x:.1f}" cy="{y + random.uniform(-.7, .7):.1f}" r="1.4" fill="{c}" opacity="{random.uniform(0.35, 0.85):.2f}"/>'
+for x in (26, 314):
+    s += f'<circle cx="{x}" cy="16" r="36" fill="url(#glow)"/>' + ''.join(f'<circle cx="{x + dx}" cy="{13 + dy}" r="1.8" fill="#FFFFFF"/>' for dx in (-9, -3, 3, 9) for dy in (0, 6))
+s += f'<rect x="0" y="{GY-11}" width="{W}" height="11" fill="#101A45"/>'
+s += ''.join(f'<text x="{x}" y="{GY-3}" font-family="DejaVu Sans" font-size="7" font-weight="bold" text-anchor="middle" fill="#9FB4FF">SCORED</text>' for x in (44, 296))
+s += f'<rect x="0" y="{GY}" width="{W}" height="{H-GY}" fill="url(#grass)"/>'
+y, band = GY, 8
+while y < H:
+    s += f'<rect x="0" y="{y}" width="{W}" height="{band:.1f}" fill="#FFFFFF" opacity="0.05"/>'
+    y += band * 2; band *= 1.25
+chalk = 'fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="1.6"'
+s += f'<path {chalk} d="M0 {GY} H{W} M114 {GY} L104 {GY+22} H236 L226 {GY} M76 {GY} L38 {GY+74} H302 L264 {GY} M134 {GY+74} Q170 {GY+98} 206 {GY+74} M-20 {H-52} H{W+20}"/>'
+s += f'<ellipse cx="{CX}" cy="{H-52}" rx="96" ry="34" {chalk}/><circle cx="{CX}" cy="{H-52}" r="3" fill="#FFFFFF"/>'
+L, R, TOP = CX - 66, CX + 66, 68
+bl, br, bt, bb = int(L + 10), int(R - 10), TOP + 7, GY - 6
+net = 'stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="0.5" fill="none"'
+s += f'<path d="M{L} {TOP} L{bl} {bt} H{br} L{R} {TOP} V{GY} L{br} {bb} H{bl} L{L} {GY} Z" fill="#02040C" opacity="0.5"/>'
+s += f'<path {net} d="' + ''.join(f'M{x} {bt} V{bb} ' for x in range(bl, br + 1, 7)) + ''.join(f'M{bl} {y} H{br} ' for y in range(bt, bb + 1, 6)) + '"/>'
+frame = f'M{L} {GY} V{TOP} H{R} V{GY}'
+s += f'<path d="{frame}" fill="none" stroke="#05070F" stroke-width="5.4" stroke-linejoin="round"/><path d="{frame}" fill="none" stroke="#F4F6FF" stroke-width="3.4" stroke-linejoin="round"/>'
+save('stadium-far', W, H, s, 3)

@@ -5,7 +5,7 @@ import { useMotion } from '@/state/useMotion';
 import { Motion } from '@/theme/look';
 import { ANIMS, AnimStyle, SPEEDS, VIVID, useTheme } from '@/theme/theme';
 import { colors, line, scheme } from '@/theme/tokens';
-import { Scene } from './Backdrop';
+import { Scene, StillScene } from './Backdrop';
 import { Chips } from './Chips';
 import { Enter } from './Enter';
 import { Glass } from './Glass';
@@ -151,10 +151,18 @@ function Studio({ tab }: { tab: Tab }) {
           </Press>
         </View>
       </Glass>
+      <Press onPress={() => { const others = items.filter((x) => x.id !== pick && x.id !== 'off' && x.id !== 'none' && x.id !== 'still'); setPicked((p) => ({ ...p, [tab]: others[Math.floor(Math.random() * others.length)].id })); }} accessibilityRole="button">
+        <View style={{ paddingVertical: 11, borderRadius: 999, alignItems: 'center', backgroundColor: line(0.08) }}><T k="headline" style={{ fontSize: 13 }}>Shuffle</T></View>
+      </Press>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
         {items.map((x) => (
           <Press key={x.id} onPress={() => setPicked((p) => ({ ...p, [tab]: x.id }))} style={{ width: '48.5%' }} accessibilityRole="button" accessibilityState={{ selected: x.id === pick }}>
             <View style={{ minHeight: 68, padding: 12, borderRadius: 16, backgroundColor: line(x.id === pick ? 0.13 : 0.06), borderWidth: 1.5, borderColor: x.id === pick ? theme.accent : 'transparent' }}>
+              {tab === 'background' ? (
+                <View style={{ height: 76, borderRadius: 10, overflow: 'hidden', marginBottom: 8, backgroundColor: theme.base }}>
+                  <StillScene look={{ key: x.id, anim: x.id === 'still' ? 'drift' : (x.id as AnimStyle), colors: theme.colors, base: theme.base, k: 0.9, speed: 1 }} w={150} h={76} />
+                </View>
+              ) : null}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <T k="headline" style={{ fontSize: 14, flex: 1 }}>{x.name}</T>
                 {x.id === saved[tab] ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.accent }} /> : null}

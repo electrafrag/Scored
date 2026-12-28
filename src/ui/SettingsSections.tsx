@@ -4,6 +4,10 @@ import { useKept } from '@/state/useKept';
 import { patch, getState, useStore } from '@/state/store';
 import { BUILT_IN, DEFAULT_LOOK, UserPreset, lookOf, makeBackup, readBackup } from '@/state/presets';
 import { Section } from '@/ui/Screen';
+import { Enter } from '@/ui/Enter';
+import { LookSwatch } from '@/ui/SettingsKit';
+import { ANIMS } from '@/theme/theme';
+import { Check } from 'lucide-react-native';
 import { Glass } from '@/ui/Glass';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
@@ -31,9 +35,21 @@ export function Presets() {
 
   return (
     <View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {BUILT_IN.map((p) => <Action key={p.id} label={p.name} onPress={() => { setSelected(null); patch(p.look); }} />)}
-        {presets.map((p) => <Action key={p.id} label={p.id === selected ? `• ${p.name}` : p.name} onPress={() => { setSelected(p.id); setName(p.name); patch(p.look); }} />)}
+      <View style={{ gap: 8 }}>
+        {[...BUILT_IN.map((p) => ({ ...p, own: false })), ...presets.map((p) => ({ ...p, own: true }))].map((p, i) => (
+          <Enter key={p.id} i={i} limit={10}>
+            <Press onPress={() => { setSelected(p.own ? p.id : null); if (p.own) setName(p.name); patch(p.look); }} accessibilityRole="button">
+              <Glass variant="frost" radius={20} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
+                <LookSwatch c1={p.look.color1 ?? getState().color1} c2={p.look.color2 ?? getState().color2} />
+                <View style={{ flex: 1 }}>
+                  <T k="headline" style={{ fontSize: 14 }}>{p.name}</T>
+                  <T k="caption">{p.own ? 'Yours' : 'Built in'}{p.look.anim ? ` · ${ANIMS.find((a) => a.id === p.look.anim)?.label}` : ''}</T>
+                </View>
+                {p.id === selected ? <Check size={18} color={colors.ink} /> : null}
+              </Glass>
+            </Press>
+          </Enter>
+        ))}
       </View>
       <TextInput value={name} onChangeText={setName} placeholder="Preset name" placeholderTextColor={colors.inkFaint} maxLength={30} style={[inputStyle(), { marginTop: 14 }]} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
