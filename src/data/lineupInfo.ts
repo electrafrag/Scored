@@ -10,12 +10,29 @@ const norm = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').
 const VALUES = (values as { asOf: string; v: Record<string, (string | number)[][]> });
 export const valuesDate = VALUES.asOf;
 
-/** Market value for a player, matched on date of birth and a shared part of the name. */
+/** A birth date as YYYY-MM-DD. A slashed date can be read two ways, so both are returned. */
+function birthDays(born: string): string[] {
+  if (/^\d{4}-\d{2}-\d{2}/.test(born)) return [born.slice(0, 10)];
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(born);
+  if (!m) return [];
+  const iso = (month: string, day: string) => (+month <= 12 ? `${m[3]}-${month.padStart(2, '0')}-${day.padStart(2, '0')}` : null);
+  return [...new Set([iso(m[2], m[1]), iso(m[1], m[2])])].filter((d): d is string => !!d);
+}
+
+let byName: Map<string, number | null> | null = null; // null marks a name two players share
+
+/** Market value for a player: birth date plus a shared part of the name, or an exact unique name when no birth date is published. */
 export function marketValue(name: string, born?: string): number | undefined {
-  const same = born ? VALUES.v[born.slice(0, 10)] : undefined;
-  if (!same) return undefined;
+  const days = born ? birthDays(born) : [];
+  if (!days.length) {
+    if (!byName) {
+      byName = new Map();
+      for (const list of Object.values(VALUES.v)) for (const [n, v] of list) byName.set(String(n), byName.has(String(n)) ? null : Number(v));
+    }
+    return byName.get(norm(name)) ?? undefined;
+  }
   const parts = norm(name).split(' ');
-  const hits = same.filter(([n]) => String(n).split(' ').some((w) => w.length > 2 && parts.includes(w)));
+  const hits = days.flatMap((d) => VALUES.v[d] ?? []).filter(([n]) => String(n).split(' ').some((w) => w.length > 2 && parts.includes(w)));
   return hits.length === 1 ? Number(hits[0][1]) : undefined;
 }
 

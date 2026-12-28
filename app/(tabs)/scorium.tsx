@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CountUp, Pop } from '@/ui/Motion';
 import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -238,7 +239,7 @@ export default function Scorium() {
         </>
       ) : over ? (
         <Glass variant="frost" radius={28} contentStyle={{ padding: 20, gap: 12 }}>
-          <T k="display" style={{ textAlign: 'center', fontSize: 46, lineHeight: 52 }}>{duel ? `${scoreOf(0)} - ${scoreOf(1)}` : total}</T>
+          <CountUp value={duel ? `${scoreOf(0)} - ${scoreOf(1)}` : total} style={{ textAlign: 'center', fontSize: 46, lineHeight: 52 }} />
           <T k="body" style={{ textAlign: 'center' }}>{duel ? winner : `out of ${most(game.questions)} · ${turns.filter((x) => x.points).length} of ${turns.length} scored`}</T>
           {turns.map((x, i) => {
             const q = game.questions[i];
@@ -296,7 +297,7 @@ export default function Scorium() {
           <FreeKick width={width} shot={shot} />
           {shot ? (
             <Glass variant="frost" radius={28} contentStyle={{ padding: 16, gap: 10 }}>
-                <T k="title" style={{ textAlign: 'center', color: shot.points >= 90 ? GOLD : colors.ink }}>+{shot.points}</T>
+                <Pop from={0.3}><T k="title" style={{ textAlign: 'center', color: shot.points >= 90 ? GOLD : colors.ink }}>+{shot.points}</T></Pop>
                 <T k="body" style={{ textAlign: 'center' }}>{turns[turns.length - 1]?.answer ?? 'No answer'}</T>
                 <Button label={turns.length >= game.questions.length ? 'See result' : duel ? `Pass to Player ${(turns.length % 2) + 1}` : 'Next shot'} onPress={reset} />
                 <Button quiet label={board === at ? 'Hide answers' : 'All answers'} onPress={() => setBoard(board === at ? null : at)} />

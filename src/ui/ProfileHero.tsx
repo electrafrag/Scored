@@ -5,6 +5,7 @@ import { useTheme } from '@/theme/theme';
 import { line } from '@/theme/tokens';
 import { Glass } from './Glass';
 import { T } from './Text';
+import { CountUp, Pop, Rise } from './Motion';
 
 export type Tile = { label: string; value: string | number };
 
@@ -22,9 +23,15 @@ export function ProfileHero({ photo, name, sub, number, tiles, children }: { pho
         </Defs>
         <Rect width="100%" height="100%" fill="url(#hero)" />
       </Svg>
-      {number ? <T k="display" numberOfLines={1} style={{ position: 'absolute', right: 8, top: 0, fontSize: 116, lineHeight: 130, color: line(0.1) }}>{number}</T> : null}
+      {number ? (
+        <Rise delay={120} by={40} style={{ position: 'absolute', right: 8, top: 0 }}>
+          <T k="display" numberOfLines={1} style={{ fontSize: 116, lineHeight: 130, color: line(0.1) }}>{number}</T>
+        </Rise>
+      ) : null}
       <View style={{ padding: 20, gap: 14, alignItems: 'center' }}>
-        <View style={{ padding: 4, borderRadius: 999, borderWidth: 2, borderColor: theme.accent }}>{photo}</View>
+        <Pop from={0.6}>
+          <View style={{ padding: 4, borderRadius: 999, borderWidth: 2, borderColor: theme.accent }}>{photo}</View>
+        </Pop>
         <View style={{ alignItems: 'center', gap: 2 }}>
           <T k="title" numberOfLines={3} style={{ fontSize: 25, lineHeight: 30, textAlign: 'center' }}>{name}</T>
           {sub ? <T k="caption" numberOfLines={2} style={{ textAlign: 'center' }}>{sub}</T> : null}
@@ -32,11 +39,11 @@ export function ProfileHero({ photo, name, sub, number, tiles, children }: { pho
         {children}
         {tiles.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', alignSelf: 'stretch' }}>
-            {tiles.map((t) => (
-              <View key={t.label} style={{ flexGrow: 1, flexBasis: '28%', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 6, borderRadius: 16, backgroundColor: line(0.08) }}>
-                <T k="num" numberOfLines={1} style={{ fontSize: 23 }}>{t.value}</T>
+            {tiles.map((t, i) => (
+              <Pop key={t.label} i={i + 1} from={0.85} style={{ flexGrow: 1, flexBasis: '28%', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 6, borderRadius: 16, backgroundColor: line(0.08) }}>
+                <CountUp value={t.value} style={{ fontSize: 23 }} />
                 <T k="caption" numberOfLines={2} style={{ fontSize: 10.5, lineHeight: 13, textAlign: 'center' }}>{t.label}</T>
-              </View>
+              </Pop>
             ))}
           </View>
         ) : null}

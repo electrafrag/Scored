@@ -7,6 +7,7 @@ import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
 import { colors } from '@/theme/tokens';
 import { Enter } from './Enter';
+import { CountUp, Pop } from './Motion';
 import { Glass } from './Glass';
 import { Img, PlayerImg } from './Img';
 import { Press } from './Press';
@@ -38,7 +39,7 @@ function Cells({ items }: { items: [string, string | number][] }) {
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
       {items.map(([label, value]) => (
         <View key={label} style={{ width: '25%', alignItems: 'center', gap: 2 }}>
-          <T k="title" style={{ fontSize: 18 }}>{value}</T>
+          <CountUp value={value} style={{ fontSize: 18, lineHeight: 24 }} />
           <T k="caption" numberOfLines={1} style={{ fontSize: 10 }}>{label}</T>
         </View>
       ))}
@@ -108,11 +109,12 @@ export function TeamOverview({ t, onMatch, onPlayer }: { t: TeamPage; onMatch: (
     form: played.length ? (
         <Card title="Form" i={1} note={`From the ${played.length} results ESPN publishes for this team, all competitions.`}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            {form.map((f) => {
+            {form.map((f, fi) => {
               const o = outcome(f, t.id)!;
               const opp = f.home.id === t.id ? f.away : f.home;
               return (
-                <Press key={f.id} onPress={() => onMatch(f)} scale={0.9}>
+                <Pop key={f.id} i={fi + 2} from={0.4}>
+                <Press onPress={() => onMatch(f)} scale={0.9}>
                   <View style={{ alignItems: 'center', gap: 6 }}>
                     <Img uri={opp.logo} size={26} label={opp.name} />
                     <View style={{ minWidth: 40, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 8, backgroundColor: RESULT[o], alignItems: 'center' }}>
@@ -120,6 +122,7 @@ export function TeamOverview({ t, onMatch, onPlayer }: { t: TeamPage; onMatch: (
                     </View>
                   </View>
                 </Press>
+                </Pop>
               );
             })}
           </View>

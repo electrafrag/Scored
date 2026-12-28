@@ -5,6 +5,7 @@ import { HeartPulse, MapPin } from 'lucide-react-native';
 import { type Fixture, type SquadMember, teamPage } from '@/data/espnStats';
 import { toggleTeam, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
+import { money, valuesDate } from '@/data/lineupInfo';
 import { Screen } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
 import { Enter } from '@/ui/Enter';
@@ -54,8 +55,9 @@ function FixtureLine({ f, last, onPress }: { f: Fixture; last: boolean; onPress:
   );
 }
 
-function PlayerLine({ p, first, right, sub, onPress }: { p: SquadMember; first: boolean; right: React.ReactNode; sub: string; onPress: () => void }) {
+function PlayerLine({ p, first, right, sub, onPress, i = 0 }: { p: SquadMember; first: boolean; right: React.ReactNode; sub: string; onPress: () => void; i?: number }) {
   return (
+    <Enter i={i} limit={10}>
     <Press onPress={onPress} scale={0.99}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingHorizontal: 14, borderTopWidth: first ? 0 : 0.5, borderColor: line(0.07) }}>
         <PlayerImg name={p.name} direct={p.photo} age={p.age} size={44} />
@@ -66,6 +68,7 @@ function PlayerLine({ p, first, right, sub, onPress }: { p: SquadMember; first: 
         {right}
       </View>
     </Press>
+    </Enter>
   );
 }
 
@@ -93,6 +96,9 @@ export default function TeamScreen() {
               <Img uri={t.logo} size={76} label={t.name} />
               <View style={{ flex: 1, gap: 5 }}>
                 {t.record ? <T k="headline" style={{ fontSize: 16, fontFamily: 'SpaceGrotesk_700Bold' }}>{t.record}</T> : null}
+                {t.squad.some((p) => p.value) ? (
+                  <T k="caption">Squad value {money(t.squad.reduce((n, p) => n + (p.value ?? 0), 0))}</T>
+                ) : null}
                 {t.venue ? (
                   <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
                     <MapPin size={13} color={colors.inkDim} />
@@ -105,13 +111,16 @@ export default function TeamScreen() {
           <View style={{ marginTop: 18 }}>
             <Chips<Tab> items={[{ id: 'overview', label: 'Overview' }, { id: 'fixtures', label: 'Fixtures' }, { id: 'results', label: 'Results' }, { id: 'squad', label: 'Squad' }, { id: 'injuries', label: `Injuries${hurt.length ? ` (${hurt.length})` : ''}` }]} value={tab} onChange={setTab} />
           </View>
-          <View style={{ marginTop: 18 }}>
+          <Enter key={`body-${tab}`} style={{ marginTop: 18 }}>
             {tab === 'overview' ? <TeamOverview t={t} onMatch={openMatch} onPlayer={openPlayer} /> : null}
             {(tab === 'fixtures' || tab === 'results') && (list.length ? (
               <Enter key={tab}>
                 <Glass kind="match" variant="frost" radius={26}>{list.map((f, i) => <FixtureLine key={f.id} f={f} last={i === list.length - 1} onPress={() => openMatch(f)} />)}</Glass>
               </Enter>
             ) : <Empty text={tab === 'fixtures' ? 'No upcoming matches published.' : 'No results published yet.'} />)}
+            {tab === 'squad' && t.squad.length ? (
+              <T k="caption" style={{ marginBottom: 12, marginLeft: 4, fontSize: 10.5 }}>Values are Transfermarkt estimates from an open copy{valuesDate ? ` (${valuesDate})` : ''}; a dash means none is listed.</T>
+            ) : null}
             {tab === 'squad' && (t.squad.length ? GROUPS.map((g, gi) => {
               const ps = t.squad.filter((p) => groupOf(p) === g.key);
               return ps.length ? (
@@ -119,9 +128,9 @@ export default function TeamScreen() {
                   <T k="micro" style={{ marginBottom: 8, marginLeft: 4 }}>{g.title}</T>
                   <Glass kind="profile" variant="frost" radius={26}>
                     {ps.map((p, i) => (
-                      <PlayerLine key={p.id} p={p} first={!i} onPress={() => openPlayer(p.id)} sub={[p.nation, p.age ? `${p.age} yrs` : null].filter(Boolean).join(' · ')} right={
+                      <PlayerLine key={p.id} i={i} p={p} first={!i} onPress={() => openPlayer(p.id)} sub={[p.number ? `#${p.number}` : null, p.nation, p.age ? `${p.age} yrs` : null].filter(Boolean).join(' · ')} right={
                         <View style={{ alignItems: 'flex-end' }}>
-                          <T k="caption">{p.number ? `#${p.number}` : ''}</T>
+                          <T k="headline" style={{ fontSize: 14, fontFamily: 'SpaceGrotesk_700Bold', color: p.value ? colors.ink : colors.inkFaint }}>{p.value ? money(p.value) : '-'}</T>
                           {g.key !== 'G' && p.apps ? <T k="caption" style={{ fontSize: 11, color: colors.inkFaint }}>{p.goals}G {p.assists}A</T> : null}
                         </View>
                       } />
@@ -144,7 +153,7 @@ export default function TeamScreen() {
                 </Glass>
               </Enter>
             ) : <Empty text="No injuries reported for this squad." />)}
-          </View>
+          </Enter>
         </>
       )}
     </Screen>

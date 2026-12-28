@@ -8,6 +8,7 @@ import { T } from './Text';
 import { colors, line } from '@/theme/tokens';
 import { LiveDot } from './LiveDot';
 import { fitName } from './names';
+import { Beat } from './Motion';
 
 export const kickoffLabel = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -42,7 +43,9 @@ export function MatchRow({ m, last }: { m: Match; last?: boolean }) {
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Img uri={x.t.logo} size={22} label={x.t.name} />
               <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 15, color: dim(x.win) }}>{fitName(x.t, chars)}</T>
-              <T k="headline" style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 17, color: st.live ? colors.ink : dim(x.win), minWidth: 22, textAlign: 'right' }}>{started ? x.s ?? '-' : ''}</T>
+              <Beat on={x.s} size={1.6}>
+                <T k="headline" style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 17, color: st.live ? colors.ink : dim(x.win), minWidth: 22, textAlign: 'right' }}>{started ? x.s ?? '-' : ''}</T>
+              </Beat>
             </View>
           ))}
         </View>

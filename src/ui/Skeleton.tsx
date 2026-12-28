@@ -3,6 +3,7 @@ import { Animated, DimensionValue, View } from 'react-native';
 import { T } from './Text';
 import { Glass } from './Glass';
 import { Press } from './Press';
+import { Pop } from './Motion';
 import { AlertCircle } from 'lucide-react-native';
 import { colors, line } from '@/theme/tokens';
 import { useMotion } from '@/state/useMotion';
@@ -48,8 +49,8 @@ export function ErrorCard({ message, onRetry, action = 'Try again' }: { message:
 
 export function Empty({ text }: { text: string }) {
   return (
-    <View style={{ padding: 28, alignItems: 'center' }}>
+    <Pop from={0.9} style={{ padding: 28, alignItems: 'center' }}>
       <T k="body" style={{ textAlign: 'center' }}>{text}</T>
-    </View>
+    </Pop>
   );
 }

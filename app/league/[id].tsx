@@ -123,7 +123,7 @@ export default function LeagueScreen() {
     <Screen back title={name} subtitle={hasTable ? (years ? `${years} season` : table.data?.season) : undefined} right={<FollowButton compact on={fav} onPress={() => toggleLeague(slug)} />}>
       <Chips<Tab> items={tabs.map((t) => ({ id: t, label: LABEL[t] }))} value={tab} onChange={setPicked} />
 
-      <View style={{ marginTop: 18 }}>
+      <Enter key={tab} style={{ marginTop: 18 }}>
         {tab === 'table' ? <View style={{ marginBottom: 14 }}><YearPicker from={2001} to={current} value={season ?? current} onChange={setSeason} spans /></View> : null}
         {tab === 'table' ? <View style={{ marginBottom: 14 }}><Chips<'standings' | 'form'> items={[{ id: 'standings', label: 'Standings' }, { id: 'form', label: thisSeason ? 'Goals and form' : 'Goals' }]} value={view} onChange={setView} /></View> : null}
         {tab === 'table' && (table.data && fresh ? (
@@ -142,7 +142,8 @@ export default function LeagueScreen() {
           <Enter key={tab}>
             <Glass variant="frost" radius={26}>
               {board.map((l, i) => (
-                <Press key={l.id + i} onPress={() => r.push({ pathname: '/player/[id]', params: { id: l.id } })} scale={0.99}>
+                <Enter key={l.id + i} i={i} limit={10}>
+                <Press onPress={() => r.push({ pathname: '/player/[id]', params: { id: l.id } })} scale={0.99}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
                     <T k="caption" style={{ width: 20 }}>{i + 1}</T>
                     <PlayerImg name={l.name} size={40} />
@@ -154,6 +155,7 @@ export default function LeagueScreen() {
                     <T k="headline" style={{ fontSize: 20, fontFamily: 'SpaceGrotesk_700Bold' }}>{l.value}</T>
                   </View>
                 </Press>
+                </Enter>
               ))}
             </Glass>
             {board.length < leaders.data!.total ? (
@@ -165,7 +167,7 @@ export default function LeagueScreen() {
             ) : null}
           </Enter>
         ) : <Empty text="No scorer data for this competition yet." />)}
-      </View>
+      </Enter>
     </Screen>
   );
 }

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import { Press } from './Press';
+import { Enter } from './Enter';
 import { Glass } from './Glass';
 import { T } from './Text';
 import { colors } from '@/theme/tokens';
@@ -36,7 +37,8 @@ type Props = {
 export function ScreenHead({ title, subtitle, back, right }: Pick<Props, 'title' | 'subtitle' | 'back' | 'right'>) {
   if (!title && !back) return null;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 }}>
+    <Enter style={{ marginBottom: 18 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       {back && <BackButton />}
       <View style={{ flex: 1 }}>
         {title ? <T k={back ? 'title' : 'display'} numberOfLines={back ? 2 : 1} style={back ? { fontSize: 21, lineHeight: 25 } : undefined}>{title}</T> : null}
@@ -44,6 +46,7 @@ export function ScreenHead({ title, subtitle, back, right }: Pick<Props, 'title'
       </View>
       {right}
     </View>
+    </Enter>
   );
 }
 
@@ -84,12 +87,12 @@ export function Screen({ title, subtitle, back, right, children, refreshing, onR
 
 export function Section({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <View style={{ marginTop: 26 }}>
+    <Enter i={1} style={{ marginTop: 26 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 4 }}>
         <T k="headline" style={{ fontSize: 15, color: colors.inkDim }}>{title}</T>
         {right}
       </View>
       {children}
-    </View>
+    </Enter>
   );
 }

@@ -5,6 +5,7 @@ import { colors, line } from '@/theme/tokens';
 import { Glass } from './Glass';
 import { Img } from './Img';
 import { Press } from './Press';
+import { Enter } from './Enter';
 import { T } from './Text';
 
 export type Column = { label: string; width: number; strong?: boolean };
@@ -36,7 +37,8 @@ export function Standings({ title, nameLabel, columns, rows }: { title?: string;
         const lead = String(row.rank) === '1';
         const zone = row.zone && /^#[0-9a-f]{6}$/i.test(row.zone) ? row.zone : null;
         return (
-          <Press key={row.key} onPress={row.onPress} disabled={!row.onPress} scale={0.99}>
+          <Enter key={row.key} i={i} limit={12}>
+          <Press onPress={row.onPress} disabled={!row.onPress} scale={0.99}>
             <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: lead ? rgba(theme.accent, 0.16) : i % 2 ? line(0.035) : 'transparent' }}>
               <View style={{ width: 34, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: zone ? rgba(zone, 0.24) : lead ? theme.accentFill : line(0.07), borderWidth: zone ? 1 : 0, borderColor: zone ? rgba(zone, 0.8) : 'transparent' }}>
                 <T k="headline" style={{ fontSize: 12, color: colors.ink }}>{row.rank}</T>
@@ -54,6 +56,7 @@ export function Standings({ title, nameLabel, columns, rows }: { title?: string;
               ))}
             </View>
           </Press>
+          </Enter>
         );
       })}
     </Glass>

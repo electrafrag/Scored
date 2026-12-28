@@ -6,12 +6,13 @@ import { useTheme } from '@/theme/theme';
 import { Glass } from './Glass';
 import { Press } from './Press';
 import { T } from './Text';
+import { Enter } from './Enter';
 
 export function Group({ children }: { children: React.ReactNode }) {
   return (
     <Glass variant="frost" radius={22} contentStyle={{ paddingVertical: 4 }}>
       {React.Children.toArray(children).map((c, i) => (
-        <View key={i} style={{ borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>{c}</View>
+        <Enter key={i} i={i} limit={8} style={{ borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>{c}</Enter>
       ))}
     </Glass>
   );

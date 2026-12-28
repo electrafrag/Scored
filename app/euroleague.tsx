@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Enter } from '@/ui/Enter';
 import { line } from '@/theme/tokens';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -35,7 +36,7 @@ export default function EuroLeague() {
     <Screen back title="EuroLeague" subtitle={d ? `Season ${d.season}` : undefined} onRefresh={q.reload}>
       <View style={{ marginBottom: 10 }}><YearPicker from={2007} to={current} value={year} onChange={setYear} spans /></View>
       <Chips<Tab> items={[{ id: 'table', label: 'Table' }, { id: 'results', label: 'Results' }, { id: 'fixtures', label: 'Fixtures' }]} value={tab} onChange={setTab} />
-      <View style={{ marginTop: 16 }}>
+      <Enter key={tab} style={{ marginTop: 16 }}>
         {!d ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={4} h={90} />) : tab === 'table' ? (
           d.table.length ? (
             <>
@@ -52,7 +53,7 @@ export default function EuroLeague() {
             <LeagueGroup key={day} title={day} items={items} i={i} live={0} collapsed={false} onToggle={() => {}} followed={false} />
           ))
         ) : <Empty text={tab === 'results' ? 'No results yet.' : 'No fixtures published.'} />}
-      </View>
+      </Enter>
     </Screen>
   );
 }

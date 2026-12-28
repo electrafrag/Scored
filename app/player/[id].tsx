@@ -18,6 +18,8 @@ import { colors, line } from '@/theme/tokens';
 import { findTitle, legend } from '@/data/wiki';
 import { ProfileHero } from '@/ui/ProfileHero';
 import { CareerView } from '@/ui/CareerView';
+import { money, valuesDate } from '@/data/lineupInfo';
+import { CountUp, Pop } from '@/ui/Motion';
 
 const METRICS = {
   football: ['totalGoals', 'goalAssists', 'totalShots', 'shotsOnTarget', 'foulsCommitted', 'yellowCards', 'saves'],
@@ -87,6 +89,12 @@ export default function PlayerScreen() {
               number={p.jersey}
               tiles={(p.splits[0]?.stats ?? []).filter((s) => s.display && Number.isFinite(s.value)).slice(0, 3).map((s) => ({ label: s.display, value: s.value }))}
             >
+              {p.sport === 'football' ? (
+                <Pop i={1} style={{ alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 22, borderRadius: 18, backgroundColor: line(0.08) }}>
+                  {p.value ? <CountUp value={p.value} format={money} style={{ fontSize: 28 }} /> : <T k="headline" style={{ fontSize: 14 }}>Not listed</T>}
+                  <T k="caption" style={{ fontSize: 10.5 }}>{p.value ? `Market value, Transfermarkt estimate${valuesDate ? ` (${valuesDate})` : ''}` : 'Market value'}</T>
+                </Pop>
+              ) : null}
               {p.team ? (
                 <Press disabled={p.sport !== 'football'} onPress={() => r.push({ pathname: '/team/[id]', params: { id: p.team!.id, league: p.team!.slug } })}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: line(0.08) }}>
@@ -102,9 +110,10 @@ export default function PlayerScreen() {
             <Chips<'overview' | 'matches' | 'trophies'> items={[{ id: 'overview', label: 'Overview' }, { id: 'matches', label: 'Matches' }, { id: 'trophies', label: 'Trophies' }]} value={tab} onChange={(v) => { setTab(v); if (v === 'trophies') setWanted(true); }} />
           </View>
 
-          {tab === 'overview' && (p.age || p.height || p.weight || p.born || p.birthPlace) ? (
+          {tab === 'overview' && (p.value || p.age || p.height || p.weight || p.born || p.birthPlace) ? (
             <Section title="About">
               <Glass kind="profile" variant="frost" radius={26} contentStyle={{ padding: 16, paddingBottom: 2, flexDirection: 'row', flexWrap: 'wrap' }}>
+                <Fact l="Market value" v={p.value ? money(p.value) : null} />
                 <Fact l="Age" v={p.age} />
                 <Fact l="Nationality" v={p.nation} />
                 <Fact l="Height" v={p.height} />

@@ -3,6 +3,8 @@ import { View } from 'react-native';
 import { colors, line } from '@/theme/tokens';
 import { Press } from './Press';
 import { T } from './Text';
+import { Enter } from './Enter';
+import { Fill, Pop, Rise } from './Motion';
 
 export type Entry = { key: string; rank: string | number; name: string; sub?: string; value?: string | number; note?: string; color: string; face?: React.ReactNode; onPress?: () => void };
 
@@ -30,13 +32,15 @@ export function Podium({ items }: { items: Entry[] }) {
       {order.map((e, i) => (e ? (
         <Press key={e.key} onPress={e.onPress} style={{ flex: 1 }} scale={0.97}>
           <View style={{ alignItems: 'center', gap: 6, paddingTop: 12 }}>
-            {e.face}
+            {e.face ? <Pop i={i === 1 ? 4 : i === 0 ? 2 : 3}>{e.face}</Pop> : null}
             <T k="headline" numberOfLines={2} style={{ fontSize: 12.5, textAlign: 'center', minHeight: 34 }}>{e.name}</T>
             {e.sub ? <T k="caption" numberOfLines={1} style={{ fontSize: 10 }}>{e.sub}</T> : null}
-            <View style={{ alignSelf: 'stretch', height: i === 1 ? 92 : i === 0 ? 72 : 60, alignItems: 'center', justifyContent: 'center', borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 8, borderBottomRightRadius: 8, backgroundColor: 'rgba(12,10,22,0.72)', borderTopWidth: 4, borderColor: e.color }}>
+            <Rise delay={i === 1 ? 180 : i === 0 ? 60 : 120} style={{ alignSelf: 'stretch' }}>
+            <View style={{ height: i === 1 ? 92 : i === 0 ? 72 : 60, alignItems: 'center', justifyContent: 'center', borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 8, borderBottomRightRadius: 8, backgroundColor: 'rgba(12,10,22,0.72)', borderTopWidth: 4, borderColor: e.color }}>
               <T k="num" style={{ fontSize: i === 1 ? 26 : 21, color: '#fff' }}>{e.value ?? e.rank}</T>
               <T k="caption" style={{ fontSize: 10, color: e.color }}>{e.note ?? `P${e.rank}`}</T>
             </View>
+            </Rise>
           </View>
         </Press>
       ) : <View key={i} style={{ flex: 1 }} />))}
@@ -47,6 +51,7 @@ export function Podium({ items }: { items: Entry[] }) {
 /** One line of a table: its own panel with the team's colour down the side and, optionally, a bar of its share. */
 export function ColorRow({ e, share }: { e: Entry; share?: number }) {
   return (
+    <Enter i={Math.max(0, (Number(e.rank) || 1) - 1)} limit={12}>
     <Press onPress={e.onPress} scale={0.99}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingVertical: 9, paddingRight: 14, borderRadius: 16, overflow: 'hidden', backgroundColor: 'rgba(12,10,22,0.62)', borderWidth: 0.5, borderColor: line(0.1) }}>
         <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: e.color }} />
@@ -57,7 +62,7 @@ export function ColorRow({ e, share }: { e: Entry; share?: number }) {
           {e.sub ? <T k="caption" numberOfLines={1} style={{ fontSize: 11 }}>{e.sub}</T> : null}
           {share !== undefined ? (
             <View style={{ height: 3, borderRadius: 2, marginTop: 3, backgroundColor: 'rgba(255,255,255,0.1)' }}>
-              <View style={{ height: 3, borderRadius: 2, width: `${Math.max(0, Math.min(1, share)) * 100}%`, backgroundColor: e.color }} />
+              <Fill i={Number(e.rank) || 0} style={{ height: 3, borderRadius: 2, width: `${Math.max(0, Math.min(1, share)) * 100}%`, backgroundColor: e.color }} />
             </View>
           ) : null}
         </View>
@@ -67,5 +72,6 @@ export function ColorRow({ e, share }: { e: Entry; share?: number }) {
         </View>
       </View>
     </Press>
+    </Enter>
   );
 }

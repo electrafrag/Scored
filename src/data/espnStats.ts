@@ -2,6 +2,7 @@ import { cached as fromCache, clearMemory } from './cache';
 import { getJson } from './http';
 import { clearLeagueCache } from './leagues';
 import { clearPhotoCache } from './photos';
+import { marketValue } from './lineupInfo';
 import { AsyncStorage } from './storage';
 
 const S = 'https://site.api.espn.com/apis';
@@ -70,7 +71,7 @@ export async function leagueTable(slug: string, season?: number): Promise<Table>
 // -------------------------------------------------------------------- team
 export type Side = { id: string; name: string; logo: string; score: number | null };
 export type Fixture = { id: string; date: number; home: Side; away: Side; done: boolean; live: boolean; league: string; leagueSlug: string; venue?: string };
-export type SquadMember = { photo?: string | null; id: string; name: string; number: string; pos: string; age: number | null; nation?: string; goals: number; assists: number; apps: number; injury?: { status: string; detail: string; return?: string; reported?: string } };
+export type SquadMember = { photo?: string | null; id: string; name: string; number: string; pos: string; age: number | null; nation?: string; goals: number; assists: number; apps: number; value?: number; injury?: { status: string; detail: string; return?: string; reported?: string } };
 export type TeamPage = { id: string; name: string; logo: string; league: string; record?: string; standing?: string; venue?: string; squad: SquadMember[]; fixtures: Fixture[] };
 
 const num = (v: any): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -122,6 +123,7 @@ export async function teamPage(slug: string, id: string): Promise<TeamPage> {
       name: a.displayName ?? a.fullName,
       number: String(a.jersey ?? ''),
       pos: a.position?.abbreviation ?? '',
+      value: marketValue(a.displayName ?? '', a.dateOfBirth),
       age: num(a.age),
       nation: a.citizenship,
       goals: st.totalGoals ?? 0,
@@ -158,7 +160,7 @@ export type GameLine = { id: string; date: string; opp: string; oppLogo?: string
 export type PlayerPage = {
   id: string; name: string; jersey?: string; position?: string; team?: { id: string; name: string; logo: string; slug: string };
   sport: 'football' | 'basketball'; age?: number | null; height?: string; weight?: string; nation?: string; born?: string; birthPlace?: string; photo: string | null;
-  splits: StatSplit[]; games: GameLine[]; gameLabels: { name: string; label: string }[]; history: { id: string; name: string; logo: string; seasons: string; current: boolean }[];
+  value?: number; splits: StatSplit[]; games: GameLine[]; gameLabels: { name: string; label: string }[]; history: { id: string; name: string; logo: string; seasons: string; current: boolean }[];
 };
 
 const splitRank = (label: string) =>
@@ -219,6 +221,7 @@ export async function playerPage(id: string, sport: 'football' | 'basketball' = 
     position: at.position?.displayName,
     team: tm ? { id: String(tm.id), name: tm.displayName, logo: tm.logos?.[0]?.href ?? (sport === 'football' ? teamLogo(tm.id) : ''), slug: 'all' } : undefined,
     age: num(at.age),
+    value: sport === 'football' ? marketValue(at.displayName ?? at.fullName ?? '', at.dateOfBirth ?? at.displayDOB) : undefined,
     height: at.displayHeight,
     weight: at.displayWeight,
     nation: at.citizenship,

@@ -16,6 +16,7 @@ import { Pitch } from '@/ui/Pitch';
 import { Commentary, MatchInfo, OddsPanel, PlayerSheet, Stats, Substitutions, Timeline } from '@/ui/MatchSections';
 import { T } from '@/ui/Text';
 import { LiveDot } from '@/ui/LiveDot';
+import { Beat, Pop } from '@/ui/Motion';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { StaleNote } from '@/ui/StaleNote';
 import { MatchExtras } from '@/ui/MatchExtras';
@@ -101,7 +102,7 @@ export default function MatchScreen() {
     const oneWord = !label.includes(' '); // shrink a single long word rather than splitting it
     return (
       <Press onPress={() => openTeam(team.espnId)} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
-        <Img uri={team.logo} size={56} label={team.name} />
+        <Pop from={0.5}><Img uri={team.logo} size={56} label={team.name} /></Pop>
         <T k="headline" numberOfLines={oneWord ? 1 : 2} adjustsFontSizeToFit={oneWord} minimumFontScale={0.7} style={{ textAlign: 'center', fontSize: 14, alignSelf: 'stretch' }}>{label}</T>
       </Press>
     );
@@ -116,7 +117,9 @@ export default function MatchScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               {side(m.home)}
               <View style={{ alignItems: 'center', minWidth: mid }}>
-                <T k="display" style={{ fontSize: big ? (narrow ? 24 : 28) : 40, lineHeight: big ? 34 : 44 }}>{m.status === 'scheduled' ? '-' : `${m.homeScore ?? 0} - ${m.awayScore ?? 0}`}</T>
+                <Beat on={`${m.homeScore}-${m.awayScore}`} size={1.3}>
+                  <T k="display" style={{ fontSize: big ? (narrow ? 24 : 28) : 40, lineHeight: big ? 34 : 44 }}>{m.status === 'scheduled' ? '-' : `${m.homeScore ?? 0} - ${m.awayScore ?? 0}`}</T>
+                </Beat>
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 4 }}>
                   {st?.live && <LiveDot />}
                   <T k="caption" style={{ color: st?.live ? colors.live : colors.inkDim }}>{st?.text}</T>

@@ -3,17 +3,17 @@ import { Animated, Easing, StyleProp, View, ViewStyle } from 'react-native';
 import { useMotion } from '@/state/useMotion';
 import type { Motion } from '@/theme/look';
 
-type Props = { i?: number; children: React.ReactNode; style?: StyleProp<ViewStyle>; demo?: Motion['entrance'] };
+type Props = { i?: number; children: React.ReactNode; style?: StyleProp<ViewStyle>; demo?: Motion['entrance']; limit?: number };
 
 /**
  * Soft staggered entrance in the chosen style. No bounce. Only the first few items animate, so
  * cards reached by scrolling are already there instead of fading in late.
  * Uses the core Animated driver: Reanimated's `entering` could leave a late-loading card invisible.
  */
-export function Enter({ i = 0, children, style, demo }: Props) {
+export function Enter({ i = 0, children, style, demo, limit = 6 }: Props) {
   const motion = useMotion();
   const kind = demo ?? motion.entrance;
-  const run = kind !== 'off' && i < 6;
+  const run = kind !== 'off' && i < limit;
   const v = useRef(new Animated.Value(run ? 0 : 1)).current;
   const { scale } = motion;
   useEffect(() => {

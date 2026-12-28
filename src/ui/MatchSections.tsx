@@ -14,6 +14,7 @@ import { Press } from './Press';
 import { Section } from './Screen';
 import { Empty } from './Skeleton';
 import { T } from './Text';
+import { Fill } from './Motion';
 
 const IN = '#34D399';
 const OUT = '#F87171';
@@ -40,7 +41,8 @@ export function Timeline({ events, onPlayer }: { events: TimelineEvent[]; onPlay
         const home = e.side === 'home';
         const align = home ? 'flex-start' : 'flex-end';
         return (
-          <Press key={i} onPress={() => onPlayer(e.playerId)} scale={0.99}>
+          <Enter key={i} i={i} limit={10}>
+          <Press onPress={() => onPlayer(e.playerId)} scale={0.99}>
             <View style={{ flexDirection: home ? 'row' : 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.08) }}>
               <T k="caption" style={{ width: 42, textAlign: home ? 'left' : 'right' }}>{e.minute}</T>
               <View style={{ width: 16, alignItems: 'center' }}><Icon k={e.kind} /></View>
@@ -52,6 +54,7 @@ export function Timeline({ events, onPlayer }: { events: TimelineEvent[]; onPlay
               </View>
             </View>
           </Press>
+          </Enter>
         );
       })}
     </Glass>
@@ -196,8 +199,8 @@ export function Stats({ stats, home, away }: { stats: StatRow[]; home: Team; awa
                         <T k="headline" style={{ fontSize: 14 }}>{show(s.away)}</T>
                       </View>
                       <View style={{ flexDirection: 'row', height: 5, gap: 3 }}>
-                        <View style={{ flex: a / tot || 0.001, backgroundColor: theme.accent, borderRadius: 3 }} />
-                        <View style={{ flex: b / tot || 0.001, backgroundColor: theme.second, borderRadius: 3 }} />
+                        <View style={{ flex: a / tot || 0.001 }}><Fill style={{ height: 5, backgroundColor: theme.accent, borderRadius: 3 }} /></View>
+                        <View style={{ flex: b / tot || 0.001 }}><Fill i={2} style={{ height: 5, backgroundColor: theme.second, borderRadius: 3 }} /></View>
                       </View>
                     </View>
                   );
