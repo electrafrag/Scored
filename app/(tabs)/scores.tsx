@@ -2,22 +2,31 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useIsFocused } from 'expo-router';
-import { SPORTS } from '@/data/types';
 import { matchesFor } from '@/data/espn';
 import { Group, groupMatches, isLive } from '@/data/order';
 import { patch, toggleLeague, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { StaleNote } from '@/ui/StaleNote';
-import { Refresh, ScreenHead, useScreenPadding } from '@/ui/Screen';
+import { Refresh, useScreenPadding } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
+import { ChevronRight, Trophy } from 'lucide-react-native';
+import { TabHero } from '@/ui/TabHero';
+import { SportTiles } from '@/ui/SportTiles';
+import { SPORT_LOOK } from '@/ui/sports';
+import { colors } from '@/theme/tokens';
 import { LeagueGroup } from '@/ui/LeagueGroup';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { Press } from '@/ui/Press';
-import { Glass } from '@/ui/Glass';
 import { T } from '@/ui/Text';
 import { DateStrip, dayAt } from '@/ui/DateStrip';
 import { RacingBlock } from '@/ui/RacingBlock';
 import { TennisBlock } from '@/ui/TennisBlock';
+
+const SPORT_NAME = { football: 'Football', basketball: 'Basketball', f1: 'Formula 1', motogp: 'MotoGP', tennis: 'Tennis' };
+const BOARDS = [
+  { label: 'EuroLeague', about: 'Table, results, fixtures', path: '/euroleague', tint: '#FB923C' },
+  { label: 'NBA', about: 'Every season', path: '/nba', tint: '#3B82F6' },
+];
 
 export default function Scores() {
   const sport = useStore((s) => s.sport);
@@ -45,23 +54,36 @@ export default function Scores() {
 
   const header = (
     <View>
-      <ScreenHead title="Scores" subtitle={list && teamSport ? `${list.length} matches in ${new Set(list.map((m) => m.league)).size} competitions` : undefined} />
-      <Chips items={SPORTS} value={sport} onChange={(s) => patch({ sport: s })} />
+      <TabHero
+        key={sport}
+        tint={SPORT_LOOK[sport].tint}
+        Icon={SPORT_LOOK[sport].Icon}
+        eyebrow="Scores"
+        title={SPORT_NAME[sport]}
+        stats={list && teamSport ? [
+          { label: 'Matches', value: list.length },
+          { label: 'Competitions', value: new Set(list.map((m) => m.league)).size },
+          { label: 'Live', value: liveCount, color: liveCount ? colors.live : undefined, onPress: liveCount ? () => setLiveOnly((v) => !v) : undefined },
+        ] : undefined}
+      />
+      <SportTiles value={sport} onChange={(s) => patch({ sport: s })} />
       {sport === 'f1' || sport === 'motogp' ? <RacingBlock key={sport} series={sport} /> : sport === 'tennis' ? <TennisBlock /> : (
         <>
           {sport === 'basketball' ? (
-            <Press onPress={() => router.push('/euroleague' as never)} style={{ marginTop: 14 }}>
-              <Glass variant="flat" radius={20} tint="accent" contentStyle={{ paddingVertical: 13, paddingHorizontal: 16 }}>
-                <T k="headline" style={{ fontSize: 14, textAlign: 'center', color: '#fff' }}>EuroLeague table, results and fixtures</T>
-              </Glass>
-            </Press>
-          ) : null}
-          {sport === 'basketball' ? (
-            <Press onPress={() => router.push('/nba' as never)} style={{ marginTop: 8 }}>
-              <Glass variant="flat" radius={20} contentStyle={{ paddingVertical: 13, paddingHorizontal: 16 }}>
-                <T k="headline" style={{ fontSize: 14, textAlign: 'center' }}>NBA standings, every season</T>
-              </Glass>
-            </Press>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+              {BOARDS.map((x) => (
+                <Press key={x.path} onPress={() => router.push(x.path as never)} style={{ flex: 1 }} scale={0.95}>
+                  <View style={{ height: 76, padding: 12, borderRadius: 20, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: `${x.tint}2B`, borderWidth: 1, borderColor: `${x.tint}66` }}>
+                    <View style={{ position: 'absolute', right: -8, top: -10, opacity: 0.25 }}><Trophy size={64} color={x.tint} /></View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <T k="headline" style={{ fontSize: 14 }}>{x.label}</T>
+                      <ChevronRight size={14} color={x.tint} />
+                    </View>
+                    <T k="caption" numberOfLines={1} style={{ fontSize: 10.5 }}>{x.about}</T>
+                  </View>
+                </Press>
+              ))}
+            </View>
           ) : null}
           <DateStrip offset={offset} onChange={setOffset} />
           <View style={{ marginTop: 14, marginBottom: 14 }}>

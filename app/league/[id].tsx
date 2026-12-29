@@ -9,6 +9,10 @@ import type { Match } from '@/data/types';
 import { toggleLeague, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { Screen } from '@/ui/Screen';
+import { Slide, Tabs } from '@/ui/Tabs';
+import { LeaderCard, LeagueHero } from '@/ui/LeagueHero';
+import { Fill } from '@/ui/Motion';
+import { useTheme } from '@/theme/theme';
 import { Chips } from '@/ui/Chips';
 import { Enter } from '@/ui/Enter';
 import { FollowButton } from '@/ui/FollowButton';
@@ -84,6 +88,7 @@ function Table({ rows, title, onTeam, extra, form }: { rows: Row[]; title: strin
 export default function LeagueScreen() {
   const { id: slug } = useLocalSearchParams<{ id: string }>();
   const r = useRouter();
+  const theme = useTheme();
   const dir = useAsync(leagueDirectory, []);
   const info = dir.data?.find((l) => l.slug === slug);
   const name = info?.name ?? leagueName(slug);
@@ -120,10 +125,11 @@ export default function LeagueScreen() {
   const years = /^\d{4}(-\d{2,4})?/.exec(table.data?.season ?? '')?.[0];
 
   return (
-    <Screen back title={name} subtitle={hasTable ? (years ? `${years} season` : table.data?.season) : undefined} right={<FollowButton compact on={fav} onPress={() => toggleLeague(slug)} />}>
-      <Chips<Tab> items={tabs.map((t) => ({ id: t, label: LABEL[t] }))} value={tab} onChange={setPicked} />
+    <Screen back title="Competition" right={<FollowButton compact on={fav} onPress={() => toggleLeague(slug)} />}>
+      <LeagueHero name={name} logo={info?.logo} rows={thisSeason && fresh ? rows : []} single={table.data?.groups.length === 1} season={years} onTeam={openTeam} />
+      <Tabs<Tab> items={tabs.map((t) => ({ id: t, label: LABEL[t] }))} value={tab} onChange={setPicked} />
 
-      <Enter key={tab} style={{ marginTop: 18 }}>
+      <Slide at={tab} order={tabs} style={{ marginTop: 16 }}>
         {tab === 'table' ? <View style={{ marginBottom: 14 }}><YearPicker from={2001} to={current} value={season ?? current} onChange={setSeason} spans /></View> : null}
         {tab === 'table' ? <View style={{ marginBottom: 14 }}><Chips<'standings' | 'form'> items={[{ id: 'standings', label: 'Standings' }, { id: 'form', label: thisSeason ? 'Goals and form' : 'Goals' }]} value={view} onChange={setView} /></View> : null}
         {tab === 'table' && (table.data && fresh ? (
@@ -140,17 +146,21 @@ export default function LeagueScreen() {
 
         {boardOpen && (!ready ? (leaders.error && !leaders.loading ? <ErrorCard message={leaders.error} onRetry={leaders.reload} /> : <SkeletonList rows={6} h={52} />) : board.length ? (
           <Enter key={tab}>
+            <LeaderCard l={board[0]} team={teamName(board[0].teamId)} unit={tab === 'assists' ? 'assists' : 'goals'} onPress={() => r.push({ pathname: '/player/[id]', params: { id: board[0].id } })} />
             <Glass variant="frost" radius={26}>
-              {board.map((l, i) => (
+              {board.slice(1).map((l, i) => (
                 <Enter key={l.id + i} i={i} limit={10}>
                 <Press onPress={() => r.push({ pathname: '/player/[id]', params: { id: l.id } })} scale={0.99}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
-                    <T k="caption" style={{ width: 20 }}>{i + 1}</T>
+                    <T k="caption" style={{ width: 20 }}>{i + 2}</T>
                     <PlayerImg name={l.name} size={40} />
                     <Img uri={l.teamId ? teamLogo(l.teamId) : null} size={22} label={teamName(l.teamId) || l.name} />
                     <View style={{ flex: 1 }}>
                       <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{l.name}</T>
                       <T k="micro" numberOfLines={1}>{[teamName(l.teamId), l.apps ? `${l.apps} apps` : ''].filter(Boolean).join(' · ')}</T>
+                      <View style={{ height: 3, marginTop: 5, borderRadius: 2, backgroundColor: line(0.08) }}>
+                        <Fill i={i} style={{ height: 3, borderRadius: 2, backgroundColor: theme.accent, width: `${Math.round((100 * Number(l.value)) / (Number(board[0].value) || 1))}%` }} />
+                      </View>
                     </View>
                     <T k="headline" style={{ fontSize: 20, fontFamily: 'SpaceGrotesk_700Bold' }}>{l.value}</T>
                   </View>
@@ -167,7 +177,7 @@ export default function LeagueScreen() {
             ) : null}
           </Enter>
         ) : <Empty text="No scorer data for this competition yet." />)}
-      </Enter>
+      </Slide>
     </Screen>
   );
 }

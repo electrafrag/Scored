@@ -7,7 +7,8 @@ import { toggleTeam, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { money, valuesDate } from '@/data/lineupInfo';
 import { Screen } from '@/ui/Screen';
-import { Chips } from '@/ui/Chips';
+import { Slide, Tabs } from '@/ui/Tabs';
+import { CountUp, Pop } from '@/ui/Motion';
 import { Enter } from '@/ui/Enter';
 import { FollowButton } from '@/ui/FollowButton';
 import { Glass } from '@/ui/Glass';
@@ -85,33 +86,48 @@ export default function TeamScreen() {
   const hurt = (t?.squad ?? []).filter((p) => p.injury);
   const openPlayer = (pid: string) => r.push({ pathname: '/player/[id]', params: { id: pid } });
   const openMatch = (f: Fixture) => r.push({ pathname: '/match/[id]', params: { id: f.id, feed: `soccer/${f.leagueSlug}` } });
+  const worth = (t?.squad ?? []).reduce((n, p) => n + (p.value ?? 0), 0);
+  const stats: { label: string; value: string | number; format?: (n: number) => string }[] = [
+    ...(t?.record ? [{ label: 'Record', value: t.record }] : []),
+    ...(worth ? [{ label: 'Squad value', value: worth, format: money }] : []),
+    ...(t?.squad.length ? [{ label: 'Players', value: t.squad.length }] : []),
+  ];
   const list = tab === 'fixtures' ? upcoming.slice(0, 20) : results.slice(0, 25);
 
   return (
-    <Screen back title={t?.name ?? 'Team'} subtitle={t?.standing} right={t ? <FollowButton compact on={following} onPress={() => toggleTeam({ id, name: t.name, logo: t.logo, source: 'espn', league: t.league })} /> : undefined}>
+    <Screen back title={t?.standing ? 'Team' : t?.name ?? 'Team'} subtitle={t?.standing} right={t ? <FollowButton compact on={following} onPress={() => toggleTeam({ id, name: t.name, logo: t.logo, source: 'espn', league: t.league })} /> : undefined}>
       {!t ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={110} />) : (
         <>
           <Enter>
-            <Glass kind="profile" variant="liquid" radius={30} contentStyle={{ padding: 20, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-              <Img uri={t.logo} size={76} label={t.name} />
-              <View style={{ flex: 1, gap: 5 }}>
-                {t.record ? <T k="headline" style={{ fontSize: 16, fontFamily: 'SpaceGrotesk_700Bold' }}>{t.record}</T> : null}
-                {t.squad.some((p) => p.value) ? (
-                  <T k="caption">Squad value {money(t.squad.reduce((n, p) => n + (p.value ?? 0), 0))}</T>
-                ) : null}
-                {t.venue ? (
-                  <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-                    <MapPin size={13} color={colors.inkDim} />
-                    <T k="caption" numberOfLines={1} style={{ flex: 1 }}>{t.venue}</T>
-                  </View>
-                ) : null}
+            <Glass kind="profile" variant="liquid" radius={28} contentStyle={{ padding: 16, gap: 14 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <Pop from={0.5}><Img uri={t.logo} size={68} label={t.name} /></Pop>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <T k="title" numberOfLines={2} style={{ fontSize: 21, lineHeight: 25 }}>{t.name}</T>
+                  {t.venue ? (
+                    <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                      <MapPin size={13} color={colors.inkDim} />
+                      <T k="caption" numberOfLines={1} style={{ flex: 1 }}>{t.venue}</T>
+                    </View>
+                  ) : null}
+                </View>
               </View>
+              {stats.length ? (
+                <View style={{ flexDirection: 'row', borderRadius: 18, backgroundColor: line(0.07), paddingVertical: 10 }}>
+                  {stats.map((x, i) => (
+                    <Pop key={x.label} i={i + 1} from={0.85} style={{ flex: 1, alignItems: 'center', paddingHorizontal: 6, borderLeftWidth: i ? 0.5 : 0, borderColor: line(0.14) }}>
+                      <CountUp value={x.value} format={x.format} style={{ fontSize: 17 }} />
+                      <T k="caption" numberOfLines={1} style={{ fontSize: 10.5 }}>{x.label}</T>
+                    </Pop>
+                  ))}
+                </View>
+              ) : null}
             </Glass>
           </Enter>
-          <View style={{ marginTop: 18 }}>
-            <Chips<Tab> items={[{ id: 'overview', label: 'Overview' }, { id: 'fixtures', label: 'Fixtures' }, { id: 'results', label: 'Results' }, { id: 'squad', label: 'Squad' }, { id: 'injuries', label: `Injuries${hurt.length ? ` (${hurt.length})` : ''}` }]} value={tab} onChange={setTab} />
+          <View style={{ marginTop: 14 }}>
+            <Tabs<Tab> items={[{ id: 'overview', label: 'Overview' }, { id: 'fixtures', label: 'Fixtures' }, { id: 'results', label: 'Results' }, { id: 'squad', label: 'Squad' }, { id: 'injuries', label: `Injuries${hurt.length ? ` (${hurt.length})` : ''}` }]} value={tab} onChange={setTab} />
           </View>
-          <Enter key={`body-${tab}`} style={{ marginTop: 18 }}>
+          <Slide at={tab} order={['overview', 'fixtures', 'results', 'squad', 'injuries']} style={{ marginTop: 18 }}>
             {tab === 'overview' ? <TeamOverview t={t} onMatch={openMatch} onPlayer={openPlayer} /> : null}
             {(tab === 'fixtures' || tab === 'results') && (list.length ? (
               <Enter key={tab}>
@@ -153,7 +169,7 @@ export default function TeamScreen() {
                 </Glass>
               </Enter>
             ) : <Empty text="No injuries reported for this squad." />)}
-          </Enter>
+          </Slide>
         </>
       )}
     </Screen>

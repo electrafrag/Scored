@@ -6,6 +6,8 @@ import { togglePlayer, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { Screen, Section } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
+import { Slide, Tabs } from '@/ui/Tabs';
+import { Expand } from '@/ui/Expand';
 import { ColumnChart } from '@/ui/ColumnChart';
 import { Enter } from '@/ui/Enter';
 import { FollowButton } from '@/ui/FollowButton';
@@ -83,44 +85,46 @@ export default function PlayerScreen() {
         <>
           <Enter>
             <ProfileHero
-              photo={<PlayerImg name={p.name} direct={p.photo} sport={p.sport} age={p.age} size={132} />}
+              photo={<PlayerImg name={p.name} direct={p.photo} sport={p.sport} age={p.age} size={92} />}
               name={p.name}
               sub={[p.position, p.nation].filter(Boolean).join(' · ')}
               number={p.jersey}
               tiles={(p.splits[0]?.stats ?? []).filter((s) => s.display && Number.isFinite(s.value)).slice(0, 3).map((s) => ({ label: s.display, value: s.value }))}
             >
-              {p.sport === 'football' ? (
-                <Pop i={1} style={{ alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 22, borderRadius: 18, backgroundColor: line(0.08) }}>
-                  {p.value ? <CountUp value={p.value} format={money} style={{ fontSize: 28 }} /> : <T k="headline" style={{ fontSize: 14 }}>Not listed</T>}
-                  <T k="caption" style={{ fontSize: 10.5 }}>{p.value ? `Market value, Transfermarkt estimate${valuesDate ? ` (${valuesDate})` : ''}` : 'Market value'}</T>
-                </Pop>
+              {p.team || p.value ? (
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {p.team ? (
+                    <Press style={{ flex: 1 }} disabled={p.sport !== 'football'} onPress={() => r.push({ pathname: '/team/[id]', params: { id: p.team!.id, league: p.team!.slug } })}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 54, paddingHorizontal: 12, borderRadius: 16, backgroundColor: line(0.08) }}>
+                        <Img uri={p.team.logo} size={24} label={p.team.name} />
+                        <T k="headline" numberOfLines={2} style={{ flex: 1, fontSize: 13 }}>{p.team.name}</T>
+                      </View>
+                    </Press>
+                  ) : null}
+                  {p.value ? (
+                    <Pop i={1} style={{ flex: 1, height: 54, justifyContent: 'center', alignItems: 'center', borderRadius: 16, backgroundColor: line(0.08) }}>
+                      <CountUp value={p.value} format={money} style={{ fontSize: 20 }} />
+                      <T k="caption" numberOfLines={1} style={{ fontSize: 10 }}>Market value</T>
+                    </Pop>
+                  ) : null}
+                </View>
               ) : null}
-              {p.team ? (
-                <Press disabled={p.sport !== 'football'} onPress={() => r.push({ pathname: '/team/[id]', params: { id: p.team!.id, league: p.team!.slug } })}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: line(0.08) }}>
-                    <Img uri={p.team.logo} size={20} label={p.team.name} />
-                    <T k="headline" numberOfLines={1} style={{ fontSize: 13 }}>{p.team.name}</T>
-                  </View>
-                </Press>
-              ) : null}
-              {p.splits[0] ? <T k="caption" style={{ fontSize: 11, textAlign: 'center' }}>{p.splits[0].label}</T> : null}
             </ProfileHero>
           </Enter>
-          <View style={{ marginTop: 16 }}>
-            <Chips<'overview' | 'matches' | 'trophies'> items={[{ id: 'overview', label: 'Overview' }, { id: 'matches', label: 'Matches' }, { id: 'trophies', label: 'Trophies' }]} value={tab} onChange={(v) => { setTab(v); if (v === 'trophies') setWanted(true); }} />
+          <View style={{ marginTop: 14 }}>
+            <Tabs<'overview' | 'matches' | 'trophies'> items={[{ id: 'overview', label: 'Overview' }, { id: 'matches', label: 'Matches' }, { id: 'trophies', label: 'Trophies' }]} value={tab} onChange={(v) => { setTab(v); if (v === 'trophies') setWanted(true); }} />
           </View>
 
+          <Slide at={tab} order={['overview', 'matches', 'trophies']}>
           {tab === 'overview' && (p.value || p.age || p.height || p.weight || p.born || p.birthPlace) ? (
             <Section title="About">
-              <Glass kind="profile" variant="frost" radius={26} contentStyle={{ padding: 16, paddingBottom: 2, flexDirection: 'row', flexWrap: 'wrap' }}>
-                <Fact l="Market value" v={p.value ? money(p.value) : null} />
-                <Fact l="Age" v={p.age} />
-                <Fact l="Nationality" v={p.nation} />
-                <Fact l="Height" v={p.height} />
-                <Fact l="Weight" v={p.weight} />
-                <Fact l="Born" v={p.born} />
-                <Fact l="Birthplace" v={p.birthPlace} />
-              </Glass>
+              <Expand list={([['Age', p.age], ['Height', p.height], ['Nationality', p.nation], ['Born', p.born], ['Weight', p.weight], ['Birthplace', p.birthPlace]] as const).filter(([, v]) => v)} first={4}>
+                {(facts) => (
+                  <Glass kind="profile" variant="frost" radius={24} contentStyle={{ padding: 16, paddingBottom: 2, flexDirection: 'row', flexWrap: 'wrap' }}>
+                    {facts.map(([l, v]) => <Fact key={l} l={l} v={v} />)}
+                  </Glass>
+                )}
+              </Expand>
             </Section>
           ) : null}
 
@@ -149,14 +153,18 @@ export default function PlayerScreen() {
             <Section title="Season stats">
               <Chips<number> items={p.splits.map((s, i) => ({ id: i, label: s.label.replace(/^\d{4}(-\d{2})?\s*/, '') }))} value={Math.min(split, p.splits.length - 1)} onChange={setSplit} />
               <Enter key={split} style={{ marginTop: 12 }}>
-                <Glass kind="profile" variant="frost" radius={26} contentStyle={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap' }}>
-                  {stats.map((s) => (
-                    <View key={s.name} style={{ width: '33.33%', marginBottom: 14, paddingRight: 6 }}>
-                      <T k="num" style={{ fontSize: 24 }}>{s.value}</T>
-                      <T k="caption" numberOfLines={3} style={{ fontSize: 11 }}>{s.display}</T>
-                    </View>
-                  ))}
-                </Glass>
+                <Expand list={stats} first={6}>
+                  {(shown) => (
+                    <Glass kind="profile" variant="frost" radius={24} contentStyle={{ padding: 16, paddingBottom: 2, flexDirection: 'row', flexWrap: 'wrap' }}>
+                      {shown.map((s, i) => (
+                        <Pop key={s.name} i={Math.min(i, 8)} from={0.85} style={{ width: '33.33%', marginBottom: 14, paddingRight: 6 }}>
+                          <CountUp value={s.value} style={{ fontSize: 22 }} />
+                          <T k="caption" numberOfLines={3} style={{ fontSize: 11 }}>{s.display}</T>
+                        </Pop>
+                      ))}
+                    </Glass>
+                  )}
+                </Expand>
               </Enter>
             </Section>
           )}
@@ -173,9 +181,13 @@ export default function PlayerScreen() {
                   </Enter>
                 </>
               ) : null}
-              <Glass kind="profile" variant="frost" radius={26} style={{ marginTop: 12 }}>
-                {p.games.slice(0, 8).map((g, i) => (
-                  <View key={g.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
+              <View style={{ marginTop: 12 }}>
+              <Expand list={p.games.slice(0, 12)} first={5}>
+              {(games) => (
+              <Glass kind="profile" variant="frost" radius={24}>
+                {games.map((g, i) => (
+                  <Enter key={g.id} i={i} limit={8}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
                     <Img uri={g.oppLogo} size={22} label={g.opp} />
                     <View style={{ flex: 1 }}>
                       <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{g.home ? 'vs' : '@'} {g.opp}</T>
@@ -183,16 +195,23 @@ export default function PlayerScreen() {
                     </View>
                     <T k="caption" style={{ color: g.result === 'W' ? colors.win : g.result === 'L' ? colors.live : colors.inkDim }}>{g.result} {g.score}</T>
                   </View>
+                  </Enter>
                 ))}
               </Glass>
+              )}
+              </Expand>
+              </View>
             </Section>
           )}
 
           {tab === 'overview' && p.history.length > 0 && (
             <Section title="Career clubs">
-              <Glass kind="profile" variant="frost" radius={26}>
-                {p.history.map((h, i) => (
-                  <Press key={h.id + i} disabled={p.sport !== 'football'} onPress={() => r.push({ pathname: '/team/[id]', params: { id: h.id, league: 'all' } })} scale={0.99}>
+              <Expand list={p.history} first={4}>
+              {(history) => (
+              <Glass kind="profile" variant="frost" radius={24}>
+                {history.map((h, i) => (
+                  <Enter key={h.id + i} i={i} limit={8}>
+                  <Press disabled={p.sport !== 'football'} onPress={() => r.push({ pathname: '/team/[id]', params: { id: h.id, league: 'all' } })} scale={0.99}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.07) }}>
                       <Img uri={h.logo} size={28} label={h.name} />
                       <View style={{ flex: 1 }}>
@@ -201,14 +220,18 @@ export default function PlayerScreen() {
                       </View>
                     </View>
                   </Press>
+                  </Enter>
                 ))}
               </Glass>
+              )}
+              </Expand>
             </Section>
           )}
 
           {tab === 'overview' && !p.splits.length && !p.history.length ? <Empty text="ESPN has no statistics for this player yet." /> : null}
           {tab === 'matches' && !p.games.length ? <Empty text="No recent matches published for this player." /> : null}
-          <T k="caption" style={{ marginTop: 14, paddingHorizontal: 4 }}>Transfer fees and wages are not published by the free data feed, so they are not shown.</T>
+          </Slide>
+          <T k="caption" style={{ marginTop: 14, paddingHorizontal: 4, fontSize: 10.5 }}>{p.value ? `Market value is a Transfermarkt estimate${valuesDate ? ` (${valuesDate})` : ''}. ` : ''}Transfer fees and wages are not published by the free data feed, so they are not shown.</T>
         </>
       )}
     </Screen>

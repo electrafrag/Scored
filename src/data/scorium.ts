@@ -218,15 +218,41 @@ function close(a: string, b: string) {
 
 export type Verdict = { kind: 'goal'; answer: Answer } | { kind: 'unclear' } | { kind: 'wrong' };
 
+// words people leave off a club or venue name; none of them is anyone's surname
+const TAIL = /( (fc|cf|afc|sc|fk|sk|town|city|united|county|rovers|wanderers|athletic|hotspur|albion|rangers|argyle|hove albion|stadium|stadion|arena|circuit|grand prix|gp))+$/;
+const HEAD = /^((fc|afc|cf|ac|as|ss|sv|vfb|vfl|rc|sc) )+/;
+// places with two big clubs: the name alone does not say which
+const TWINS = new Set(['manchester', 'sheffield', 'bristol', 'madrid']);
+
+/** A name without "FC", "Town", "Stadium" and the like: "Ipswich Town" is also "Ipswich". */
+function core(s: string) {
+  const c = s.replace(/^saint /, 'st ').replace(HEAD, '').replace(TAIL, '');
+  return c.length >= 3 ? c : s;
+}
+
 export function judge(question: Question, typed: string): Verdict {
   const t = norm(typed);
   if (!t) return { kind: 'wrong' };
-  // a full name beats a shared surname
-  const byName = question.answers.filter((a) => a.keys[0] === t);
-  const exact = byName.length ? byName : question.answers.filter((a) => a.keys.includes(t));
-  const found = exact.length ? exact : question.answers.filter((a) => a.keys.some((k) => close(t, k)));
-  if (found.length === 1) return { kind: 'goal', answer: found[0] };
-  return { kind: found.length ? 'unclear' : 'wrong' };
+  const c = core(t);
+  const where = (test: (a: Answer) => boolean) => question.answers.filter(test);
+  // from the surest reading to the loosest; the first that finds anything decides
+  const reads = [
+    () => where((a) => a.keys[0] === t), // a full name beats a shared surname
+    () => where((a) => a.keys.includes(t)),
+    () => where((a) => a.keys.some((k) => core(k) === c)),
+    () => where((a) => t.includes(' ') && a.keys[0].endsWith(` ${t}`)), // "van basten", "de bruyne"
+    () => where((a) => a.keys.some((k) => close(t, k))),
+    () => where((a) => a.keys.some((k) => close(c, core(k)))),
+  ];
+  for (const read of reads) {
+    const found = read();
+    if (found.length > 1) return { kind: 'unclear' };
+    if (found.length === 1) {
+      const short = c === t && TWINS.has(t) && !found[0].keys.includes(t);
+      return short ? { kind: 'unclear' } : { kind: 'goal', answer: found[0] };
+    }
+  }
+  return { kind: 'wrong' };
 }
 
 /** Which hand-written question each history belongs with, so both count as one competition. */

@@ -29,6 +29,7 @@ export function LeagueGroup({ title, logo, items, i = 0, live = 0, collapsed, on
   const theme = useTheme();
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: collapsed ? 13 : 14, paddingBottom: collapsed ? 13 : 6 }}>
+      <View style={{ width: 3, height: 18, borderRadius: 2, backgroundColor: live > 0 ? colors.live : theme.accent }} />
       {logo !== undefined ? <Img uri={logo} size={22} label={title} /> : null}
       <T k="micro" numberOfLines={1} style={{ flex: 1, color: 'rgba(235,232,255,0.78)' }}>{title}</T>
       {live > 0 ? <T k="micro" style={{ color: colors.live }}>{live} live</T> : null}

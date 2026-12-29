@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { findTitle, legend, headline } from '@/data/wiki';
 import { useAsync } from '@/state/useAsync';
 import { CareerView } from '@/ui/CareerView';
-import { Chips } from '@/ui/Chips';
+import { Slide, Tabs } from '@/ui/Tabs';
 import { Enter } from '@/ui/Enter';
 import { Glass } from '@/ui/Glass';
 import { Img } from '@/ui/Img';
@@ -29,11 +29,12 @@ export default function LegendScreen() {
       {!d ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
           <Enter>
-            <ProfileHero photo={<Img uri={d.photo} label={d.title} size={132} round fit="cover" top />} name={d.title} sub={d.about} tiles={headline(d.facts)} />
+            <ProfileHero photo={<Img uri={d.photo} label={d.title} size={92} round fit="cover" top />} name={d.title} sub={d.about} tiles={headline(d.facts)} />
           </Enter>
           <View style={{ marginTop: 16 }}>
-            <Chips<'career' | 'story'> items={[{ id: 'career', label: 'Trophies and career' }, { id: 'story', label: 'Biography' }]} value={tab} onChange={setTab} />
+            <Tabs<'career' | 'story'> items={[{ id: 'career', label: 'Trophies and career' }, { id: 'story', label: 'Biography' }]} value={tab} onChange={setTab} />
           </View>
+          <Slide at={tab} order={['career', 'story']}>
           {tab === 'career' ? <CareerView d={d} /> : (
             <Enter style={{ marginTop: 14 }}>
               <Glass kind="profile" variant="frost" radius={26} contentStyle={{ padding: 18 }}>
@@ -41,6 +42,7 @@ export default function LegendScreen() {
               </Glass>
             </Enter>
           )}
+          </Slide>
         </>
       )}
     </Screen>
