@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
+import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 import { Glass } from './Glass';
@@ -71,7 +71,7 @@ function Month({ offset, onPick, onClose }: { offset: number; onPick: (n: number
   );
 }
 
-/** A sliding strip of days with the month above it and a full calendar one tap away. */
+/** A sliding strip of days with a full calendar one tap away. */
 export function DateStrip({ offset, onChange }: { offset: number; onChange: (n: number) => void }) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
@@ -80,51 +80,33 @@ export function DateStrip({ offset, onChange }: { offset: number; onChange: (n: 
   // keep two weeks either side; a date picked far away re-centres the strip on it
   const centre = Math.abs(offset) <= 14 ? 0 : offset;
   const days = Array.from({ length: 29 }, (_, i) => centre + i - 14);
-  const x = Math.max(0, (offset - centre + 14) * (CELL + GAP) - (width - 48 - CELL) / 2);
+  const x = Math.max(0, (offset - centre + 14) * (CELL + GAP) - (width - 98 - CELL) / 2);
 
   useEffect(() => {
     const t = setTimeout(() => ref.current?.scrollTo({ x, animated: true }), 30);
     return () => clearTimeout(t);
   }, [x]);
 
-  const sel = dayAt(offset);
   const at = (offset - centre + 14) * (CELL + GAP);
   const slide = useSharedValue(at);
   useEffect(() => {
     slide.value = withTiming(at, { duration: 260, easing: Easing.out(Easing.cubic) });
   }, [at, slide]);
   const marker = useAnimatedStyle(() => ({ transform: [{ translateX: slide.value }] }));
-  const arrow = (by: number) => (
-    <Press onPress={() => onChange(offset + by)} accessibilityLabel={by < 0 ? 'Previous day' : 'Next day'} hitSlop={6}>
-      <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: line(0.07) }}>
-        {by < 0 ? <ChevronLeft size={20} color={colors.ink} /> : <ChevronRight size={20} color={colors.ink} />}
-      </View>
-    </Press>
-  );
   return (
-    <View style={{ marginTop: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-        {arrow(-1)}
-        <Press onPress={() => setOpen(true)} accessibilityLabel="Open calendar" style={{ flex: 1 }}>
-          <View style={{ height: 44, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: line(0.07), borderWidth: 1, borderColor: line(0.12) }}>
-            <T k="title" numberOfLines={1} style={{ fontSize: 16 }}>{offset === 0 ? 'Today, ' : ''}{sel.toLocaleDateString([], { weekday: offset === 0 ? undefined : 'short', day: 'numeric', month: 'long' })}</T>
-            <ChevronDown size={16} color={theme.accentSoft} />
-          </View>
-        </Press>
-        {arrow(1)}
-      </View>
-      <Glass variant="frost" radius={24} contentStyle={{ paddingVertical: 6, paddingHorizontal: 6 }}>
+    <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Glass variant="flat" radius={18} style={{ flex: 1 }} contentStyle={{ padding: 4 }}>
         <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} contentOffset={{ x, y: 0 }} contentContainerStyle={{ gap: GAP }}>
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: CELL, borderRadius: 18, backgroundColor: theme.accent }, marker]} />
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: CELL, borderRadius: 14, backgroundColor: theme.accent }, marker]} />
           {days.map((o) => {
             const d = dayAt(o);
             const on = o === offset;
             const ink = on ? '#fff' : o === 0 ? theme.accentSoft : colors.inkDim;
             return (
               <Press key={o} onPress={() => onChange(o)} style={{ width: CELL }} scale={0.9}>
-                <View style={{ alignItems: 'center', paddingVertical: 9, gap: 3 }}>
+                <View style={{ alignItems: 'center', paddingVertical: 6, gap: 1 }}>
                   <T k="micro" style={{ fontSize: 9, letterSpacing: 0.6, color: on ? '#fff' : colors.inkFaint }}>{d.toLocaleDateString([], { weekday: 'short' })}</T>
-                  <T k="title" style={{ fontSize: 19, color: ink }}>{d.getDate()}</T>
+                  <T k="title" style={{ fontSize: 16, color: ink }}>{d.getDate()}</T>
                   <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: o === 0 ? (on ? '#fff' : theme.accentSoft) : 'transparent' }} />
                 </View>
               </Press>
@@ -132,6 +114,11 @@ export function DateStrip({ offset, onChange }: { offset: number; onChange: (n: 
           })}
         </ScrollView>
       </Glass>
+      <Press onPress={() => setOpen(true)} accessibilityLabel="Open calendar">
+        <View style={{ width: 46, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: line(0.07) }}>
+          <CalendarDays size={20} color={colors.ink} />
+        </View>
+      </Press>
       {open ? <Month offset={offset} onPick={onChange} onClose={() => setOpen(false)} /> : null}
     </View>
   );

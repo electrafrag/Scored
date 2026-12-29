@@ -72,7 +72,7 @@ export async function leagueTable(slug: string, season?: number): Promise<Table>
 export type Side = { id: string; name: string; logo: string; score: number | null };
 export type Fixture = { id: string; date: number; home: Side; away: Side; done: boolean; live: boolean; league: string; leagueSlug: string; venue?: string };
 export type SquadMember = { photo?: string | null; id: string; name: string; number: string; pos: string; age: number | null; nation?: string; goals: number; assists: number; apps: number; value?: number; injury?: { status: string; detail: string; return?: string; reported?: string } };
-export type TeamPage = { id: string; name: string; logo: string; league: string; record?: string; standing?: string; venue?: string; squad: SquadMember[]; fixtures: Fixture[] };
+export type TeamPage = { color?: string; alt?: string; id: string; name: string; logo: string; league: string; record?: string; standing?: string; venue?: string; squad: SquadMember[]; fixtures: Fixture[] };
 
 const num = (v: any): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const scoreOf = (c: any): number | null => num(typeof c?.score === 'object' ? c.score?.value ?? c.score?.displayValue : c?.score);
@@ -151,6 +151,8 @@ export async function teamPage(slug: string, id: string): Promise<TeamPage> {
     venue: fixtures.find((f) => f.venue && f.home.id === String(id) && f.leagueSlug === home)?.venue,
     squad,
     fixtures,
+    color: /^[0-9a-f]{6}$/i.test(t.color ?? '') ? `#${t.color}` : undefined,
+    alt: /^[0-9a-f]{6}$/i.test(t.alternateColor ?? '') ? `#${t.alternateColor}` : undefined,
   };
 }
 

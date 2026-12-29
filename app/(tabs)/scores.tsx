@@ -9,11 +9,11 @@ import { useAsync } from '@/state/useAsync';
 import { StaleNote } from '@/ui/StaleNote';
 import { Refresh, useScreenPadding } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
-import { TabHero } from '@/ui/TabHero';
+import { MatchBackdrop, matchBase } from '@/ui/MatchBackdrop';
+import { useTheme } from '@/theme/theme';
 import { SPORTS } from '@/data/types';
 import { Tabs } from '@/ui/Tabs';
 import { Group as Rows, SettingsRow } from '@/ui/SettingsRow';
-import { colors } from '@/theme/tokens';
 import { LeagueGroup } from '@/ui/LeagueGroup';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { Press } from '@/ui/Press';
@@ -33,6 +33,7 @@ export default function Scores() {
   const favTeams = useStore((s) => s.favTeams);
   const pad = useScreenPadding(true);
   const router = useRouter();
+  const theme = useTheme();
   const [offset, setOffset] = useState(0);
   const [liveOnly, setLiveOnly] = useState(false);
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -53,16 +54,8 @@ export default function Scores() {
 
   const header = (
     <View>
-      <TabHero
-        key={sport}
-        eyebrow={SPORTS.find((x) => x.id === sport)!.label}
-        title="Scores"
-        stats={list && teamSport ? [
-          { label: 'Matches', value: list.length },
-          { label: 'Competitions', value: new Set(list.map((m) => m.league)).size },
-          { label: 'Live', value: liveCount, color: liveCount ? colors.live : undefined, onPress: liveCount ? () => setLiveOnly((v) => !v) : undefined },
-        ] : undefined}
-      />
+      <MatchBackdrop home={theme.colors[0]} away={theme.colors[1]} height={300} style={{ top: -pad.paddingTop, left: -pad.paddingHorizontal }} />
+      <T k="title" style={{ fontSize: 24, lineHeight: 30 }}>Scores</T>
       <View style={{ marginTop: 10 }}><Tabs items={SPORTS} value={sport} onChange={(s) => patch({ sport: s })} /></View>
       {sport === 'f1' || sport === 'motogp' ? <RacingBlock key={sport} series={sport} /> : sport === 'tennis' ? <TennisBlock /> : (
         <>
@@ -74,7 +67,7 @@ export default function Scores() {
             </View>
           ) : null}
           <DateStrip offset={offset} onChange={setOffset} />
-          <View style={{ marginTop: 14, marginBottom: 14 }}>
+          <View style={{ marginTop: 10, marginBottom: 10 }}>
             {liveCount ? <Chips<'all' | 'live'> items={[{ id: 'all', label: 'All' }, { id: 'live', label: `Live (${liveCount})` }]} value={onlyLive ? 'live' : 'all'} onChange={(v) => setLiveOnly(v === 'live')} /> : null}
           </View>
           {list ? <StaleNote error={q.error} /> : null}
@@ -87,8 +80,9 @@ export default function Scores() {
 
   return (
     <FlatList
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: matchBase() }}
       contentContainerStyle={pad}
+      removeClippedSubviews={false}
       data={teamSport ? groups : []}
       keyExtractor={(g) => g.key}
       ListHeaderComponent={header}

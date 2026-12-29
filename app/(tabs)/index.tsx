@@ -22,7 +22,7 @@ import { statusText } from '@/ui/MatchRow';
 import { ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { Discover } from '@/ui/Discover';
 import { useTheme } from '@/theme/theme';
-import { TabHero } from '@/ui/TabHero';
+import { MatchBackdrop, matchBase } from '@/ui/MatchBackdrop';
 import { colors, line } from '@/theme/tokens';
 
 function greeting(name: string) {
@@ -138,16 +138,9 @@ export default function Home() {
   };
 
   return (
-    <Screen tabs onRefresh={() => { matchesFor(feed, new Date(), true).catch(() => {}).finally(q.reload); newsFor(sport, true).catch(() => {}).finally(news.reload); }}>
-      <TabHero
-        eyebrow={new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}
-        title={xmas ? `Merry Christmas${name ? `, ${name}` : ''}` : greeting(name)}
-        stats={all ? [
-          { label: 'Live now', value: all.filter(isLive).length, color: all.some(isLive) ? colors.live : undefined, onPress: () => r.push('/scores') },
-          { label: 'Matches today', value: all.length, onPress: () => r.push('/scores') },
-          { label: 'Following', value: favTeams.length + favLeagues.length, onPress: () => r.push('/profile' as never) },
-        ] : undefined}
-      />
+    <Screen tabs background={matchBase()} behind={<MatchBackdrop home={theme.colors[0]} away={theme.colors[1]} height={320} />} onRefresh={() => { matchesFor(feed, new Date(), true).catch(() => {}).finally(q.reload); newsFor(sport, true).catch(() => {}).finally(news.reload); }}>
+      <T k="caption">{new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</T>
+      <T k="title" numberOfLines={1} style={{ fontSize: 24, lineHeight: 30 }}>{xmas ? `Merry Christmas${name ? `, ${name}` : ''}` : greeting(name)}</T>
       {offerXmas ? (
         <Glass variant="frost" radius={22} style={{ marginTop: 16 }} contentStyle={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <T k="headline" style={{ flex: 1, fontSize: 14 }}>Try the Christmas theme</T>

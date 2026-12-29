@@ -1,11 +1,10 @@
 import React from 'react';
 import { View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '@/theme/theme';
 import { line } from '@/theme/tokens';
 import { Glass } from './Glass';
 import { T } from './Text';
-import { CountUp, Fill, Pop, Rise } from './Motion';
+import { CountUp, Pop, Rise } from './Motion';
 
 export type Tile = { label: string; value: string | number };
 
@@ -14,15 +13,6 @@ export function ProfileHero({ photo, name, sub, number, tiles, children }: { pho
   const theme = useTheme();
   return (
     <Glass kind="profile" variant="liquid" radius={28}>
-      <Svg width="100%" height={130} style={{ position: 'absolute', top: 0, left: 0 }}>
-        <Defs>
-          <LinearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={theme.colors[0]} stopOpacity="0.45" />
-            <Stop offset="1" stopColor={theme.colors[1]} stopOpacity="0" />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#hero)" />
-      </Svg>
       {number ? (
         <Rise delay={120} by={30} style={{ position: 'absolute', right: 10, top: -6 }}>
           <T k="display" numberOfLines={1} style={{ fontSize: 92, lineHeight: 108, color: line(0.09) }}>{number}</T>
@@ -36,7 +26,6 @@ export function ProfileHero({ photo, name, sub, number, tiles, children }: { pho
           <Rise delay={60} by={14} style={{ flex: 1, gap: 4 }}>
             <T k="title" numberOfLines={3} style={{ fontSize: 22, lineHeight: 26 }}>{name}</T>
             {sub ? <T k="caption" numberOfLines={2}>{sub}</T> : null}
-            <Fill style={{ width: 34, height: 3, borderRadius: 2, marginTop: 2, backgroundColor: theme.accent }} />
           </Rise>
         </View>
         {children}

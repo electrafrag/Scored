@@ -1,7 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { playerPage } from '@/data/espnStats';
+import { playerPage, teamPage } from '@/data/espnStats';
+import { byImportance, footballFigures } from '@/data/headline';
+import { MatchBackdrop, matchBase, teamTint } from '@/ui/MatchBackdrop';
+import { useTheme } from '@/theme/theme';
 import { togglePlayer, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { Screen, Section } from '@/ui/Screen';
@@ -42,9 +45,14 @@ export default function PlayerScreen() {
   const sport = params.sport === 'basketball' ? 'basketball' : 'football';
   const league = params.league || 'nba';
   const r = useRouter();
+  const theme = useTheme();
   const favs = useStore((s) => s.favPlayers);
   const q = useAsync(() => playerPage(id, sport, league), [id, sport, league]);
   const p = q.data;
+  // the club's squad list carries appearances, which the player feed often leaves out
+  const clubId = p?.sport === 'football' ? p.team?.id : undefined;
+  const club = useAsync(async () => (clubId ? teamPage('all', clubId) : null), [clubId]);
+  const clubData = club.data && club.data.id === clubId ? club.data : undefined;
   const [split, setSplit] = useState(0);
   const [metric, setMetric] = useState<string | null>(null);
   const [tab, setTab] = useState<'overview' | 'matches' | 'trophies'>('overview');
@@ -60,7 +68,7 @@ export default function PlayerScreen() {
   const following = favs.some((x) => String(x.id) === String(id));
 
   const current = p?.splits[Math.min(split, p.splits.length - 1)];
-  const stats = (current?.stats ?? []).filter((s) => s.display && Number.isFinite(s.value));
+  const stats = byImportance((current?.stats ?? []).filter((s) => s.display && Number.isFinite(s.value)));
   const metrics = useMemo(() => {
     if (!p) return [];
     const usable = p.gameLabels.filter((g) => p.games.some((x) => x.stats[g.name] !== undefined));
@@ -77,8 +85,8 @@ export default function PlayerScreen() {
   return (
     <Screen
       back
-      title={p?.name ?? 'Player'}
-      subtitle={p ? [p.position, p.team?.name].filter(Boolean).join(' · ') : undefined}
+      background={matchBase()}
+      behind={<MatchBackdrop height={340} home={teamTint(clubData ?? {}, theme.colors[0])} away={teamTint({ color: clubData?.alt }, theme.colors[1])} />}
       right={p ? <FollowButton compact on={following} onPress={() => togglePlayer({ id: Number(id), name: p.name, photo: p.photo, sport, league: sport === 'basketball' ? league : undefined })} /> : undefined}
     >
       {!p ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
@@ -89,7 +97,7 @@ export default function PlayerScreen() {
               name={p.name}
               sub={[p.position, p.nation].filter(Boolean).join(' · ')}
               number={p.jersey}
-              tiles={(p.splits[0]?.stats ?? []).filter((s) => s.display && Number.isFinite(s.value)).slice(0, 3).map((s) => ({ label: s.display, value: s.value }))}
+              tiles={p.sport === 'football' ? footballFigures(p, clubData?.squad.find((x) => x.id === p.id)) : (p.splits[0]?.stats ?? []).filter((s) => s.display && Number.isFinite(s.value)).slice(0, 3).map((s) => ({ label: s.display, value: s.value }))}
             >
               {p.team || p.value ? (
                 <View style={{ flexDirection: 'row', gap: 8 }}>

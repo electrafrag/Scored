@@ -48,6 +48,12 @@ Career clubs|Ομάδες καριέρας|Clubes|Clubs|Stationen|Squadre|Clubes
 About|Πληροφορίες|Datos|Infos|Infos|Info|Sobre|Info|Informacje|Bilgi|О игроке|معلومات|资料|情報|정보|परिचय
 Season|Σεζόν|Temporada|Saison|Saison|Stagione|Época|Seizoen|Sezon|Sezon|Сезон|الموسم|赛季|シーズン|시즌|सीज़न
 All|Όλα|Todos|Tous|Alle|Tutti|Todos|Alle|Wszystkie|Tümü|Все|الكل|全部|すべて|전체|सभी
+Discover|Ανακάλυψε|Descubre|Découvrir|Entdecken|Scopri|Descobrir|Ontdek|Odkrywaj|Keşfet|Интересное|اكتشف|发现|見つける|둘러보기|खोजें
+Coming up today|Σήμερα στη συνέχεια|Hoy a continuación|À venir aujourd’hui|Heute noch|In programma oggi|A seguir hoje|Straks vandaag|Dziś jeszcze|Bugün sırada|Сегодня впереди|لاحقًا اليوم|今天即将开始|このあとの試合|오늘 예정|आज आगे
+All scores|Όλα τα σκορ|Todos los resultados|Tous les scores|Alle Ergebnisse|Tutti i risultati|Todos os resultados|Alle uitslagen|Wszystkie wyniki|Tüm skorlar|Все результаты|كل النتائج|全部比分|すべてのスコア|전체 스코어|सभी स्कोर
+Table, fixtures and scorers|Βαθμολογία, πρόγραμμα και σκόρερ|Clasificación, partidos y goleadores|Classement, matchs et buteurs|Tabelle, Spielplan und Torjäger|Classifica, calendario e marcatori|Classificação, jogos e marcadores|Stand, programma en topscorers|Tabela, terminarz i strzelcy|Puan durumu, fikstür ve golcüler|Таблица, матчи и бомбардиры|الترتيب والمباريات والهدافون|积分榜、赛程和射手榜|順位表・日程・得点者|순위, 일정, 득점자|तालिका, कार्यक्रम और गोलस्कोरर
+Appearances|Συμμετοχές|Partidos|Matchs joués|Einsätze|Presenze|Jogos|Wedstrijden|Występy|Maç|Матчи|المشاركات|出场|出場|출전|मैच
+Goals|Γκολ|Goles|Buts|Tore|Gol|Golos|Goals|Gole|Goller|Голы|الأهداف|进球|ゴール|득점|गोल
 Live now|Ζωντανά τώρα|En directo|En direct|Jetzt live|In diretta|Ao vivo|Nu live|Na żywo|Canlı|Сейчас в эфире|مباشر الآن|直播中|ライブ中|실시간|अभी लाइव
 Your teams|Οι ομάδες σου|Tus equipos|Vos équipes|Deine Teams|Le tue squadre|As tuas equipas|Jouw teams|Twoje drużyny|Takımların|Ваши команды|فرقك|我的球队|マイチーム|내 팀|आपकी टीमें
 Headlines|Τίτλοι|Titulares|Titres|Schlagzeilen|Titoli|Manchetes|Koppen|Nagłówki|Manşetler|Заголовки|العناوين|头条|見出し|헤드라인|सुर्खियाँ

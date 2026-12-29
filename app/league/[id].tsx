@@ -9,6 +9,7 @@ import type { Match } from '@/data/types';
 import { toggleLeague, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { Screen } from '@/ui/Screen';
+import { MatchBackdrop, matchBase } from '@/ui/MatchBackdrop';
 import { Slide, Tabs } from '@/ui/Tabs';
 import { LeaderCard, LeagueHero } from '@/ui/LeagueHero';
 import { Fill } from '@/ui/Motion';
@@ -125,7 +126,7 @@ export default function LeagueScreen() {
   const years = /^\d{4}(-\d{2,4})?/.exec(table.data?.season ?? '')?.[0];
 
   return (
-    <Screen back title="Competition" right={<FollowButton compact on={fav} onPress={() => toggleLeague(slug)} />}>
+    <Screen back background={matchBase()} behind={<MatchBackdrop height={340} home={theme.colors[0]} away={theme.colors[1]} />} right={<FollowButton compact on={fav} onPress={() => toggleLeague(slug)} />}>
       <LeagueHero name={name} logo={info?.logo} rows={thisSeason && fresh ? rows : []} single={table.data?.groups.length === 1} season={years} onTeam={openTeam} />
       <Tabs<Tab> items={tabs.map((t) => ({ id: t, label: LABEL[t] }))} value={tab} onChange={setPicked} />
 

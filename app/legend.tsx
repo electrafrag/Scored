@@ -9,6 +9,8 @@ import { Glass } from '@/ui/Glass';
 import { Img } from '@/ui/Img';
 import { ProfileHero } from '@/ui/ProfileHero';
 import { Screen } from '@/ui/Screen';
+import { MatchBackdrop, matchBase } from '@/ui/MatchBackdrop';
+import { useTheme } from '@/theme/theme';
 import { ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { T } from '@/ui/Text';
 import { colors } from '@/theme/tokens';
@@ -24,8 +26,9 @@ export default function LegendScreen() {
     return legend(page);
   }, [title, name]);
   const d = q.data;
+  const theme = useTheme();
   return (
-    <Screen back title="Profile">
+    <Screen back background={matchBase()} behind={<MatchBackdrop height={340} home={theme.colors[0]} away={theme.colors[1]} />}>
       {!d ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
           <Enter>

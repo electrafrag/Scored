@@ -1,13 +1,11 @@
 import React, { memo, useMemo } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View, ViewStyle, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useMotion } from '@/state/useMotion';
 import { useStore } from '@/state/store';
 import { SPEEDS, useTheme } from '@/theme/theme';
 import { scheme, colors } from '@/theme/tokens';
 import { Look, Scene, StillScene } from './Backdrop';
-
-const HEIGHT = 540;
 
 export const matchBase = () => (scheme === 'light' ? colors.base : '#000000');
 
@@ -23,7 +21,7 @@ export function teamTint(team: { color?: string; alt?: string }, fallback: strin
 }
 
 /** The chosen background animation in the two teams' colours, fading into black. */
-export const MatchBackdrop = memo(function MatchBackdrop({ home, away }: { home: string; away: string }) {
+export const MatchBackdrop = memo(function MatchBackdrop({ home, away, height: HEIGHT = 540, style }: { home: string; away: string; height?: number; style?: ViewStyle }) {
   const { width } = useWindowDimensions();
   const theme = useTheme();
   const anim = useStore((s) => s.anim);
@@ -31,12 +29,12 @@ export const MatchBackdrop = memo(function MatchBackdrop({ home, away }: { home:
   const { reduced } = useMotion();
   const base = matchBase();
   const look: Look = useMemo(
-    () => ({ key: `${anim}|${home}|${away}`, anim, colors: [home, away, home, away], base, k: scheme === 'light' ? 0.34 : 0.85, speed: SPEEDS[speed] }),
+    () => ({ key: `${anim}|${home}|${away}|${HEIGHT}`, anim, colors: [home, away, home, away], base, k: scheme === 'light' ? 0.34 : 0.85, speed: SPEEDS[speed] }),
     [anim, home, away, base, speed, theme],
   );
   const still = reduced || anim === 'still';
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width, height: HEIGHT, overflow: 'hidden' }}>
+    <View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width, height: HEIGHT, overflow: 'hidden' }, style]}>
       {still ? <StillScene look={look} w={width} h={HEIGHT} /> : <Scene key={look.key} look={look} w={width} h={HEIGHT} />}
       <Svg width={width} height={HEIGHT} style={{ position: 'absolute', top: 0, left: 0 }}>
         <Defs>
