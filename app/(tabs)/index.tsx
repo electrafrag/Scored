@@ -22,9 +22,7 @@ import { statusText } from '@/ui/MatchRow';
 import { ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { Discover } from '@/ui/Discover';
 import { useTheme } from '@/theme/theme';
-import { CalendarDays, Search, Settings2, Sparkles, Sun, Moon, Trophy } from 'lucide-react-native';
 import { TabHero } from '@/ui/TabHero';
-import { Pop } from '@/ui/Motion';
 import { colors, line } from '@/theme/tokens';
 
 function greeting(name: string) {
@@ -32,13 +30,6 @@ function greeting(name: string) {
   const g = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   return name ? `${g}, ${name}` : g;
 }
-
-const SHORTCUTS = [
-  { label: 'Scores', path: '/scores', Icon: CalendarDays, tint: '#22C55E' },
-  { label: 'Scorium', path: '/scorium', Icon: Trophy, tint: '#F59E0B' },
-  { label: 'Search', path: '/search', Icon: Search, tint: '#3B82F6' },
-  { label: 'Themes', path: '/settings/appearance', Icon: Settings2, tint: '#8B5CF6' },
-];
 
 function HeroCard({ m, small }: { m: Match; small: boolean }) {
   const r = useRouter();
@@ -149,8 +140,6 @@ export default function Home() {
   return (
     <Screen tabs onRefresh={() => { matchesFor(feed, new Date(), true).catch(() => {}).finally(q.reload); newsFor(sport, true).catch(() => {}).finally(news.reload); }}>
       <TabHero
-        tint={xmas ? '#C8102E' : theme.accent}
-        Icon={xmas ? Sparkles : new Date().getHours() < 18 ? Sun : Moon}
         eyebrow={new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}
         title={xmas ? `Merry Christmas${name ? `, ${name}` : ''}` : greeting(name)}
         stats={all ? [
@@ -159,18 +148,6 @@ export default function Home() {
           { label: 'Following', value: favTeams.length + favLeagues.length, onPress: () => r.push('/profile' as never) },
         ] : undefined}
       />
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-        {SHORTCUTS.map((x, i) => (
-          <Pop key={x.label} i={i} from={0.8} style={{ flex: 1 }}>
-            <Press onPress={() => r.push(x.path as never)} scale={0.92}>
-              <View style={{ alignItems: 'center', gap: 6, paddingVertical: 11, borderRadius: 18, backgroundColor: `${x.tint}24`, borderWidth: 1, borderColor: `${x.tint}55` }}>
-                <x.Icon size={19} color={x.tint} />
-                <T k="caption" numberOfLines={1} style={{ fontSize: 11 }}>{x.label}</T>
-              </View>
-            </Press>
-          </Pop>
-        ))}
-      </View>
       {offerXmas ? (
         <Glass variant="frost" radius={22} style={{ marginTop: 16 }} contentStyle={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <T k="headline" style={{ flex: 1, fontSize: 14 }}>Try the Christmas theme</T>

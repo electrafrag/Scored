@@ -9,24 +9,24 @@ import { patch, useStore } from '@/state/store';
 import { AnimStyle, ANIMS, useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 import { StillScene } from './Backdrop';
-import { Pop } from './Motion';
+import { Group, SettingsRow } from './SettingsRow';
 import { Press } from './Press';
 import { T } from './Text';
 
 export const SETTINGS = {
-  appearance: { label: 'Appearance', about: 'Themes, colours and backgrounds', Icon: Palette, tint: '#8B5CF6' },
-  cards: { label: 'Card styles', about: 'Material, shape and depth of every card', Icon: Square, tint: '#0EA5E9' },
-  motion: { label: 'Animations', about: 'How things move, with live previews', Icon: Wind, tint: '#EC4899' },
-  layout: { label: 'Layouts', about: 'Choose what shows, and in what order', Icon: LayoutDashboard, tint: '#14B8A6' },
-  presets: { label: 'Presets', about: 'Save a whole look and switch in one tap', Icon: Layers, tint: '#F59E0B' },
-  notifications: { label: 'Notifications', about: 'Alerts, the widget and closed-app checks', Icon: Bell, tint: '#EF4444' },
-  language: { label: 'Language', about: 'Menus and buttons', Icon: Globe, tint: '#22C55E' },
-  data: { label: 'Data and backup', about: 'Saved data, API key, backup', Icon: Database, tint: '#64748B' },
-  about: { label: 'About and updates', about: 'Version, sources and privacy', Icon: Info, tint: '#3B82F6' },
+  appearance: { label: 'Appearance', about: 'Themes, colours and backgrounds', Icon: Palette },
+  cards: { label: 'Card styles', about: 'Material, shape and depth of every card', Icon: Square },
+  motion: { label: 'Animations', about: 'How things move, with live previews', Icon: Wind },
+  layout: { label: 'Layouts', about: 'Choose what shows, and in what order', Icon: LayoutDashboard },
+  presets: { label: 'Presets', about: 'Save a whole look and switch in one tap', Icon: Layers },
+  notifications: { label: 'Notifications', about: 'Alerts, the widget and closed-app checks', Icon: Bell },
+  language: { label: 'Language', about: 'Menus and buttons', Icon: Globe },
+  data: { label: 'Data and backup', about: 'Saved data, API key, backup', Icon: Database },
+  about: { label: 'About and updates', about: 'Version, sources and privacy', Icon: Info },
 } as const;
 export type SettingsId = keyof typeof SETTINGS;
 
-/** The settings menu: one tile each, saying what is chosen now. */
+/** The settings menu: a plain list, saying what is chosen now. */
 export function SettingsGrid() {
   const r = useRouter();
   const anim = useStore((s) => s.anim);
@@ -43,43 +43,17 @@ export function SettingsGrid() {
     presets: presets ? `${presets} saved` : undefined,
   };
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
-      {(Object.keys(SETTINGS) as SettingsId[]).map((id, i) => {
-        const s = SETTINGS[id];
-        return (
-          <Pop key={id} i={i} from={0.85} style={{ width: '48.5%' }}>
-            <Press onPress={() => r.push({ pathname: '/settings/[section]', params: { section: id } } as never)} scale={0.95} accessibilityRole="button">
-              <View style={{ minHeight: 108, borderRadius: 22, padding: 14, gap: 10, backgroundColor: `${s.tint}24`, borderWidth: 1, borderColor: `${s.tint}55` }}>
-                <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: s.tint }}>
-                  <s.Icon size={19} color="#fff" />
-                </View>
-                <View>
-                  <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{s.label}</T>
-                  <T k="caption" numberOfLines={1} style={{ fontSize: 11 }}>{now[id] ?? s.about}</T>
-                </View>
-              </View>
-            </Press>
-          </Pop>
-        );
-      })}
-    </View>
+    <Group>
+      {(Object.keys(SETTINGS) as SettingsId[]).map((id) => (
+        <SettingsRow key={id} Icon={SETTINGS[id].Icon} label={SETTINGS[id].label} detail={now[id] ?? SETTINGS[id].about} onPress={() => r.push({ pathname: '/settings/[section]', params: { section: id } } as never)} />
+      ))}
+    </Group>
   );
 }
 
-/** The top of each settings page. */
+/** One line under the title of each settings page. */
 export function SettingsHeader({ id }: { id: SettingsId }) {
-  const s = SETTINGS[id];
-  return (
-    <Pop from={0.92} style={{ marginBottom: 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, overflow: 'hidden', backgroundColor: `${s.tint}2B`, borderWidth: 1, borderColor: `${s.tint}66` }}>
-        <View style={{ position: 'absolute', right: -16, top: -18, opacity: 0.22 }}><s.Icon size={110} color={s.tint} /></View>
-        <View style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: s.tint }}>
-          <s.Icon size={25} color="#fff" />
-        </View>
-        <T k="headline" style={{ flex: 1, fontSize: 14 }}>{s.about}</T>
-      </View>
-    </Pop>
-  );
+  return <T k="caption" style={{ marginHorizontal: 4, marginTop: -8 }}>{SETTINGS[id].about}</T>;
 }
 
 const THEMES: { name: string; c1: string; c2: string; anim: AnimStyle }[] = [
@@ -120,9 +94,9 @@ export function ThemeGallery() {
         })}
       </ScrollView>
       <Press onPress={() => apply(THEMES[Math.floor(Math.random() * THEMES.length)])}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: 999, backgroundColor: theme.accentFill }}>
-          <Shuffle size={16} color="#fff" />
-          <T k="headline" style={{ fontSize: 13, color: '#fff' }}>Surprise me</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: 14, backgroundColor: line(0.07) }}>
+          <Shuffle size={16} color={colors.ink} />
+          <T k="headline" style={{ fontSize: 13 }}>Random theme</T>
         </View>
       </Press>
     </View>

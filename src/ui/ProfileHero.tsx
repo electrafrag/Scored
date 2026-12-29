@@ -30,7 +30,7 @@ export function ProfileHero({ photo, name, sub, number, tiles, children }: { pho
       ) : null}
       <View style={{ padding: 16, gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Pop from={0.6}>
+          <Pop from={0.96}>
             <View style={{ padding: 3, borderRadius: 999, borderWidth: 2, borderColor: theme.accent }}>{photo}</View>
           </Pop>
           <Rise delay={60} by={14} style={{ flex: 1, gap: 4 }}>
@@ -43,7 +43,7 @@ export function ProfileHero({ photo, name, sub, number, tiles, children }: { pho
         {tiles.length ? (
           <View style={{ flexDirection: 'row', borderRadius: 18, backgroundColor: line(0.07), paddingVertical: 10 }}>
             {tiles.slice(0, 3).map((t, i) => (
-              <Pop key={t.label} i={i + 1} from={0.85} style={{ flex: 1, alignItems: 'center', paddingHorizontal: 6, borderLeftWidth: i ? 0.5 : 0, borderColor: line(0.14) }}>
+              <Pop key={t.label} i={i + 1} from={0.96} style={{ flex: 1, alignItems: 'center', paddingHorizontal: 6, borderLeftWidth: i ? 0.5 : 0, borderColor: line(0.14) }}>
                 <CountUp value={t.value} style={{ fontSize: 21 }} />
                 <T k="caption" numberOfLines={2} style={{ fontSize: 10.5, lineHeight: 13, textAlign: 'center' }}>{t.label}</T>
               </Pop>

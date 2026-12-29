@@ -157,7 +157,7 @@ export default function PlayerScreen() {
                   {(shown) => (
                     <Glass kind="profile" variant="frost" radius={24} contentStyle={{ padding: 16, paddingBottom: 2, flexDirection: 'row', flexWrap: 'wrap' }}>
                       {shown.map((s, i) => (
-                        <Pop key={s.name} i={Math.min(i, 8)} from={0.85} style={{ width: '33.33%', marginBottom: 14, paddingRight: 6 }}>
+                        <Pop key={s.name} i={Math.min(i, 8)} from={0.96} style={{ width: '33.33%', marginBottom: 14, paddingRight: 6 }}>
                           <CountUp value={s.value} style={{ fontSize: 22 }} />
                           <T k="caption" numberOfLines={3} style={{ fontSize: 11 }}>{s.display}</T>
                         </Pop>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Group, SettingsRow } from './SettingsRow';
 import { View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
@@ -54,32 +55,24 @@ export function Recents() {
 }
 
 // ---- every sport, one tap ----------------------------------------------------
-const SPORTS: { label: string; about: string; Icon: typeof Flag; tint: string; sport?: Sport; path?: string }[] = [
-  { label: 'Football', about: 'Live scores', Icon: CircleDot, tint: '#22C55E', sport: 'football' },
-  { label: 'NBA', about: 'Tables and games', Icon: Disc3, tint: '#F97316', path: '/nba' },
-  { label: 'EuroLeague', about: 'Tables and games', Icon: Trophy, tint: '#FB923C', path: '/euroleague' },
-  { label: 'Formula 1', about: 'Races and standings', Icon: Flag, tint: '#EF4444', sport: 'f1' },
-  { label: 'MotoGP', about: 'Races and standings', Icon: Bike, tint: '#A855F7', sport: 'motogp' },
-  { label: 'Tennis', about: 'Rankings and matches', Icon: Target, tint: '#EAB308', sport: 'tennis' },
+const SPORTS: { label: string; about: string; Icon: typeof Flag; sport?: Sport; path?: string }[] = [
+  { label: 'Football', about: 'Live scores', Icon: CircleDot, sport: 'football' },
+  { label: 'NBA', about: 'Tables and games', Icon: Disc3, path: '/nba' },
+  { label: 'EuroLeague', about: 'Tables and games', Icon: Trophy, path: '/euroleague' },
+  { label: 'Formula 1', about: 'Races and standings', Icon: Flag, sport: 'f1' },
+  { label: 'MotoGP', about: 'Races and standings', Icon: Bike, sport: 'motogp' },
+  { label: 'Tennis', about: 'Rankings and matches', Icon: Target, sport: 'tennis' },
 ];
 
 export function SportGrid() {
   const r = useRouter();
   return (
     <Section title="Sports">
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
-        {SPORTS.map((s, i) => (
-          <Pop key={s.label} i={i} from={0.85} style={{ width: '48.5%' }}>
-            <Press onPress={() => { if (s.path) return r.push(s.path as never); patch({ sport: s.sport! }); r.navigate('/scores' as never); }} scale={0.95}>
-              <View style={{ height: 86, borderRadius: 22, padding: 14, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: `${s.tint}33`, borderWidth: 1, borderColor: `${s.tint}66` }}>
-                <View style={{ position: 'absolute', right: -10, top: -8, opacity: 0.35, transform: [{ rotate: '-14deg' }] }}><s.Icon size={74} color={s.tint} /></View>
-                <T k="headline">{s.label}</T>
-                <T k="caption" style={{ fontSize: 10.5 }}>{s.about}</T>
-              </View>
-            </Press>
-          </Pop>
+      <Group>
+        {SPORTS.map((s) => (
+          <SettingsRow key={s.label} Icon={s.Icon} label={s.label} detail={s.about} onPress={() => { if (s.path) return r.push(s.path as never); patch({ sport: s.sport! }); r.navigate('/scores' as never); }} />
         ))}
-      </View>
+      </Group>
     </Section>
   );
 }
@@ -95,13 +88,13 @@ export function Legends() {
   return (
     <Section title="Legends" right={
       <Press onPress={() => open(LEGENDS[Math.floor(Math.random() * LEGENDS.length)])} hitSlop={10}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Shuffle size={14} color={theme.accentSoft} /><T k="caption" style={{ color: theme.accentSoft }}>Surprise me</T></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Shuffle size={14} color={theme.accentSoft} /><T k="caption" style={{ color: theme.accentSoft }}>Random</T></View>
       </Press>
     }>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
         {LEGENDS.map((t) => (
           <Press key={t} onPress={() => open(t)}>
-            <View style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: line(0.08), borderWidth: 1, borderColor: 'rgba(255,213,74,0.35)' }}>
+            <View style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: line(0.08), borderWidth: 1, borderColor: line(0.12) }}>
               <T k="headline" style={{ fontSize: 13 }}>{shortName(t)}</T>
             </View>
           </Press>

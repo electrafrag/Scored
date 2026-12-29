@@ -26,7 +26,7 @@ export function CareerView({ d }: { d: Legend }) {
             <Glass kind="profile" variant="frost" radius={24} contentStyle={{ padding: 10, gap: 6 }}>
               {items.map((it, i) => (
                 <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 14, backgroundColor: line(0.05) }}>
-                  <Pop i={Math.min(i, 6)} from={0.4}>
+                  <Pop i={Math.min(i, 6)} from={0.96}>
                   <View style={{ width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.accentFill }}>
                     <Trophy size={15} color="#fff" />
                   </View>

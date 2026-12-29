@@ -9,10 +9,10 @@ import { useAsync } from '@/state/useAsync';
 import { StaleNote } from '@/ui/StaleNote';
 import { Refresh, useScreenPadding } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
-import { ChevronRight, Trophy } from 'lucide-react-native';
 import { TabHero } from '@/ui/TabHero';
-import { SportTiles } from '@/ui/SportTiles';
-import { SPORT_LOOK } from '@/ui/sports';
+import { SPORTS } from '@/data/types';
+import { Tabs } from '@/ui/Tabs';
+import { Group as Rows, SettingsRow } from '@/ui/SettingsRow';
 import { colors } from '@/theme/tokens';
 import { LeagueGroup } from '@/ui/LeagueGroup';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
@@ -22,10 +22,9 @@ import { DateStrip, dayAt } from '@/ui/DateStrip';
 import { RacingBlock } from '@/ui/RacingBlock';
 import { TennisBlock } from '@/ui/TennisBlock';
 
-const SPORT_NAME = { football: 'Football', basketball: 'Basketball', f1: 'Formula 1', motogp: 'MotoGP', tennis: 'Tennis' };
 const BOARDS = [
-  { label: 'EuroLeague', about: 'Table, results, fixtures', path: '/euroleague', tint: '#FB923C' },
-  { label: 'NBA', about: 'Every season', path: '/nba', tint: '#3B82F6' },
+  { label: 'EuroLeague', about: 'Table, results, fixtures', path: '/euroleague' },
+  { label: 'NBA', about: 'Every season', path: '/nba' },
 ];
 
 export default function Scores() {
@@ -56,33 +55,22 @@ export default function Scores() {
     <View>
       <TabHero
         key={sport}
-        tint={SPORT_LOOK[sport].tint}
-        Icon={SPORT_LOOK[sport].Icon}
-        eyebrow="Scores"
-        title={SPORT_NAME[sport]}
+        eyebrow={SPORTS.find((x) => x.id === sport)!.label}
+        title="Scores"
         stats={list && teamSport ? [
           { label: 'Matches', value: list.length },
           { label: 'Competitions', value: new Set(list.map((m) => m.league)).size },
           { label: 'Live', value: liveCount, color: liveCount ? colors.live : undefined, onPress: liveCount ? () => setLiveOnly((v) => !v) : undefined },
         ] : undefined}
       />
-      <SportTiles value={sport} onChange={(s) => patch({ sport: s })} />
+      <View style={{ marginTop: 10 }}><Tabs items={SPORTS} value={sport} onChange={(s) => patch({ sport: s })} /></View>
       {sport === 'f1' || sport === 'motogp' ? <RacingBlock key={sport} series={sport} /> : sport === 'tennis' ? <TennisBlock /> : (
         <>
           {sport === 'basketball' ? (
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-              {BOARDS.map((x) => (
-                <Press key={x.path} onPress={() => router.push(x.path as never)} style={{ flex: 1 }} scale={0.95}>
-                  <View style={{ height: 76, padding: 12, borderRadius: 20, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: `${x.tint}2B`, borderWidth: 1, borderColor: `${x.tint}66` }}>
-                    <View style={{ position: 'absolute', right: -8, top: -10, opacity: 0.25 }}><Trophy size={64} color={x.tint} /></View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <T k="headline" style={{ fontSize: 14 }}>{x.label}</T>
-                      <ChevronRight size={14} color={x.tint} />
-                    </View>
-                    <T k="caption" numberOfLines={1} style={{ fontSize: 10.5 }}>{x.about}</T>
-                  </View>
-                </Press>
-              ))}
+            <View style={{ marginTop: 12 }}>
+              <Rows>
+                {BOARDS.map((x) => <SettingsRow key={x.path} label={x.label} detail={x.about} onPress={() => router.push(x.path as never)} />)}
+              </Rows>
             </View>
           ) : null}
           <DateStrip offset={offset} onChange={setOffset} />

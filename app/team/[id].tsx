@@ -101,7 +101,7 @@ export default function TeamScreen() {
           <Enter>
             <Glass kind="profile" variant="liquid" radius={28} contentStyle={{ padding: 16, gap: 14 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                <Pop from={0.5}><Img uri={t.logo} size={68} label={t.name} /></Pop>
+                <Pop from={0.96}><Img uri={t.logo} size={68} label={t.name} /></Pop>
                 <View style={{ flex: 1, gap: 4 }}>
                   <T k="title" numberOfLines={2} style={{ fontSize: 21, lineHeight: 25 }}>{t.name}</T>
                   {t.venue ? (
@@ -115,7 +115,7 @@ export default function TeamScreen() {
               {stats.length ? (
                 <View style={{ flexDirection: 'row', borderRadius: 18, backgroundColor: line(0.07), paddingVertical: 10 }}>
                   {stats.map((x, i) => (
-                    <Pop key={x.label} i={i + 1} from={0.85} style={{ flex: 1, alignItems: 'center', paddingHorizontal: 6, borderLeftWidth: i ? 0.5 : 0, borderColor: line(0.14) }}>
+                    <Pop key={x.label} i={i + 1} from={0.96} style={{ flex: 1, alignItems: 'center', paddingHorizontal: 6, borderLeftWidth: i ? 0.5 : 0, borderColor: line(0.14) }}>
                       <CountUp value={x.value} format={x.format} style={{ fontSize: 17 }} />
                       <T k="caption" numberOfLines={1} style={{ fontSize: 10.5 }}>{x.label}</T>
                     </Pop>

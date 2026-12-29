@@ -25,11 +25,7 @@ export function SettingsRow({ label, detail, Icon, onPress, value, onValue }: Pr
   const theme = useTheme();
   const row = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 16, minHeight: 56 }}>
-      {Icon ? (
-        <View style={{ width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.accentFill }}>
-          <Icon size={18} color="#fff" />
-        </View>
-      ) : null}
+      {Icon ? <Icon size={20} color={colors.inkDim} strokeWidth={1.8} /> : null}
       <View style={{ flex: 1 }}>
         <T k="headline" style={{ fontSize: 14 }}>{label}</T>
         {detail ? <T k="caption">{detail}</T> : null}
