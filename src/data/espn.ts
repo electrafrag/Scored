@@ -51,6 +51,9 @@ const OFF: [RegExp, string][] = [
   [/DELAY/i, 'Delayed'],
 ];
 
+/** ESPN gives club colours as bare hex. */
+const hexColor = (v: any) => (/^[0-9a-f]{6}$/i.test(v ?? '') ? `#${v}` : undefined);
+
 function parseMatch(feed: Feed, ev: any): Match | null {
   const comp = ev?.competitions?.[0];
   const cs: any[] = comp?.competitors ?? [];
@@ -75,6 +78,8 @@ function parseMatch(feed: Feed, ev: any): Match | null {
     // the basketball match summary has no short name: use the nickname, or the school for college sides
     short: c.team?.shortDisplayName || (feed.sport === 'basketball' ? (/college/.test(feed.slug) ? c.team?.location : c.team?.name) : undefined) || undefined,
     logo: c.team?.logo ?? c.team?.logos?.[0]?.href ?? null,
+    color: hexColor(c.team?.color),
+    alt: hexColor(c.team?.alternateColor),
   });
   const num = (v: any) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
   const score = (c: any) => (status === 'scheduled' ? null : num(c.score));
@@ -363,6 +368,12 @@ async function freshDetail(id: string, feedPath: string): Promise<MatchDetail> {
   const stats: StatRow[] = [];
   const teams: any[] = root.boxscore?.teams ?? [];
   const th = teams.find((t) => String(t.team?.id) === homeId) ?? teams.find((t) => t.homeAway === 'home') ?? teams[0];
+  // the header sometimes leaves colours out; the box score repeats them
+  for (const side of [match.home, match.away]) {
+    const box = teams.find((t) => String(t.team?.id) === String(side.espnId))?.team;
+    side.color ??= hexColor(box?.color);
+    side.alt ??= hexColor(box?.alternateColor);
+  }
   const ta = teams.find((t) => t !== th);
   if (th && ta) {
     for (const s of th.statistics ?? []) {

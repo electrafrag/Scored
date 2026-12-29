@@ -32,6 +32,8 @@ type Props = {
   tabs?: boolean; // reserve room for the floating tab bar
   contentStyle?: StyleProp<ViewStyle>;
   scroll?: boolean;
+  behind?: React.ReactNode; // drawn under the content, scrolling with it
+  background?: string; // replaces the app background on this screen
 };
 
 export function ScreenHead({ title, subtitle, back, right }: Pick<Props, 'title' | 'subtitle' | 'back' | 'right'>) {
@@ -60,7 +62,7 @@ export function Refresh({ refreshing, onRefresh, ...rest }: { refreshing?: boole
   return <RefreshControl {...rest} refreshing={!!refreshing} onRefresh={onRefresh} tintColor={theme.accentSoft} colors={[theme.accent]} progressBackgroundColor={colors.sheet} />;
 }
 
-export function Screen({ title, subtitle, back, right, children, refreshing, onRefresh, tabs, contentStyle, scroll = true }: Props) {
+export function Screen({ title, subtitle, back, right, children, refreshing, onRefresh, tabs, contentStyle, scroll = true, behind, background }: Props) {
   const pad = useScreenPadding(tabs);
   const head = <ScreenHead title={title} subtitle={subtitle} back={back} right={right} />;
   if (!scroll) {
@@ -73,12 +75,13 @@ export function Screen({ title, subtitle, back, right, children, refreshing, onR
   }
   return (
     <ScrollView
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: background }}
       contentContainerStyle={[pad, contentStyle]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       refreshControl={onRefresh ? <Refresh refreshing={refreshing} onRefresh={onRefresh} /> : undefined}
     >
+      {behind}
       {head}
       {children}
     </ScrollView>

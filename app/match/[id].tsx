@@ -7,6 +7,7 @@ import type { BoxPlayer, LineupPlayer, Team } from '@/data/types';
 import { useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { Screen, Section } from '@/ui/Screen';
+import { MatchBackdrop, matchBase, teamTint } from '@/ui/MatchBackdrop';
 import { Chips } from '@/ui/Chips';
 import { Enter } from '@/ui/Enter';
 import { Glass } from '@/ui/Glass';
@@ -110,7 +111,10 @@ export default function MatchScreen() {
   };
 
   return (
-    <Screen back title={m ? m.league || 'Match' : 'Match'} subtitle={m ? new Date(m.kickoff).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : undefined} onRefresh={q.reload}>
+    <Screen back title={m ? m.league || 'Match' : 'Match'} subtitle={m ? new Date(m.kickoff).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : undefined} onRefresh={q.reload}
+      background={matchBase()}
+      behind={m ? <MatchBackdrop home={teamTint(m.home, theme.colors[0])} away={teamTint(m.away, theme.colors[1])} /> : null}
+    >
       {!d || !m ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
           <StaleNote error={q.error} />

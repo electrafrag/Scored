@@ -7,7 +7,7 @@ export const SPORTS: { id: Sport; label: string }[] = [
   { id: 'tennis', label: 'Tennis' },
 ];
 
-export type Team = { id: number | string; name: string; short?: string; logo?: string | null; espnId?: string };
+export type Team = { id: number | string; name: string; short?: string; logo?: string | null; espnId?: string; color?: string; alt?: string };
 export type MatchStatus = 'scheduled' | 'live' | 'halftime' | 'finished';
 
 export type Odds = {
