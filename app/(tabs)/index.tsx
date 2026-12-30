@@ -22,7 +22,7 @@ import { statusText } from '@/ui/MatchRow';
 import { ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { Discover } from '@/ui/Discover';
 import { useTheme } from '@/theme/theme';
-import { MatchBackdrop, matchBase } from '@/ui/MatchBackdrop';
+import { usePageLook } from '@/ui/pageLook';
 import { colors, line } from '@/theme/tokens';
 
 function greeting(name: string) {
@@ -58,6 +58,7 @@ function HeroCard({ m, small }: { m: Match; small: boolean }) {
 }
 
 export default function Home() {
+  const look = usePageLook('home', undefined, 320);
   const name = useStore((s) => s.name);
   const favTeams = useStore((s) => s.favTeams);
   const favLeagues = useStore((s) => s.favLeagues);
@@ -138,7 +139,7 @@ export default function Home() {
   };
 
   return (
-    <Screen tabs background={matchBase()} behind={<MatchBackdrop home={theme.colors[0]} away={theme.colors[1]} height={320} />} onRefresh={() => { matchesFor(feed, new Date(), true).catch(() => {}).finally(q.reload); newsFor(sport, true).catch(() => {}).finally(news.reload); }}>
+    <Screen tabs {...look} onRefresh={() => { matchesFor(feed, new Date(), true).catch(() => {}).finally(q.reload); newsFor(sport, true).catch(() => {}).finally(news.reload); }}>
       <T k="caption">{new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</T>
       <T k="title" numberOfLines={1} style={{ fontSize: 24, lineHeight: 30 }}>{xmas ? `Merry Christmas${name ? `, ${name}` : ''}` : greeting(name)}</T>
       {offerXmas ? (

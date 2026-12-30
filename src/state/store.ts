@@ -13,7 +13,10 @@ export type FavPlayer = { id: number; name: string; photo?: string | null; sport
 export type GlassLevel = 'all' | 'cards' | 'bar' | 'off';
 export type Notice = { id: string; title: string; body: string; at: number; read: boolean };
 
+export type BlackPage = 'matches' | 'teams' | 'players' | 'competitions' | 'racing' | 'home' | 'scores';
+
 export type State = {
+  black: Record<BlackPage, boolean>; // which pages are black with the background only at the top
   ready: boolean;
   onboarded: boolean;
   name: string;
@@ -49,6 +52,7 @@ export type State = {
 };
 
 const initial: State = {
+  black: { matches: true, teams: true, players: true, competitions: true, racing: true, home: false, scores: false },
   ready: false,
   onboarded: false,
   name: '',

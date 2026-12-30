@@ -457,6 +457,11 @@ export const StillScene = memo(function StillScene({ look, w, h }: { look: Look;
   );
 });
 
+/** A small picture of a look. It takes plain values so that it is drawn once, not again on every tap. */
+export const Thumb = memo(function Thumb({ anim, c1, c2, c3, c4, base, w, h }: { anim: AnimStyle; c1: string; c2: string; c3: string; c4: string; base: string; w: number; h: number }) {
+  return <StillScene look={{ key: anim, anim: anim === 'still' ? 'drift' : anim, colors: [c1, c2, c3, c4], base, k: 0.9, speed: 1 }} w={w} h={h} />;
+});
+
 /** A newly chosen look fades in over the previous one. */
 function Layer({ look, w, h, fade, onShown }: { look: Look; w: number; h: number; fade: boolean; onShown: () => void }) {
   const v = useRef(new RNAnimated.Value(fade ? 0 : 1)).current;

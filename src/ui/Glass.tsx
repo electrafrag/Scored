@@ -66,7 +66,7 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
   const global = useStore((s) => s.surface);
   const own = useStore((s) => s.overrides[kind]);
   const sf = preview ?? resolveSurface(global, own);
-  const radius = baseRadius >= 999 ? baseRadius : Math.round(baseRadius * CORNERS[sf.corners]); // pills stay pills
+  const radius = baseRadius >= 999 ? baseRadius : Math.round(baseRadius * 0.8 * CORNERS[sf.corners]); // pills stay pills
   const color = tint === 'accent' ? theme.accentFill : tint;
   const base: ViewStyle = { borderRadius: radius, overflow: 'hidden', boxShadow: SHADOW[sf.shadow] };
   const paint = sf.color ?? mix(theme.base, '#FFFFFF', 0.07);

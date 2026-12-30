@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { usePageLook } from '@/ui/pageLook';
 import { View } from 'react-native';
 import { getJson } from '@/data/http';
 import { useAsync } from '@/state/useAsync';
@@ -22,13 +23,14 @@ async function standings(start: number): Promise<{ name: string; rows: Row[] }[]
 }
 
 export default function Nba() {
+  const look = usePageLook('competitions', ['#1D428A', '#C8102E']);
   const d = new Date();
   const current = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
   const [year, setYear] = useState(current);
   const q = useAsync(async () => ({ year, groups: await standings(year) }), [year]);
   const groups = q.data?.year === year ? q.data.groups : null;
   return (
-    <Screen back title="NBA standings">
+    <Screen {...look} back title="NBA standings">
       <YearPicker from={1970} to={current} value={year} onChange={setYear} spans />
       {!groups ? <View style={{ marginTop: 14 }}>{q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={6} h={46} />}</View> : groups.length ? groups.map((g) => (
         <Section key={g.name} title={g.name}>

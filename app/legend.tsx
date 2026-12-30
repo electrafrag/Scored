@@ -9,7 +9,7 @@ import { Glass } from '@/ui/Glass';
 import { Img } from '@/ui/Img';
 import { ProfileHero } from '@/ui/ProfileHero';
 import { Screen } from '@/ui/Screen';
-import { MatchBackdrop, matchBase } from '@/ui/MatchBackdrop';
+import { usePageLook } from '@/ui/pageLook';
 import { useTheme } from '@/theme/theme';
 import { ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { T } from '@/ui/Text';
@@ -26,9 +26,9 @@ export default function LegendScreen() {
     return legend(page);
   }, [title, name]);
   const d = q.data;
-  const theme = useTheme();
+  const look = usePageLook('players');
   return (
-    <Screen back background={matchBase()} behind={<MatchBackdrop height={340} home={theme.colors[0]} away={theme.colors[1]} />}>
+    <Screen back {...look}>
       {!d ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
           <Enter>

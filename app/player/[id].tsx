@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { playerPage, teamPage } from '@/data/espnStats';
 import { byImportance, footballFigures } from '@/data/headline';
-import { MatchBackdrop, matchBase, teamTint } from '@/ui/MatchBackdrop';
+import { teamTint } from '@/ui/MatchBackdrop';
+import { usePageLook } from '@/ui/pageLook';
 import { useTheme } from '@/theme/theme';
 import { togglePlayer, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
@@ -53,6 +54,7 @@ export default function PlayerScreen() {
   const clubId = p?.sport === 'football' ? p.team?.id : undefined;
   const club = useAsync(async () => (clubId ? teamPage('all', clubId) : null), [clubId]);
   const clubData = club.data && club.data.id === clubId ? club.data : undefined;
+  const look = usePageLook('players', [teamTint(clubData ?? {}, theme.colors[0]), teamTint({ color: clubData?.alt }, theme.colors[1])]);
   const [split, setSplit] = useState(0);
   const [metric, setMetric] = useState<string | null>(null);
   const [tab, setTab] = useState<'overview' | 'matches' | 'trophies'>('overview');
@@ -85,8 +87,7 @@ export default function PlayerScreen() {
   return (
     <Screen
       back
-      background={matchBase()}
-      behind={<MatchBackdrop height={340} home={teamTint(clubData ?? {}, theme.colors[0])} away={teamTint({ color: clubData?.alt }, theme.colors[1])} />}
+      {...look}
       right={p ? <FollowButton compact on={following} onPress={() => togglePlayer({ id: Number(id), name: p.name, photo: p.photo, sport, league: sport === 'basketball' ? league : undefined })} /> : undefined}
     >
       {!p ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (

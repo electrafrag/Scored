@@ -5,7 +5,7 @@ import { useMotion } from '@/state/useMotion';
 import { Motion } from '@/theme/look';
 import { ANIMS, AnimStyle, SPEEDS, VIVID, useTheme } from '@/theme/theme';
 import { colors, line, scheme } from '@/theme/tokens';
-import { Scene, StillScene } from './Backdrop';
+import { Scene, Thumb } from './Backdrop';
 import { Chips } from './Chips';
 import { Enter } from './Enter';
 import { Glass } from './Glass';
@@ -30,6 +30,17 @@ function useLoop(ms: number) {
     return () => clearInterval(t);
   }, [ms]);
   return n;
+}
+
+/** Draws a few thumbnails per step, so opening the list never freezes the screen. */
+function Later({ i, children }: { i: number; children: React.ReactNode }) {
+  const [on, setOn] = useState(i < 4);
+  useEffect(() => {
+    if (on) return;
+    const t = setTimeout(() => setOn(true), 60 * Math.floor(i / 2));
+    return () => clearTimeout(t);
+  }, [on, i]);
+  return on ? <>{children}</> : null;
 }
 
 const Bar = ({ w }: { w: `${number}%` }) => <View style={{ height: 9, width: w, borderRadius: 5, backgroundColor: line(0.16) }} />;
@@ -155,12 +166,12 @@ function Studio({ tab }: { tab: Tab }) {
         <View style={{ paddingVertical: 11, borderRadius: 999, alignItems: 'center', backgroundColor: line(0.08) }}><T k="headline" style={{ fontSize: 13 }}>Shuffle</T></View>
       </Press>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
-        {items.map((x) => (
+        {items.map((x, n) => (
           <Press key={x.id} onPress={() => setPicked((p) => ({ ...p, [tab]: x.id }))} style={{ width: '48.5%' }} accessibilityRole="button" accessibilityState={{ selected: x.id === pick }}>
             <View style={{ minHeight: 68, padding: 12, borderRadius: 16, backgroundColor: line(x.id === pick ? 0.13 : 0.06), borderWidth: 1.5, borderColor: x.id === pick ? theme.accent : 'transparent' }}>
               {tab === 'background' ? (
                 <View style={{ height: 76, borderRadius: 10, overflow: 'hidden', marginBottom: 8, backgroundColor: theme.base }}>
-                  <StillScene look={{ key: x.id, anim: x.id === 'still' ? 'drift' : (x.id as AnimStyle), colors: theme.colors, base: theme.base, k: 0.9, speed: 1 }} w={150} h={76} />
+                  <Later i={n}><Thumb anim={x.id as AnimStyle} c1={theme.colors[0]} c2={theme.colors[1]} c3={theme.colors[2]} c4={theme.colors[3]} base={theme.base} w={150} h={76} /></Later>
                 </View>
               ) : null}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

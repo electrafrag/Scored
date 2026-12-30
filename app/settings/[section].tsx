@@ -8,7 +8,7 @@ import { clearEspnCache } from '@/data/espnStats';
 import { checkFollowed, setupNotifications } from '@/services/alerts';
 import { native } from '@/services/native';
 import { checkForUpdate, currentBuild, installUpdate, REPO, UpdateInfo } from '@/services/updater';
-import { Festive, festiveMode, patch, setChristmas, useStore } from '@/state/store';
+import { BlackPage, Festive, festiveMode, patch, setChristmas, useStore } from '@/state/store';
 import { LANGS } from '@/i18n';
 import { useMotion } from '@/state/useMotion';
 import { colors, font, line } from '@/theme/tokens';
@@ -24,12 +24,22 @@ import { SettingsHeader, SettingsId, ThemeGallery } from '@/ui/SettingsKit';
 import { T } from '@/ui/Text';
 import { ThemeEditor } from '@/ui/ThemeEditor';
 
+const BLACK: [BlackPage, string][] = [['matches', 'Match pages'], ['teams', 'Team pages'], ['players', 'Player and driver profiles'], ['competitions', 'Competitions'], ['racing', 'Formula 1 and MotoGP'], ['home', 'Home'], ['scores', 'Scores']];
+
 function Appearance() {
+  const black = useStore((s) => s.black);
+  const [custom, setCustom] = useState(false);
   const appearance = useStore((s) => s.appearance);
   const glass = useStore((s) => s.glass);
   const festive = useStore(festiveMode);
   return (
     <>
+      <Section title="Black pages">
+        <Group>
+          {BLACK.map(([id, label]) => <SettingsRow key={id} label={label} value={black[id]} onValue={(v) => patch({ black: { ...black, [id]: v } })} />)}
+        </Group>
+        <T k="caption" style={{ marginTop: 10, marginHorizontal: 4 }}>On: the page is black with your background at the top, in that club or competition's colours. Off: your background fills the page.</T>
+      </Section>
       <Section title="Themes">
         <ThemeGallery />
       </Section>
@@ -41,9 +51,15 @@ function Appearance() {
         <Chips<'dark' | 'light' | 'system'> items={[{ id: 'dark', label: 'Dark' }, { id: 'light', label: 'Light' }, { id: 'system', label: 'Follow phone' }]} value={appearance} onChange={(v) => patch({ appearance: v })} />
       </Section>
       <Section title="Background">
-        <Glass variant="frost" radius={26} contentStyle={{ padding: 14 }}>
-          <ThemeEditor />
-        </Glass>
+        {custom ? (
+          <Glass variant="frost" radius={26} contentStyle={{ padding: 14 }}>
+            <ThemeEditor />
+          </Glass>
+        ) : (
+          <Group>
+            <SettingsRow label="Colours and animation" detail="Pick your own" onPress={() => setCustom(true)} />
+          </Group>
+        )}
       </Section>
       <Section title="Liquid glass">
         <Chips<'bar' | 'cards' | 'all' | 'off'> items={[{ id: 'bar', label: 'Bar only' }, { id: 'cards', label: 'Main cards' }, { id: 'all', label: 'Everywhere' }, { id: 'off', label: 'Off' }]} value={glass} onChange={(v) => patch({ glass: v })} />

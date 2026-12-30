@@ -7,7 +7,8 @@ import { toggleTeam, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { money, valuesDate } from '@/data/lineupInfo';
 import { Screen } from '@/ui/Screen';
-import { MatchBackdrop, matchBase, teamTint } from '@/ui/MatchBackdrop';
+import { teamTint } from '@/ui/MatchBackdrop';
+import { usePageLook } from '@/ui/pageLook';
 import { useTheme } from '@/theme/theme';
 import { Slide, Tabs } from '@/ui/Tabs';
 import { CountUp, Pop } from '@/ui/Motion';
@@ -83,6 +84,7 @@ export default function TeamScreen() {
   const favTeams = useStore((s) => s.favTeams);
   const q = useAsync(() => teamPage(league, id), [league, id]);
   const t = q.data;
+  const look = usePageLook('teams', [teamTint(t ?? {}, theme.colors[0]), teamTint({ color: t?.alt }, theme.colors[1])]);
   const following = favTeams.some((x) => String(x.id) === String(id));
   const upcoming = (t?.fixtures ?? []).filter((f) => !f.done && (f.live || f.date > Date.now() - 4 * 3600_000));
   const results = (t?.fixtures ?? []).filter((f) => f.done).reverse();
@@ -98,7 +100,7 @@ export default function TeamScreen() {
   const list = tab === 'fixtures' ? upcoming.slice(0, 20) : results.slice(0, 25);
 
   return (
-    <Screen back subtitle={t?.standing} background={matchBase()} behind={<MatchBackdrop height={340} home={teamTint(t ?? {}, theme.colors[0])} away={teamTint({ color: t?.alt }, theme.colors[1])} />} right={t ? <FollowButton compact on={following} onPress={() => toggleTeam({ id, name: t.name, logo: t.logo, source: 'espn', league: t.league })} /> : undefined}>
+    <Screen back subtitle={t?.standing} {...look} right={t ? <FollowButton compact on={following} onPress={() => toggleTeam({ id, name: t.name, logo: t.logo, source: 'espn', league: t.league })} /> : undefined}>
       {!t ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={110} />) : (
         <>
           <Enter>

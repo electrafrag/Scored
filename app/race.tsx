@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { F1_TINT, MOTOGP_TINT, usePageLook } from '@/ui/pageLook';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type Series, races } from '@/data/racing';
@@ -20,6 +21,7 @@ export default function RacePage() {
   const series: Series = p.series === 'motogp' ? 'motogp' : 'f1';
   const year = Number(p.year) || new Date().getFullYear();
   const r = useRouter();
+  const look = usePageLook('racing', series === 'f1' ? F1_TINT : MOTOGP_TINT);
   const cal = useAsync(() => races(series, year), [series, year]);
   const race = cal.data?.find((x) => x.id === p.id);
   const [picked, setPicked] = useState<Tab | null>(null);
@@ -33,7 +35,7 @@ export default function RacePage() {
   ];
   const date = race ? new Date(race.start).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : undefined;
   return (
-    <Screen back title={race?.name ?? 'Race'} subtitle={date} onRefresh={cal.reload}>
+    <Screen back title={race?.name ?? 'Race'} subtitle={date} {...look} onRefresh={cal.reload}>
       {!race ? (
         cal.loading || (!cal.data && !cal.error) ? <SkeletonList rows={4} h={80} /> : cal.error ? <ErrorCard message={cal.error} onRetry={cal.reload} /> : <Empty text="This race is not listed." />
       ) : (

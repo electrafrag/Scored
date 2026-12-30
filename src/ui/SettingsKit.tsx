@@ -8,7 +8,7 @@ import { LANGS } from '@/i18n';
 import { patch, useStore } from '@/state/store';
 import { AnimStyle, ANIMS, useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
-import { StillScene } from './Backdrop';
+import { Thumb } from './Backdrop';
 import { Group, SettingsRow } from './SettingsRow';
 import { Press } from './Press';
 import { T } from './Text';
@@ -85,7 +85,7 @@ export function ThemeGallery() {
             <Press key={t.name} onPress={() => apply(t)} accessibilityState={{ selected: on }}>
               <View style={{ width: 104, borderRadius: 18, overflow: 'hidden', borderWidth: 2, borderColor: on ? theme.accent : line(0.14) }}>
                 <View style={{ width: 100, height: 150, overflow: 'hidden', backgroundColor: '#07060F' }}>
-                  <StillScene look={{ key: t.name, anim: t.anim, colors: [t.c1, t.c2, t.c1, t.c2], base: '#07060F', k: 0.9, speed: 1 }} w={100} h={150} />
+                  <Thumb anim={t.anim} c1={t.c1} c2={t.c2} c3={t.c1} c4={t.c2} base="#07060F" w={100} h={150} />
                 </View>
                 <T k="caption" numberOfLines={1} style={{ padding: 7, textAlign: 'center', color: on ? colors.ink : colors.inkDim }}>{t.name}</T>
               </View>

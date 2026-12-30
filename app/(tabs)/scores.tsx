@@ -9,8 +9,7 @@ import { useAsync } from '@/state/useAsync';
 import { StaleNote } from '@/ui/StaleNote';
 import { Refresh, useScreenPadding } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
-import { MatchBackdrop, matchBase } from '@/ui/MatchBackdrop';
-import { useTheme } from '@/theme/theme';
+import { F1_TINT, MOTOGP_TINT, usePageLook } from '@/ui/pageLook';
 import { SPORTS } from '@/data/types';
 import { Tabs } from '@/ui/Tabs';
 import { Group as Rows, SettingsRow } from '@/ui/SettingsRow';
@@ -33,7 +32,6 @@ export default function Scores() {
   const favTeams = useStore((s) => s.favTeams);
   const pad = useScreenPadding(true);
   const router = useRouter();
-  const theme = useTheme();
   const [offset, setOffset] = useState(0);
   const [liveOnly, setLiveOnly] = useState(false);
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -52,9 +50,11 @@ export default function Scores() {
   const busy = !onlyLive && (list?.length ?? 0) > 24;
   const isOpen = (g: Group, index: number) => open[g.key] ?? (!busy || g.followed || g.mine || index < 3);
 
+  const racing = sport === 'f1' || sport === 'motogp';
+  const look = usePageLook(racing ? 'racing' : 'scores', sport === 'f1' ? F1_TINT : sport === 'motogp' ? MOTOGP_TINT : undefined, 300, { top: -pad.paddingTop, left: -pad.paddingHorizontal });
   const header = (
     <View>
-      <MatchBackdrop home={theme.colors[0]} away={theme.colors[1]} height={300} style={{ top: -pad.paddingTop, left: -pad.paddingHorizontal }} />
+      {look.behind}
       <T k="title" style={{ fontSize: 24, lineHeight: 30 }}>Scores</T>
       <View style={{ marginTop: 10 }}><Tabs items={SPORTS} value={sport} onChange={(s) => patch({ sport: s })} /></View>
       {sport === 'f1' || sport === 'motogp' ? <RacingBlock key={sport} series={sport} /> : sport === 'tennis' ? <TennisBlock /> : (
@@ -80,7 +80,7 @@ export default function Scores() {
 
   return (
     <FlatList
-      style={{ flex: 1, backgroundColor: matchBase() }}
+      style={{ flex: 1, backgroundColor: look.background }}
       contentContainerStyle={pad}
       removeClippedSubviews={false}
       data={teamSport ? groups : []}

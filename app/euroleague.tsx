@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { usePageLook } from '@/ui/pageLook';
 import { Enter } from '@/ui/Enter';
 import { line } from '@/theme/tokens';
 import { View } from 'react-native';
@@ -19,6 +20,7 @@ import { Standings } from '@/ui/Standings';
 type Tab = 'table' | 'results' | 'fixtures';
 
 export default function EuroLeague() {
+  const look = usePageLook('competitions', ['#F47B20', '#8A3A00']);
   const [tab, setTab] = useState<Tab>('table');
   const theme = useTheme();
   const r = useRouter();
@@ -33,7 +35,7 @@ export default function EuroLeague() {
     byDay.set(day, [...(byDay.get(day) ?? []), m]);
   }
   return (
-    <Screen back title="EuroLeague" subtitle={d ? `Season ${d.season}` : undefined} onRefresh={q.reload}>
+    <Screen {...look} back title="EuroLeague" subtitle={d ? `Season ${d.season}` : undefined} onRefresh={q.reload}>
       <View style={{ marginBottom: 10 }}><YearPicker from={2007} to={current} value={year} onChange={setYear} spans /></View>
       <Chips<Tab> items={[{ id: 'table', label: 'Table' }, { id: 'results', label: 'Results' }, { id: 'fixtures', label: 'Fixtures' }]} value={tab} onChange={setTab} />
       <Enter key={tab} style={{ marginTop: 16 }}>

@@ -7,7 +7,8 @@ import type { BoxPlayer, LineupPlayer, Team } from '@/data/types';
 import { useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { Screen, Section } from '@/ui/Screen';
-import { MatchBackdrop, matchBase, teamTint } from '@/ui/MatchBackdrop';
+import { teamTint } from '@/ui/MatchBackdrop';
+import { usePageLook } from '@/ui/pageLook';
 import { Chips } from '@/ui/Chips';
 import { Enter } from '@/ui/Enter';
 import { Glass } from '@/ui/Glass';
@@ -69,6 +70,7 @@ export default function MatchScreen() {
   const q = useAsync(() => loadMatchDetail(id, feed), [id, feed], { pollMs: done ? undefined : 25000 });
   const d = q.data;
   const m = d?.match;
+  const look = usePageLook('matches', m ? [teamTint(m.home, theme.colors[0]), teamTint(m.away, theme.colors[1])] : undefined, 540);
   const st = m ? statusText(m) : null;
   const basketball = m?.sport === 'basketball';
   const big = Math.max(m?.homeScore ?? 0, m?.awayScore ?? 0) >= 100;
@@ -112,8 +114,7 @@ export default function MatchScreen() {
 
   return (
     <Screen back title={m ? m.league || 'Match' : 'Match'} subtitle={m ? new Date(m.kickoff).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : undefined} onRefresh={q.reload}
-      background={matchBase()}
-      behind={m ? <MatchBackdrop home={teamTint(m.home, theme.colors[0])} away={teamTint(m.away, theme.colors[1])} /> : null}
+      {...look}
     >
       {!d || !m ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
