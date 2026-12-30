@@ -45,10 +45,10 @@ export function Launch({ demo }: { demo?: Motion['opening'] }) {
 
   useEffect(() => {
     if (!go || !wordW) return;
-    slide.value = withTiming(1, { duration: 700, easing: glide });
-    line.value = withDelay(420, withTiming(1, { duration: 520, easing: glide }));
-    exit.value = withDelay(1350 + hold, withTiming(1, { duration: 420, easing: Easing.in(Easing.cubic) }));
-    const t = setTimeout(() => setGone(true), 1850 + hold);
+    slide.value = withTiming(1, { duration: 560, easing: glide });
+    line.value = withDelay(330, withTiming(1, { duration: 420, easing: glide }));
+    exit.value = withDelay(1000 + hold, withTiming(1, { duration: 320, easing: Easing.in(Easing.cubic) }));
+    const t = setTimeout(() => setGone(true), 1340 + hold);
     return () => clearTimeout(t);
   }, [go, wordW, slide, line, exit, hold]);
 

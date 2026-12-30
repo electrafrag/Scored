@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleProp, View, ViewStyle } from 'react-native';
+import { DUR, EASE } from '@/theme/motion';
+import { Animated, StyleProp, View, ViewStyle } from 'react-native';
 import { useMotion } from '@/state/useMotion';
 import type { Motion } from '@/theme/look';
 
@@ -18,12 +19,13 @@ export function Enter({ i = 0, children, style, demo, limit = 6 }: Props) {
   const { scale } = motion;
   useEffect(() => {
     if (!run) return v.setValue(1);
-    const a = Animated.timing(v, { toValue: 1, duration: 300 * scale, delay: i * 45 * scale, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    const a = Animated.timing(v, { toValue: 1, duration: DUR.base * scale, delay: i * 35 * scale, easing: EASE, useNativeDriver: true });
     a.start();
     return () => a.stop();
   }, [v, i, run, scale]);
   if (!run) return <View style={style}>{children}</View>;
-  const from = (a: number, b: number) => v.interpolate({ inputRange: [0, 1], outputRange: [a, b] });
+  // the travel towards rest is shortened when subtle motion is chosen
+  const from = (a: number, b: number) => v.interpolate({ inputRange: [0, 1], outputRange: [b + (a - b) * motion.amount, b] });
   const turn = (a: string) => v.interpolate({ inputRange: [0, 1], outputRange: [a, '0deg'] });
   const transform =
     kind === 'rise' ? [{ translateY: from(16, 0) }]

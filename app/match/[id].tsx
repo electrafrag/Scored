@@ -69,7 +69,7 @@ export default function MatchScreen() {
   const [h2h, setH2h] = useState<'form' | 'meetings'>('form');
   const [done, setDone] = useState(false);
   const [picked, setPicked] = useState<LineupPlayer | null>(null);
-  const q = useAsync(() => loadMatchDetail(id, feed), [id, feed], { pollMs: done ? undefined : 25000 });
+  const q = useAsync(() => loadMatchDetail(id, feed), [id, feed], { pollMs: done ? undefined : 25000, keep: `match:${id}` });
   const d = q.data;
   const m = d?.match;
   const st = m ? statusText(m) : null;
@@ -80,7 +80,7 @@ export default function MatchScreen() {
   const shown: Tab = basketball && tab === 'details' ? 'lineups' : tab;
   const slug = !basketball && m?.leagueSlug && m.leagueSlug !== 'all' ? m.leagueSlug : null;
   // the table is only fetched once its tab is opened
-  const table = useAsync(async () => ({ slug, groups: slug && shown === 'standings' ? (await leagueTable(slug)).groups : null }), [slug, shown === 'standings']);
+  const table = useAsync(async () => ({ slug, groups: slug && shown === 'standings' ? (await leagueTable(slug)).groups : null }), [slug, shown === 'standings'], { keep: slug && shown === 'standings' ? `table:${slug}` : undefined });
   const narrow = width < 360;
   const pad = 0;
   const mid = narrow ? 92 : 112;
@@ -275,7 +275,7 @@ export default function MatchScreen() {
           </Slide>
           {picked?.id ? (
             <PlayerSheet league={m.leagueSlug ?? 'all'} event={m.id} teamId={(d.awayLineup?.players.some((p) => p.id === picked.id) ? m.away : m.home).espnId ?? ''} player={picked}
-              onClose={() => setPicked(null)} onProfile={() => { setPicked(null); openPlayer(picked.id); }} />
+              onClose={() => setPicked(null)} onProfile={() => openPlayer(picked.id)} />
           ) : null}
         </>
       )}

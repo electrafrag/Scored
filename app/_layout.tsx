@@ -83,7 +83,7 @@ export default function Root() {
                 headerShown: false,
                 contentStyle: { backgroundColor: 'transparent' },
                 animation: ({ slide: 'slide_from_right', ios: 'ios_from_right', left: 'slide_from_left', bottom: 'slide_from_bottom', rise: 'fade_from_bottom', fade: 'fade', none: 'none' } as const)[motion.transition],
-                animationDuration: 320 * motion.scale,
+                animationDuration: 260 * motion.scale,
               }}
             >
               <Stack.Screen name="(tabs)" options={{ animation: motion.transition === 'none' ? 'none' : 'fade' }} />

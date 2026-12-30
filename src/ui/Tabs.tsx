@@ -4,7 +4,7 @@ import { ScrollView } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useMotion } from '@/state/useMotion';
 import { useTheme } from '@/theme/theme';
-import { colors, line } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 import { Enter } from './Enter';
 import { Glass } from './Glass';
 import { Press } from './Press';

@@ -21,7 +21,7 @@ export default function Profile() {
   const s = useStore((x) => x);
   const unread = s.notices.filter((n) => !n.read).length;
   const theme = useTheme();
-  const dir = useAsync(leagueDirectory, []);
+  const dir = useAsync(leagueDirectory, [], { keep: 'leagues' });
   const competitionName = (slug: string) => dir.data?.find((l) => l.slug === slug)?.name ?? leagueName(slug);
   const competitionLogo = (slug: string) => dir.data?.find((l) => l.slug === slug)?.logo;
 

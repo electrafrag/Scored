@@ -37,7 +37,7 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 
 ## Known issues
 - Release APKs are signed with `keystore/debug.keystore`, which is public. Owner to decide.
-- No automated test suite or lint setup.
+- Tests cover only the data layer (`scripts/unit.mts`); no lint setup.
 - Background alerts cover football only.
 
 ## Performance pass (not measured on a device)
@@ -93,3 +93,11 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 - Match, competition, team, player, legend, NBA, EuroLeague and race pages use `src/ui/Page.tsx`; new detail pages should too.
 - `MatchRow` is the only match list row. Hidden or covered background animations hold still (`src/ui/cover.ts`).
 - Not checked on a device.
+
+## Speed, News, motion and Preferences (2026-12-30)
+- Data: unchanged records keep their identity across polls (`src/data/share.ts`), pages open from memory (`kept.ts`), identical requests are shared and retried once, polling stops on hidden pages, a failed refresh is labelled as saved data.
+- News: ten at a time with next-page image prefetch, duplicates removed, broken images dropped.
+- Motion timings in `src/theme/motion.ts`; one bottom sheet (`src/ui/Sheet.tsx`); opening animation 1.85s -> 1.34s; page transition 320 -> 260ms.
+- Settings > Preferences: spacing (match rows), animation strength, vibration, live update rate, start screen, sports, follows; accent colour under Appearance. All included in backups.
+- Offline tests: `scripts/unit.mts` (run command at the top of the file), 12 passing. Not run on a device; frame rate not measured.
+- API-Sports fetchers in `apisports.ts` are not used by any screen; the key entered in Settings is stored unencrypted.

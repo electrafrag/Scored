@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { tap } from '@/services/haptics';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { PRESETS, ColorMode, Speed, hsl, isHex, useTheme } from '@/theme/theme';
 import { patch, useStore } from '@/state/store';
@@ -50,7 +50,7 @@ export function ThemeEditor() {
   const hexText = draft.of === current ? draft.text : current;
 
   const pick = (c: string) => {
-    Haptics.selectionAsync().catch(() => {});
+    tap();
     patch(editing === 1 ? { color1: c } : { color2: c });
   };
 

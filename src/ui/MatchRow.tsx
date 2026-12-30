@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import React, { memo, useEffect, useRef } from 'react';
+import { Animated, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { Match } from '@/data/types';
 import { Img } from './Img';
@@ -9,6 +9,8 @@ import { colors, line } from '@/theme/tokens';
 import { LiveDot } from './LiveDot';
 import { fitName } from './names';
 import { Beat } from './Motion';
+import { loadMatchDetail } from '@/data/espn';
+import { prime } from '@/data/kept';
 import { Bell, BellRing } from 'lucide-react-native';
 import { toggleReminder } from '@/services/reminders';
 import { useStore } from '@/state/store';
@@ -38,8 +40,21 @@ function Remind({ m }: { m: Match }) {
 }
 
 /** One match, the same on every list in the app. `date` adds the day, for lists that span several. */
-export function MatchRow({ m, last, date }: { m: Match; last?: boolean; date?: boolean }) {
+export const MatchRow = memo(function MatchRow({ m, last, date }: { m: Match; last?: boolean; date?: boolean }) {
   const r = useRouter();
+  const theme = useTheme();
+  const density = useStore((s) => s.density);
+  const flash = useRef(new Animated.Value(0)).current;
+  const goals = (m.homeScore ?? 0) + (m.awayScore ?? 0);
+  const before = useRef({ id: m.id, goals });
+  // a score that moves while you are looking lights the row for a moment (not basketball, which never stops)
+  useEffect(() => {
+    const was = before.current;
+    before.current = { id: m.id, goals };
+    if (was.id !== m.id || goals <= was.goals || m.sport !== 'football') return;
+    flash.setValue(1);
+    Animated.timing(flash, { toValue: 0, duration: 1800, useNativeDriver: true, isInteraction: false }).start();
+  }, [m.id, m.sport, goals, flash]);
   const { width } = useWindowDimensions();
   const open = m.status === 'scheduled' && !m.off && m.kickoff > Date.now();
   const chars = Math.floor((width - (open ? 224 : 180)) / 7.6); // room left beside the time, crest, score and bell
@@ -51,8 +66,15 @@ export function MatchRow({ m, last, date }: { m: Match; last?: boolean; date?: b
   const dim = (win: boolean) => (m.status === 'finished' && !win ? colors.inkDim : colors.ink);
   const small = { fontSize: 11, color: colors.inkDim };
   return (
-    <Press onPress={() => r.push({ pathname: '/match/[id]', params: { id: m.id, feed: m.feed } })} scale={0.985}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 10, borderBottomWidth: last ? 0 : 0.5, borderColor: line(0.08) }}>
+    <Press
+      onPress={() => {
+        prime(`match:${m.id}`, () => loadMatchDetail(m.id, m.feed)); // starts loading while the page slides in
+        r.push({ pathname: '/match/[id]', params: { id: m.id, feed: m.feed } });
+      }}
+      scale={0.985}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: ROOM[density], paddingHorizontal: 10, borderBottomWidth: last ? 0 : 0.5, borderColor: line(0.08) }}>
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.accent, opacity: flash.interpolate({ inputRange: [0, 1], outputRange: [0, 0.28] }) }} />
         <View style={{ width: 56, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 2, borderRightWidth: 0.5, borderColor: line(0.12), marginRight: 12, paddingRight: 6 }}>
           {date ? <T k="caption" numberOfLines={1} style={small}>{new Date(m.kickoff).toLocaleDateString([], { day: '2-digit', month: '2-digit' })}</T> : null}
           <T k="caption" numberOfLines={1} style={{ fontSize: 12, color: st.live ? colors.live : colors.inkDim, fontFamily: 'Inter_600SemiBold' }}>{time}</T>
@@ -76,4 +98,6 @@ export function MatchRow({ m, last, date }: { m: Match; last?: boolean; date?: b
       </View>
     </Press>
   );
-}
+});
+
+const ROOM = { compact: 4, comfortable: 8, roomy: 13 };

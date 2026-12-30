@@ -1,13 +1,9 @@
 import React, { useState } from 'react';
 import { Enter } from '@/ui/Enter';
-import { line } from '@/theme/tokens';
 import { View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { elSeason, elSeasonPage } from '@/data/euroleague';
 import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
-import { Glass } from '@/ui/Glass';
-import { Img } from '@/ui/Img';
 import { LeagueGroup } from '@/ui/LeagueGroup';
 import { Page } from '@/ui/Page';
 import { LeagueHero } from '@/ui/LeagueHero';
@@ -21,10 +17,9 @@ type Tab = 'table' | 'results' | 'fixtures';
 export default function EuroLeague() {
   const [tab, setTab] = useState<Tab>('table');
   const theme = useTheme();
-  const r = useRouter();
   const current = Number(elSeason().slice(1));
   const [year, setYear] = useState(current);
-  const q = useAsync(async () => ({ year, ...(await elSeasonPage(year)) }), [year]);
+  const q = useAsync(async () => ({ year, ...(await elSeasonPage(year)) }), [year], { keep: `euroleague:${year}` });
   const d = q.data?.year === year ? q.data : null;
   // one card per day, so dates are readable
   const byDay = new Map<string, NonNullable<typeof d>['results']>();

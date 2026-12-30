@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import { Bell, Download, ExternalLink, LayoutDashboard, RefreshCw, Trash2 } from 'lucide-react-native';
 import { clearApiCache, requestsRemaining } from '@/data/apisports';
 import { clearEspnCache } from '@/data/espnStats';
+import { forget } from '@/data/kept';
 import { checkFollowed, setupNotifications } from '@/services/alerts';
 import { native } from '@/services/native';
 import { checkForUpdate, currentBuild, installUpdate, REPO, UpdateInfo } from '@/services/updater';
@@ -13,6 +14,8 @@ import { LANGS } from '@/i18n';
 import { useMotion } from '@/state/useMotion';
 import { colors, font, line } from '@/theme/tokens';
 import { AnimationStudio } from '@/ui/AnimationStudio';
+import { Preferences } from '@/ui/Preferences';
+import { AccentPicker } from '@/ui/AccentPicker';
 import { Chips } from '@/ui/Chips';
 import { Enter } from '@/ui/Enter';
 import { Glass } from '@/ui/Glass';
@@ -60,6 +63,9 @@ function Appearance() {
             <SettingsRow label="Colours and animation" detail="Pick your own" onPress={() => setCustom(true)} />
           </Group>
         )}
+      </Section>
+      <Section title="Accent colour">
+        <AccentPicker />
       </Section>
       <Section title="Liquid glass">
         <Chips<'bar' | 'cards' | 'all' | 'off'> items={[{ id: 'bar', label: 'Bar only' }, { id: 'cards', label: 'Main cards' }, { id: 'all', label: 'Everywhere' }, { id: 'off', label: 'Off' }]} value={glass} onChange={(v) => patch({ glass: v })} />
@@ -124,12 +130,12 @@ function Data() {
   return (
     <>
       <Group>
-        <SettingsRow Icon={Trash2} label="Clear saved data" detail="Removes cached scores and tables. Follows and settings stay." onPress={async () => { await clearApiCache(); await clearEspnCache(); setMsg('Saved data cleared'); }} />
+        <SettingsRow Icon={Trash2} label="Clear saved data" detail="Removes cached scores and tables. Follows and settings stay." onPress={async () => { await clearApiCache(); await clearEspnCache(); forget(); setMsg('Saved data cleared'); }} />
       </Group>
       <Section title="API-Sports key (optional)">
         <TextInput value={key} onChangeText={setKey} placeholder="Paste key" placeholderTextColor={colors.inkFaint} autoCapitalize="none" autoCorrect={false} secureTextEntry style={{ color: colors.ink, fontFamily: font.medium, fontSize: 14, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, backgroundColor: line(0.07), marginBottom: 10 }} />
         <Group>
-          <SettingsRow label="Save key" detail="Scores work without one" onPress={() => { patch({ apiKey: key.trim() }); setMsg('Key saved'); }} />
+          <SettingsRow label="Save key" detail="No screen needs it at the moment" onPress={() => { patch({ apiKey: key.trim() }); setMsg('Key saved'); }} />
           <SettingsRow label="Requests left today" onPress={async () => setMsg(`${(await requestsRemaining().catch(() => null)) ?? 'Unknown'} requests left`)} />
         </Group>
       </Section>
@@ -201,6 +207,7 @@ function Language() {
 }
 
 const SECTIONS: Record<string, [string, React.ComponentType]> = {
+  general: ['Preferences', Preferences],
   language: ['Language', Language],
   appearance: ['Appearance', Appearance],
   cards: ['Card styles', CardStyles],

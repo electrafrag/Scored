@@ -48,7 +48,7 @@ export default function PlayerScreen() {
   const r = useRouter();
   const theme = useTheme();
   const favs = useStore((s) => s.favPlayers);
-  const q = useAsync(() => playerPage(id, sport, league), [id, sport, league]);
+  const q = useAsync(() => playerPage(id, sport, league), [id, sport, league], { keep: `player:${sport}:${id}` });
   const p = q.data;
   // the club's squad list carries appearances, which the player feed often leaves out
   const clubId = p?.sport === 'football' ? p.team?.id : undefined;

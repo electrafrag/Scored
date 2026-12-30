@@ -83,7 +83,7 @@ function Competitions({ items, followed, onOpen }: { items: LeagueInfo[]; follow
 /** Followed first, then the big ones. */
 function useCompetitions() {
   const followed = useStore((s) => s.favLeagues);
-  const dir = useAsync(leagueDirectory, []);
+  const dir = useAsync(leagueDirectory, [], { keep: 'leagues' });
   const list = useMemo(() => {
     const rank = (l: LeagueInfo) => (followed.includes(l.slug) ? 0 : TOP_FOOTBALL.includes(l.slug) ? 1 : 2);
     const pos = (l: LeagueInfo) => (TOP_FOOTBALL.indexOf(l.slug) + 1 || 999);
@@ -97,7 +97,7 @@ const Browse = memo(function Browse({ hidden }: { hidden: boolean }) {
   const theme = useTheme();
   const sport = useStore((s) => (s.sport === 'basketball' ? 'basketball' : 'football'));
   const { dir, followed, list: competitions } = useCompetitions();
-  const teams = useAsync(popularTeams, []);
+  const teams = useAsync(popularTeams, [], { keep: 'popular-teams' });
   const players = useAsync(() => featuredPlayers(sport), [sport]);
   const [count, setCount] = useState(6);
   const stage = useStaged(4); // one section at a time, so opening the tab never stalls

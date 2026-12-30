@@ -20,7 +20,7 @@ export default function RacePage() {
   const series: Series = p.series === 'motogp' ? 'motogp' : 'f1';
   const year = Number(p.year) || new Date().getFullYear();
   const r = useRouter();
-  const cal = useAsync(() => races(series, year), [series, year]);
+  const cal = useAsync(() => races(series, year), [series, year], { keep: `races:${series}:${year}` });
   const race = cal.data?.find((x) => x.id === p.id);
   const [picked, setPicked] = useState<Tab | null>(null);
   const tab: Tab = picked ?? (race?.done ? 'results' : 'circuit');

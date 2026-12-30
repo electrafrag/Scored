@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo, useRef } from 'react';
 import { View } from 'react-native';
 import { ChevronDown, ChevronRight, ChevronUp, Star } from 'lucide-react-native';
 import type { Match } from '@/data/types';
@@ -25,9 +25,11 @@ type Props = {
   date?: boolean; // show each match's day in its row
 };
 
-export function LeagueGroup({ title, logo, items, i = 0, live = 0, collapsed, onToggle, followed, onFollow, onOpen, date }: Props) {
+export const LeagueGroup = memo(function LeagueGroup({ title, logo, items, i = 0, live = 0, collapsed, onToggle, followed, onFollow, onOpen, date }: Props) {
   const theme = useTheme();
   const tap = onOpen ?? onToggle;
+  const toggled = useRef(false); // only a group you open yourself animates
+  if (collapsed) toggled.current = true;
   const name = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingLeft: 14 }}>
       {logo !== undefined ? <Img uri={logo} size={24} label={title} /> : null}
@@ -55,9 +57,20 @@ export function LeagueGroup({ title, logo, items, i = 0, live = 0, collapsed, on
   const body = (
     <Glass kind="match" variant="frost" radius={22}>
       {head}
-      {collapsed ? null : items.map((m, n) => <MatchRow key={m.id} m={m} date={date} last={n === items.length - 1} />)}
+      {collapsed ? null : (
+        <Enter demo={toggled.current ? 'fade' : 'off'}>
+          {items.map((m, n) => <MatchRow key={m.id} m={m} date={date} last={n === items.length - 1} />)}
+        </Enter>
+      )}
     </Glass>
   );
   // Only the first few groups animate in; the rest appear as they are scrolled to.
   return i < 6 ? <Enter i={i} style={{ marginBottom: 10 }}>{body}</Enter> : <View style={{ marginBottom: 10 }}>{body}</View>;
+}, unchanged);
+
+/** The handlers are rebuilt on every render of a list, so they are compared by presence only. */
+function unchanged(a: Props, b: Props) {
+  return a.title === b.title && a.logo === b.logo && a.i === b.i && a.live === b.live && a.date === b.date && a.collapsed === b.collapsed && a.followed === b.followed
+    && !a.onToggle === !b.onToggle && !a.onFollow === !b.onFollow && !a.onOpen === !b.onOpen
+    && a.items.length === b.items.length && a.items.every((m, n) => m === b.items[n]);
 }

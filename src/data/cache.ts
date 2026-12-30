@@ -1,4 +1,5 @@
 import { AsyncStorage } from './storage';
+import { setOfflineSince } from './offline';
 
 /** Memory + disk cache shared by the data layer. Keys start with `espn:` so "Clear cache" removes them. */
 type Rec<T> = { t: number; v: T };
@@ -66,7 +67,10 @@ export async function cached<T>(key: string, ttl: number, load: () => Promise<T>
   try {
     return await run;
   } catch (e) {
-    if (old) return old.v;
+    if (old) {
+      setOfflineSince(old.t); // say it is a saved copy rather than pass it off as current
+      return old.v;
+    }
     throw e;
   }
 }

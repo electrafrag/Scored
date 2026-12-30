@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, View } from 'react-native';
+import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useMotion } from '@/state/useMotion';
+import { DUR } from '@/theme/motion';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Gesture, GestureDetector, ScrollView as Sideways } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,34 +18,56 @@ import { T } from './Text';
 
 export type PageTab<V extends string> = { id: V; label: string };
 
+const CURVE = Easing.bezier(0.22, 1, 0.36, 1);
+
 /** The section bar every detail page shares: plain words with a line under the chosen one. */
 export function PageTabs<V extends string>({ items, value, onChange }: { items: PageTab<V>[]; value: V; onChange: (v: V) => void }) {
   const theme = useTheme();
   const scroller = useRef<React.ComponentRef<typeof Sideways>>(null);
-  const spots = useRef<Partial<Record<V, number>>>({});
-  // keeps the chosen section in view, whether it was tapped or swiped to
+  const spots = useRef<Partial<Record<V, { x: number; width: number }>>>({});
+  const [measured, setMeasured] = useState(0);
+  const { reduced, scale } = useMotion();
+  const x = useSharedValue(0);
+  const w = useSharedValue(0);
+
+  // the underline travels to the chosen section, and the bar keeps it in view, tapped or swiped to
   useEffect(() => {
-    scroller.current?.scrollTo({ x: Math.max(0, (spots.current[value] ?? 0) - 90), animated: true });
-  }, [value]);
+    const at = spots.current[value];
+    if (!at) return;
+    const go = (to: number) => (reduced || w.value === 0 ? to : withTiming(to, { duration: DUR.base * scale, easing: CURVE }));
+    x.value = go(at.x + 12);
+    w.value = go(at.width - 24);
+    scroller.current?.scrollTo({ x: Math.max(0, at.x - 90), animated: !reduced });
+  }, [value, measured, reduced, scale, x, w]);
+  const bar = useAnimatedStyle(() => ({ width: w.value, transform: [{ translateX: x.value }] }));
+
   return (
     <Sideways ref={scroller} horizontal showsHorizontalScrollIndicator={false} style={{ borderBottomWidth: 0.5, borderColor: line(0.12) }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 8 }}>
-      {items.map((it) => {
-        const on = it.id === value;
-        return (
-          <View key={it.id} style={{ flexGrow: 1 }} onLayout={(e) => { spots.current[it.id] = e.nativeEvent.layout.x; }}>
-            <Press
-              onPress={() => onChange(it.id)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
+      <View style={{ flexDirection: 'row', flexGrow: 1 }}>
+        {items.map((it) => {
+          const on = it.id === value;
+          return (
+            <View
+              key={it.id}
+              style={{ flexGrow: 1 }}
+              onLayout={(e) => {
+                const { x: at, width } = e.nativeEvent.layout;
+                const old = spots.current[it.id];
+                if (old && old.x === at && old.width === width) return;
+                spots.current[it.id] = { x: at, width };
+                setMeasured((n) => n + 1);
+              }}
             >
-              <View style={{ alignItems: 'center', paddingHorizontal: 12, paddingTop: 12 }}>
-                <T k="headline" numberOfLines={1} style={{ fontSize: 13.5, color: on ? colors.ink : colors.inkDim }}>{it.label}</T>
-                <View style={{ alignSelf: 'stretch', height: 3, marginTop: 9, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: on ? theme.accent : 'transparent' }} />
-              </View>
-            </Press>
-          </View>
-        );
-      })}
+              <Press onPress={() => onChange(it.id)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                <View style={{ alignItems: 'center', paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12 }}>
+                  <T k="headline" numberOfLines={1} style={{ fontSize: 13.5, color: on ? colors.ink : colors.inkDim }}>{it.label}</T>
+                </View>
+              </Press>
+            </View>
+          );
+        })}
+        <Reanimated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, bottom: 0, height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: theme.accent }, bar]} />
+      </View>
     </Sideways>
   );
 }

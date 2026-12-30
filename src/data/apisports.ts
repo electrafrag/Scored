@@ -1,4 +1,4 @@
-import { HttpError, getJson } from './http';
+import { HttpError } from './http';
 import { AsyncStorage, readJson, writeJson } from './storage';
 import type { Fetched, Team, TableGroup } from './types';
 

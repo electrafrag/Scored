@@ -10,6 +10,7 @@ export function useMotion() {
   const reduced = m.reduce === 'on' || (m.reduce === 'system' && system);
   return {
     reduced,
+    amount: m.intensity === 'subtle' ? 0.4 : 1, // how far things travel
     scale: SCALE[m.speed],
     press: reduced ? ('off' as const) : m.press,
     entrance: reduced ? ('off' as const) : m.entrance,

@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '@/theme/theme';
-import { colors, line } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 import { Glass } from './Glass';
 import { Press } from './Press';
+import { Sheet } from './Sheet';
 import { T } from './Text';
 
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -33,13 +34,9 @@ function Month({ offset, onPick, onClose }: { offset: number; onPick: (n: number
     </Press>
   );
   return (
-    <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }} onPress={onClose} accessibilityLabel="Close" />
-      <View style={{ backgroundColor: colors.sheet, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 16, paddingBottom: 34 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingBottom: 8 }}>
-              <T k="title">Choose a date</T>
-              <Press onPress={onClose} accessibilityLabel="Close" hitSlop={10}><X size={22} color={colors.inkDim} /></Press>
-            </View>
+    <Sheet title="Choose a date" onClose={onClose}>
+      {(close) => (
+        <View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               {arrow(-1)}
               <T k="title" style={{ fontSize: 18 }}>{month.toLocaleDateString([], { month: 'long', year: 'numeric' })}</T>
@@ -55,7 +52,7 @@ function Month({ offset, onPick, onClose }: { offset: number; onPick: (n: number
                 return (
                   <View key={i} style={{ width: `${100 / 7}%`, aspectRatio: 1, padding: 2 }}>
                     {o === null ? null : (
-                      <Press onPress={() => { onPick(o); onClose(); }} scale={0.85} style={{ flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.accent : 'transparent', borderWidth: o === 0 && !on ? 1 : 0, borderColor: theme.accentSoft }}>
+                      <Press onPress={() => { onPick(o); close(); }} scale={0.85} style={{ flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.accent : 'transparent', borderWidth: o === 0 && !on ? 1 : 0, borderColor: theme.accentSoft }}>
                         <T k="headline" style={{ fontSize: 14, color: on ? '#fff' : colors.inkDim }}>{n}</T>
                       </Press>
                     )}
@@ -63,11 +60,12 @@ function Month({ offset, onPick, onClose }: { offset: number; onPick: (n: number
                 );
               })}
             </Animated.View>
-            <Press onPress={() => { onPick(0); onClose(); }} style={{ alignSelf: 'center', padding: 10 }}>
+            <Press onPress={() => { onPick(0); close(); }} style={{ alignSelf: 'center', padding: 10 }}>
               <T k="headline" style={{ color: theme.accentSoft, fontSize: 14 }}>Jump to today</T>
             </Press>
-      </View>
-    </Modal>
+        </View>
+      )}
+    </Sheet>
   );
 }
 
@@ -115,9 +113,9 @@ export function DateStrip({ offset, onChange }: { offset: number; onChange: (n: 
         </ScrollView>
       </Glass>
       <Press onPress={() => setOpen(true)} accessibilityLabel="Open calendar">
-        <View style={{ width: 46, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: line(0.07) }}>
+        <Glass variant="flat" radius={23} style={{ width: 46, height: 58 }} contentStyle={{ height: 58, alignItems: 'center', justifyContent: 'center' }}>
           <CalendarDays size={20} color={colors.ink} />
-        </View>
+        </Glass>
       </Press>
       {open ? <Month offset={offset} onPick={onChange} onClose={() => setOpen(false)} /> : null}
     </View>

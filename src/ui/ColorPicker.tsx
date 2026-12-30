@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { tap } from '@/services/haptics';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { hexToHsv, Hsv, hsvToHex } from '@/theme/color';
@@ -43,7 +43,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
       const next = latest.current;
       setState((s) => ({ of: next, hsv: s.hsv }));
       onChange(next);
-      Haptics.selectionAsync().catch(() => {});
+      tap();
     }, 0);
   };
   const [typed, setTyped] = useState<string | null>(null);

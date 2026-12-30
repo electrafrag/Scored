@@ -28,6 +28,7 @@ export type Motion = {
   opening: (typeof OPENINGS)[number];
   tabs: boolean;
   shimmer: boolean;
+  intensity: 'full' | 'subtle';
 };
 
 export type SectionId = 'live' | 'discover' | 'mine' | 'upcoming' | 'headlines';
@@ -44,7 +45,7 @@ export const CARD_KINDS: { id: CardKind; label: string }[] = [
 export const SECTION_LABEL: Record<SectionId, string> = { live: 'Live now', discover: 'Discover', mine: 'Your teams', upcoming: 'Coming up today', headlines: 'Headlines' };
 
 export const SURFACE: Surface = { style: 'auto', strength: 'medium', blur: 'light', corners: 'default', border: 'auto', shadow: 'none', color: null, padding: 'default', contrast: 'normal' };
-export const MOTION: Motion = { speed: 'normal', reduce: 'system', transition: 'slide', press: 'shrink', entrance: 'rise', opening: 'reveal', tabs: true, shimmer: true };
+export const MOTION: Motion = { speed: 'normal', reduce: 'system', transition: 'slide', press: 'shrink', entrance: 'rise', opening: 'reveal', tabs: true, shimmer: true, intensity: 'full' };
 export const HOME: HomeLayout = { sections: (['live', 'discover', 'mine', 'upcoming', 'headlines'] as const).map((id) => ({ id, hidden: false })), headlines: 5, liveSize: 'large' };
 
 /** A card's own settings win over the global ones, field by field. */
@@ -97,6 +98,7 @@ export function cleanMotion(v: unknown): Motion {
     opening: oneOf(o.opening, OPENINGS, MOTION.opening),
     tabs: typeof o.tabs === 'boolean' ? o.tabs : true,
     shimmer: typeof o.shimmer === 'boolean' ? o.shimmer : true,
+    intensity: oneOf(o.intensity, ['full', 'subtle'] as const, MOTION.intensity),
   };
 }
 

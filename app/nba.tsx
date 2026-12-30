@@ -28,7 +28,7 @@ export default function Nba() {
   const d = new Date();
   const current = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
   const [year, setYear] = useState(current);
-  const q = useAsync(async () => ({ year, groups: await standings(year) }), [year]);
+  const q = useAsync(async () => ({ year, groups: await standings(year) }), [year], { keep: `nba:${year}` });
   const groups = q.data?.year === year ? q.data.groups : null;
   return (
     <Page

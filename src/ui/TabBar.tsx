@@ -3,7 +3,7 @@ import { Animated as RNAnimated, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
 import { Home, Goal, Radio, Search, Newspaper, User } from 'lucide-react-native';
-import * as Haptics from 'expo-haptics';
+import { tap } from '@/services/haptics';
 import { Glass } from './Glass';
 import { Press } from './Press';
 import { T } from './Text';
@@ -60,7 +60,7 @@ export function TabBar({ state, emitter, navigateToTab, position }: MaterialTopT
               onPress={() => {
                 const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (state.index !== i && !e.defaultPrevented) {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                  tap('light');
                   navigateToTab(route.key);
                 }
               }}

@@ -71,13 +71,14 @@ export default function Home() {
   const feed = sport === 'basketball' ? 'basketball' : 'football';
   const focused = useIsFocused();
   const q = useAsync(async () => ({ feed, list: await matchesFor(feed, new Date()) }), [feed], {
-    pollMs: focused ? 45000 : undefined, // only the screen you are looking at keeps refreshing
+    pollMs: 45000,
+    keep: `home:${feed}`,
     saved: async () => {
       const list = await savedMatches(feed);
       return list?.length ? { feed, list } : null;
     },
   });
-  const news = useAsync(() => newsFor(sport), [sport]);
+  const news = useAsync(() => newsFor(sport), [sport], { keep: `news:${sport}` });
   const all = q.data?.feed === feed ? q.data.list : null;
 
   const { live, mine, upcoming } = useMemo(() => {
@@ -158,6 +159,7 @@ export default function Home() {
         <View style={{ marginTop: 24 }}>{q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={110} />}</View>
       ) : (
         <>
+          <StaleNote error={q.error} />
           {sections.map((id) => <React.Fragment key={id}>{blocks[id]}</React.Fragment>)}
           {!live.length && !mine.length && !upcoming.length && (
             <Section title="Today" right={allScores}>

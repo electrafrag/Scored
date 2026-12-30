@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useIsFocused } from 'expo-router';
 import { matchesFor } from '@/data/espn';
 import { Group, groupMatches, isLive } from '@/data/order';
 import { patch, toggleLeague, useStore } from '@/state/store';
@@ -10,12 +9,11 @@ import { StaleNote } from '@/ui/StaleNote';
 import { Refresh, useScreenPadding } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
 import { F1_TINT, MOTOGP_TINT, usePageLook } from '@/ui/pageLook';
-import { SPORTS } from '@/data/types';
+import { useSports } from '@/state/useSports';
 import { Tabs } from '@/ui/Tabs';
 import { Group as Rows, SettingsRow } from '@/ui/SettingsRow';
 import { LeagueGroup } from '@/ui/LeagueGroup';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
-import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { DateStrip, dayAt } from '@/ui/DateStrip';
 import { RacingBlock } from '@/ui/RacingBlock';
@@ -32,15 +30,15 @@ export default function Scores() {
   const favTeams = useStore((s) => s.favTeams);
   const pad = useScreenPadding(true);
   const router = useRouter();
+  const sports = useSports();
   const [offset, setOffset] = useState(0);
   const [liveOnly, setLiveOnly] = useState(false);
   const [open, setOpen] = useState<Record<string, boolean>>({});
 
   const teamSport = sport === 'football' || sport === 'basketball';
   const day = useMemo(() => dayAt(offset), [offset]);
-  const focused = useIsFocused();
   const want = `${sport}:${day.getTime()}`;
-  const q = useAsync(async () => ({ key: `${sport}:${day.getTime()}`, list: await matchesFor(sport, day) }), [sport, day.getTime()], { pollMs: offset === 0 && focused ? 30000 : undefined });
+  const q = useAsync(async () => ({ key: `${sport}:${day.getTime()}`, list: await matchesFor(sport, day) }), [sport, day.getTime()], { pollMs: offset === 0 ? 30000 : undefined, keep: `day:${sport}:${day.getTime()}` });
   const list = q.data?.key === want ? q.data.list : null; // never show another day's matches while loading
   const liveCount = (list ?? []).filter(isLive).length;
   const onlyLive = liveOnly && liveCount > 0;
@@ -56,7 +54,7 @@ export default function Scores() {
     <View>
       {look.behind}
       <T k="title" style={{ fontSize: 24, lineHeight: 30 }}>Scores</T>
-      <View style={{ marginTop: 10 }}><Tabs items={SPORTS} value={sport} onChange={(s) => patch({ sport: s })} /></View>
+      <View style={{ marginTop: 10 }}><Tabs items={sports} value={sport} onChange={(s) => patch({ sport: s })} /></View>
       {sport === 'f1' || sport === 'motogp' ? <RacingBlock key={sport} series={sport} /> : sport === 'tennis' ? <TennisBlock /> : (
         <>
           {sport === 'basketball' ? (

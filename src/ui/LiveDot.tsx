@@ -1,14 +1,12 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
+import { makeLoop } from './loop';
 import { Animated, View } from 'react-native';
 import { colors } from '@/theme/tokens';
 
+const usePulse = makeLoop((v) => Animated.timing(v, { toValue: 1, duration: 1100, useNativeDriver: true, isInteraction: false }));
+
 export function LiveDot() {
-  const p = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const a = Animated.loop(Animated.timing(p, { toValue: 1, duration: 1100, useNativeDriver: true, isInteraction: false }));
-    a.start();
-    return () => a.stop();
-  }, [p]);
+  const p = usePulse();
   const opacity = p.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] });
   const scale = p.interpolate({ inputRange: [0, 1], outputRange: [1, 2.8] });
   return (

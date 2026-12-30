@@ -81,7 +81,7 @@ export default function TeamScreen() {
   const theme = useTheme();
   const [tab, setTab] = useState<Tab>('overview');
   const favTeams = useStore((s) => s.favTeams);
-  const q = useAsync(() => teamPage(league, id), [league, id]);
+  const q = useAsync(() => teamPage(league, id), [league, id], { keep: `team:${league}:${id}` });
   const t = q.data;
   const following = favTeams.some((x) => String(x.id) === String(id));
   const upcoming = (t?.fixtures ?? []).filter((f) => !f.done && (f.live || f.date > Date.now() - 4 * 3600_000));

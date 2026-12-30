@@ -4,7 +4,7 @@ import { LONG_SHOT_HIT } from '@/ui/LongShot';
 import { Beat, CountUp, Pop } from '@/ui/Motion';
 import { Animated, Easing, Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import { tap } from '@/services/haptics';
 import { PACKS, Question, daily, draw, judge, packQuestions, questions as allQuestions } from '@/data/scorium';
 import { SPORTS } from '@/data/types';
 import { readJson, writeJson } from '@/data/storage';
@@ -178,8 +178,8 @@ export default function Scorium() {
         void writeJson(STREAK, s);
       }
     }
-    setTimeout(() => Haptics.notificationAsync(points ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => {}), points >= 90 ? LONG_SHOT_HIT : 1500);
-    if (points >= 90) setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}), LONG_SHOT_HIT + 160);
+    setTimeout(() => tap(points ? 'success' : 'error'), points >= 90 ? LONG_SHOT_HIT : 1500);
+    if (points >= 90) setTimeout(() => tap('heavy'), LONG_SHOT_HIT + 160);
   }, [question, game, turns, streak]);
 
   // three seconds to read the question, then the clock; both stop while another tab is showing

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { ArrowDown, ArrowUp, CircleDot, Square, XCircle } from 'lucide-react-native';
 import type { Extra, FormGame, Price, TimelineEvent } from '@/data/matchExtra';
 import { playerMatchStats, rate } from '@/data/lineupInfo';
@@ -12,6 +12,7 @@ import { Glass } from './Glass';
 import { Img, PlayerImg } from './Img';
 import { Press } from './Press';
 import { Section } from './Screen';
+import { Sheet } from './Sheet';
 import { Empty } from './Skeleton';
 import { T } from './Text';
 import { Fill } from './Motion';
@@ -307,18 +308,23 @@ export function PlayerSheet({ league, event, teamId, player, onClose, onProfile 
   const s = q.data;
   const rating = s ? rate(s, player.pos) : undefined;
   return (
-    <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
-        <Pressable style={{ maxHeight: '78%', backgroundColor: theme.base, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderWidth: 1, borderColor: line(0.16), padding: 18, paddingBottom: 30 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-            <PlayerImg name={player.name} direct={player.photo} size={52} />
-            <View style={{ flex: 1 }}>
-              <T k="title" numberOfLines={1} style={{ fontSize: 18 }}>{player.name}</T>
-              <T k="caption">{[player.number ? `#${player.number}` : '', player.pos].filter(Boolean).join(' · ')}</T>
-            </View>
-            {rating ? <View style={{ alignItems: 'center' }}><T k="num" style={{ fontSize: 24 }}>{rating.toFixed(1)}</T><T k="caption" style={{ fontSize: 9 }}>Scored est.</T></View> : null}
+    <Sheet
+      onClose={onClose}
+      color={theme.base}
+      head={
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <PlayerImg name={player.name} direct={player.photo} size={52} />
+          <View style={{ flex: 1 }}>
+            <T k="title" numberOfLines={1} style={{ fontSize: 18 }}>{player.name}</T>
+            <T k="caption">{[player.number ? `#${player.number}` : '', player.pos].filter(Boolean).join(' · ')}</T>
           </View>
-          <ScrollView showsVerticalScrollIndicator={false}>
+          {rating ? <View style={{ alignItems: 'center' }}><T k="num" style={{ fontSize: 24 }}>{rating.toFixed(1)}</T><T k="caption" style={{ fontSize: 9 }}>Scored est.</T></View> : null}
+        </View>
+      }
+    >
+      {(close) => (
+        <>
+          <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>
             {!s ? <T k="caption">{q.loading ? 'Loading...' : 'No match numbers for this player.'}</T> : PLAYER_STATS.filter(([k]) => s[k] != null && (s[k] !== 0 || k === 'minutes')).map(([k, label]) => (
               <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 9, borderBottomWidth: 0.5, borderColor: line(0.08) }}>
                 <T k="caption">{label}</T>
@@ -326,11 +332,11 @@ export function PlayerSheet({ league, event, teamId, player, onClose, onProfile 
               </View>
             ))}
           </ScrollView>
-          <Press onPress={onProfile} style={{ marginTop: 14, alignSelf: 'center', padding: 8 }}>
+          <Press onPress={() => close(onProfile)} style={{ marginTop: 14, alignSelf: 'center', padding: 8 }}>
             <T k="headline" style={{ color: theme.accentSoft }}>Full profile</T>
           </Press>
-        </Pressable>
-      </Pressable>
-    </Modal>
+        </>
+      )}
+    </Sheet>
   );
 }

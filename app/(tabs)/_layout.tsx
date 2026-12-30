@@ -1,14 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
+import { usePathname, useRouter } from 'expo-router';
 import { TopTabs } from 'expo-router/js-top-tabs';
 import { useMotion } from '@/state/useMotion';
+import { getState } from '@/state/store';
 import { TabBar } from '@/ui/TabBar';
 import { SwipePage } from '@/ui/SwipePage';
+
+// the chosen start screen applies to a fresh launch only, never to a link or notification that opened a page
+let started = false;
 
 /** A native pager: pages follow the finger, and the bar's highlight slides along with them. */
 export default function TabsLayout() {
   const { width } = useWindowDimensions();
   const motion = useMotion();
+  const router = useRouter();
+  const path = usePathname();
+  useEffect(() => {
+    if (started) return;
+    started = true;
+    const to = getState().startTab;
+    if (to !== 'index' && path === '/') router.navigate(`/${to}` as never);
+  }, [path, router]);
   // Only Home and its neighbour are built at first, so launch stays quick; the rest follow once it has finished.
   const [distance, setDistance] = useState(1);
   useEffect(() => {

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Bell, Database, Globe, Info, Layers, LayoutDashboard, Palette, Shuffle, Square, Wind } from 'lucide-react-native';
+import { Bell, Database, Globe, Info, Layers, LayoutDashboard, Palette, Shuffle, SlidersHorizontal, Square, Wind } from 'lucide-react-native';
 import { LANGS } from '@/i18n';
 import { patch, useStore } from '@/state/store';
 import { AnimStyle, ANIMS, useTheme } from '@/theme/theme';
@@ -14,6 +14,7 @@ import { Press } from './Press';
 import { T } from './Text';
 
 export const SETTINGS = {
+  general: { label: 'Preferences', about: 'Sports, spacing, vibration and live updates', Icon: SlidersHorizontal },
   appearance: { label: 'Appearance', about: 'Themes, colours and backgrounds', Icon: Palette },
   cards: { label: 'Card styles', about: 'Material, shape and depth of every card', Icon: Square },
   motion: { label: 'Animations', about: 'How things move, with live previews', Icon: Wind },

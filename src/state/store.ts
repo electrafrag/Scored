@@ -45,6 +45,12 @@ export type State = {
   beforeXmas: Partial<State> | null; // what to go back to; set while the Christmas theme is on
   xmasOffered: boolean;
   lang: string;
+  haptics: 'full' | 'light' | 'off';
+  density: 'compact' | 'comfortable' | 'roomy';
+  refresh: 'fast' | 'normal' | 'saver' | 'off';
+  accent: string | null; // null follows the background colours
+  sports: Sport[]; // the sports shown, in order; empty means all
+  startTab: 'index' | 'scores' | 'news';
   predictions: Record<string, Prediction>;
   reminders: Record<string, string>; // match id to the scheduled notification
   liveAlerts: boolean; // alerts that keep coming while the app is closed (Android)
@@ -81,6 +87,12 @@ const initial: State = {
   beforeXmas: null,
   xmasOffered: false,
   lang: 'en',
+  haptics: 'full',
+  density: 'comfortable',
+  refresh: 'normal',
+  accent: null,
+  sports: [],
+  startTab: 'index',
   predictions: {},
   reminders: {},
   liveAlerts: false,
@@ -121,6 +133,11 @@ export async function hydrate() {
     home: cleanHome(state.home),
     layouts: cleanLayouts(state.layouts),
     presets: Array.isArray(state.presets) ? state.presets : [],
+    haptics: ['full', 'light', 'off'].includes(state.haptics) ? state.haptics : 'full',
+    density: ['compact', 'comfortable', 'roomy'].includes(state.density) ? state.density : 'comfortable',
+    refresh: ['fast', 'normal', 'saver', 'off'].includes(state.refresh) ? state.refresh : 'normal',
+    startTab: ['index', 'scores', 'news'].includes(state.startTab) ? state.startTab : 'index',
+    sports: Array.isArray(state.sports) ? state.sports : [],
   };
   if (state.apiKey) setApiKey(state.apiKey);
   emit();

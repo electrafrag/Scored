@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
-import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 import { Press } from './Press';
 import { Glass } from './Glass';
+import { Sheet } from './Sheet';
 import { T } from './Text';
 
 /** Season selector: step one season either way, or open the full list by decade. `spans` shows 2025-26 style. */
@@ -41,20 +42,16 @@ export function YearPicker({ from, to, value, onChange, spans }: { from: number;
         </Press>
         {step(1)}
       </View>
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }} onPress={() => setOpen(false)} accessibilityLabel="Close" />
-        <View style={{ maxHeight: '68%', backgroundColor: colors.sheet, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 6 }}>
-            <T k="title">Choose a season</T>
-            <Press onPress={() => setOpen(false)} accessibilityLabel="Close" hitSlop={10}><X size={22} color={colors.inkDim} /></Press>
-          </View>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 36 }}>
+      {open ? (
+      <Sheet title="Choose a season" onClose={() => setOpen(false)}>
+        {(close) => (
+          <ScrollView contentContainerStyle={{ paddingBottom: 12 }} style={{ flexShrink: 1 }}>
             {[...decades].map(([d, list]) => (
               <View key={d} style={{ marginTop: 14 }}>
                 <T k="caption" style={{ marginBottom: 8 }}>{d}s</T>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {list.map((y) => (
-                    <Pressable key={y} onPress={() => { onChange(y); setOpen(false); }} accessibilityState={{ selected: y === value }} style={{ width: '23%', paddingVertical: 12, borderRadius: 12, alignItems: 'center', backgroundColor: y === value ? theme.accentFill : line(0.07) }}>
+                    <Pressable key={y} onPress={() => { close(() => onChange(y)); }} accessibilityState={{ selected: y === value }} style={{ width: '23%', paddingVertical: 12, borderRadius: 12, alignItems: 'center', backgroundColor: y === value ? theme.accentFill : line(0.07) }}>
                       <T k="headline" style={{ fontSize: 13, color: y === value ? '#fff' : colors.ink, fontVariant: ['tabular-nums'] }}>{label(y)}</T>
                     </Pressable>
                   ))}
@@ -62,8 +59,9 @@ export function YearPicker({ from, to, value, onChange, spans }: { from: number;
               </View>
             ))}
           </ScrollView>
-        </View>
-      </Modal>
+        )}
+      </Sheet>
+      ) : null}
     </>
   );
 }

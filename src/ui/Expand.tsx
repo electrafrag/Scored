@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useTheme } from '@/theme/theme';
-import { line } from '@/theme/tokens';
+import { Glass } from './Glass';
 import { Press } from './Press';
 import { T } from './Text';
 
@@ -18,10 +17,10 @@ export function Expand<V>({ list, first, children }: { list: V[]; first: number;
       {children(long && !open ? list.slice(0, first) : list)}
       {long ? (
         <Press onPress={() => setOpen((o) => !o)} accessibilityRole="button">
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 11, marginTop: 8, borderRadius: 16, backgroundColor: line(0.06) }}>
+          <Glass variant="flat" radius={999} style={{ marginTop: 8 }} contentStyle={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 11 }}>
             <T k="caption" style={{ color: theme.accentSoft }}>{open ? 'Show less' : `Show all ${list.length}`}</T>
             <Icon size={14} color={theme.accentSoft} />
-          </View>
+          </Glass>
         </Press>
       ) : null}
     </>

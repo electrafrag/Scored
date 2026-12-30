@@ -59,7 +59,7 @@ function parseMatch(feed: Feed, ev: any): Match | null {
   const cs: any[] = comp?.competitors ?? [];
   const h = cs.find((c) => c.homeAway === 'home');
   const a = cs.find((c) => c.homeAway === 'away');
-  if (!h || !a) return null;
+  if (!h || !a || !Number.isFinite(Date.parse(ev.date))) return null;
   const type = ev.status?.type ?? comp.status?.type ?? {};
   const off = OFF.find(([re]) => re.test(type.name ?? ''))?.[1] ?? null;
   const notPlayed = off === 'Postp.' || off === 'Canc.';
@@ -409,18 +409,20 @@ export const newsFor = (sport: Sport, force = false) => cached(newsKey(sport), N
 
 async function fetchNews(sport: Sport): Promise<NewsItem[]> {
   if (!NEWS[sport].length) return [];
-  const res = await Promise.allSettled(NEWS[sport].map((p) => getJson(`${BASE}/${p}/news?limit=8`)));
+  const res = await Promise.allSettled(NEWS[sport].map((p) => getJson(`${BASE}/${p}/news?limit=30`)));
   if (res.every((r) => r.status === 'rejected')) throw (res[0] as PromiseRejectedResult).reason;
-  const seen = new Set<string>();
+  const seen = new Set<string>(); // the same story arrives from several feeds, sometimes under two addresses
   const out: NewsItem[] = [];
   for (const [i, r] of res.entries()) {
     if (r.status !== 'fulfilled') continue;
     for (const a of r.value?.articles ?? []) {
       const url = a?.links?.web?.href;
-      if (!url || !a.headline || seen.has(url)) continue;
-      seen.add(url);
+      const title = String(a?.headline ?? '').trim();
+      const slug = title.toLowerCase();
+      if (!url || !title || seen.has(url) || seen.has(slug)) continue;
+      seen.add(url).add(slug);
       out.push({
-        title: a.headline,
+        title,
         summary: a.description ?? '',
         url,
         image: a.images?.[0]?.url ?? null,
@@ -430,5 +432,5 @@ async function fetchNews(sport: Sport): Promise<NewsItem[]> {
       });
     }
   }
-  return out.sort((x, y) => y.published - x.published).slice(0, 100);
+  return out.sort((x, y) => y.published - x.published).slice(0, 120);
 }

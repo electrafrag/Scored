@@ -114,7 +114,7 @@ export default function LeagueScreen() {
   const { id: slug } = useLocalSearchParams<{ id: string }>();
   const r = useRouter();
   const theme = useTheme();
-  const dir = useAsync(leagueDirectory, []);
+  const dir = useAsync(leagueDirectory, [], { keep: 'leagues' });
   const info = dir.data?.find((l) => l.slug === slug);
   const name = info?.name ?? leagueName(slug);
   const hasTable = info?.hasStandings ?? true;
@@ -130,7 +130,7 @@ export default function LeagueScreen() {
   const now = new Date();
   const current = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
   const [season, setSeason] = useState<number | null>(null); // null is whatever ESPN calls current
-  const table = useAsync(async () => ({ year: season, ...(await leagueTable(slug, season ?? undefined)) }), [slug, season]);
+  const table = useAsync(async () => ({ year: season, ...(await leagueTable(slug, season ?? undefined)) }), [slug, season], { keep: `league-table:${slug}:${season}` });
   const fresh = table.data?.year === season;
   const [view, setView] = useState<'standings' | 'form'>('standings');
   const extra = view === 'form';
@@ -143,8 +143,8 @@ export default function LeagueScreen() {
   const [team, setTeam] = useState<string | null>(null);
   const needNext = tab === 'overview' || (tab === 'matches' && when !== 'results');
   const needPast = tab === 'overview' || (tab === 'matches' && when !== 'fixtures') || (tab === 'standings' && extra && thisSeason);
-  const next = useAsync(async () => ({ slug, list: needNext ? await leagueMatches(slug, name, 'fixtures') : null }), [slug, needNext]);
-  const past = useAsync(async () => ({ slug, list: needPast ? await leagueMatches(slug, name, 'results') : null }), [slug, needPast]);
+  const next = useAsync(async () => ({ slug, list: needNext ? await leagueMatches(slug, name, 'fixtures') : null }), [slug, needNext], { keep: needNext ? `league-next:${slug}` : undefined });
+  const past = useAsync(async () => ({ slug, list: needPast ? await leagueMatches(slug, name, 'results') : null }), [slug, needPast], { keep: needPast ? `league-past:${slug}` : undefined });
   const fixtures = next.data?.slug === slug ? next.data.list : null;
   const results = past.data?.slug === slug ? past.data.list : null;
   const form = extra && thisSeason && results?.length ? formOf(results) : null;
@@ -153,8 +153,8 @@ export default function LeagueScreen() {
   const [count, setCount] = useState(25);
   const needGoals = tab === 'overview' || (tab === 'stats' && cat === 'goalsLeaders');
   const needAssists = tab === 'overview' || (tab === 'stats' && cat === 'assistsLeaders');
-  const goals = useAsync(async () => ({ slug, ...(needGoals ? await leagueLeaders(slug, 'goalsLeaders', count) : { list: null, total: 0 }) }), [slug, needGoals, count]);
-  const assists = useAsync(async () => ({ slug, ...(needAssists ? await leagueLeaders(slug, 'assistsLeaders', count) : { list: null, total: 0 }) }), [slug, needAssists, count]);
+  const goals = useAsync(async () => ({ slug, ...(needGoals ? await leagueLeaders(slug, 'goalsLeaders', count) : { list: null, total: 0 }) }), [slug, needGoals, count], { keep: needGoals ? `league-goals:${slug}` : undefined });
+  const assists = useAsync(async () => ({ slug, ...(needAssists ? await leagueLeaders(slug, 'assistsLeaders', count) : { list: null, total: 0 }) }), [slug, needAssists, count], { keep: needAssists ? `league-assists:${slug}` : undefined });
 
   const openTeam = (id: string) => r.push({ pathname: '/team/[id]', params: { id, league: slug } });
   const openPlayer = (id: string) => r.push({ pathname: '/player/[id]', params: { id } });

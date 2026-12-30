@@ -10,7 +10,6 @@ import { patch } from '@/state/store';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 import { Img, PlayerImg } from './Img';
-import { Pop } from './Motion';
 import { Press } from './Press';
 import { Section } from './Screen';
 import { T } from './Text';

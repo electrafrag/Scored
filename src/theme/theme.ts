@@ -55,17 +55,18 @@ export type Theme = {
   glassFlat: string;
 };
 
-export function buildTheme(mode: ColorMode, c1: string, c2: string, scheme: Scheme = 'dark'): Theme {
+export function buildTheme(mode: ColorMode, c1: string, c2: string, scheme: Scheme = 'dark', pick: string | null = null): Theme {
   const light = scheme === 'light';
   const a = isHex(c1) ? c1 : '#7C3AED';
   const b = mode === 'two' && isHex(c2) ? c2 : mix(a, '#FFFFFF', 0.22);
   const colors = mode === 'two' ? [a, b, a, b] : [a, mix(a, '#FFFFFF', 0.22), mix(a, '#000000', 0.22), mix(a, '#FFFFFF', 0.38)];
-  const accent = accentFrom(a, light ? 0.48 : 0.6);
+  const own = pick && isHex(pick) ? pick : null;
+  const accent = accentFrom(own ?? a, light ? 0.48 : 0.6);
   return {
     colors,
     base: light ? mix('#F6F6F9', a, 0.04) : mix('#050508', a, 0.055),
     accent,
-    accentSoft: accentFrom(a, light ? 0.4 : 0.76), // the accent as text
+    accentSoft: accentFrom(own ?? a, light ? 0.4 : 0.76), // the accent as text
     accentFill: rgba(accent, light ? 0.92 : 0.55),
     second: mode === 'two' ? accentFrom(b, light ? 0.45 : 0.64) : accentFrom(a, light ? 0.55 : 0.8),
     glass: light ? rgba('#FFFFFF', 0.45) : rgba(mix(a, '#0B0B14', 0.6), 0.14),
@@ -86,5 +87,6 @@ export function useTheme(): Theme {
   const c1 = useStore((s) => s.color1);
   const c2 = useStore((s) => s.color2);
   const scheme = useScheme();
-  return useMemo(() => buildTheme(mode, c1, c2, scheme), [mode, c1, c2, scheme]);
+  const accent = useStore((s) => s.accent);
+  return useMemo(() => buildTheme(mode, c1, c2, scheme, accent), [mode, c1, c2, scheme, accent]);
 }
