@@ -3,18 +3,15 @@ import { useLocalSearchParams } from 'expo-router';
 import { findTitle, legend, headline } from '@/data/wiki';
 import { useAsync } from '@/state/useAsync';
 import { CareerView } from '@/ui/CareerView';
-import { Slide, Tabs } from '@/ui/Tabs';
+import { Slide } from '@/ui/Tabs';
 import { Enter } from '@/ui/Enter';
 import { Glass } from '@/ui/Glass';
 import { Img } from '@/ui/Img';
 import { ProfileHero } from '@/ui/ProfileHero';
-import { Screen } from '@/ui/Screen';
-import { usePageLook } from '@/ui/pageLook';
-import { useTheme } from '@/theme/theme';
+import { Page } from '@/ui/Page';
 import { ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { T } from '@/ui/Text';
 import { colors } from '@/theme/tokens';
-import { View } from 'react-native';
 
 /** Drivers, riders, tennis players and anyone retired. Opened by Wikipedia title, or by name. */
 export default function LegendScreen() {
@@ -26,17 +23,21 @@ export default function LegendScreen() {
     return legend(page);
   }, [title, name]);
   const d = q.data;
-  const look = usePageLook('players');
   return (
-    <Screen back {...look}>
+    <Page<'career' | 'story'>
+      page="players"
+      compact={d ? <T k="headline" numberOfLines={1} style={{ textAlign: 'center' }}>{d.title}</T> : null}
+      hero={d ? (
+        <Enter>
+          <ProfileHero photo={<Img uri={d.photo} label={d.title} size={92} round fit="cover" top />} name={d.title} sub={d.about} tiles={headline(d.facts)} />
+        </Enter>
+      ) : null}
+      tabs={d ? [{ id: 'career', label: 'Trophies and career' }, { id: 'story', label: 'Biography' }] : undefined}
+      tab={tab}
+      onTab={setTab}
+    >
       {!d ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
-          <Enter>
-            <ProfileHero photo={<Img uri={d.photo} label={d.title} size={92} round fit="cover" top />} name={d.title} sub={d.about} tiles={headline(d.facts)} />
-          </Enter>
-          <View style={{ marginTop: 16 }}>
-            <Tabs<'career' | 'story'> items={[{ id: 'career', label: 'Trophies and career' }, { id: 'story', label: 'Biography' }]} value={tab} onChange={setTab} />
-          </View>
           <Slide at={tab} order={['career', 'story']}>
           {tab === 'career' ? <CareerView d={d} /> : (
             <Enter style={{ marginTop: 14 }}>
@@ -48,6 +49,6 @@ export default function LegendScreen() {
           </Slide>
         </>
       )}
-    </Screen>
+    </Page>
   );
 }

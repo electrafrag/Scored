@@ -103,7 +103,6 @@ export default function Scores() {
           followed={g.followed}
           onFollow={g.slug ? () => toggleLeague(g.slug!) : undefined}
           onOpen={g.slug === 'euroleague' ? () => router.push('/euroleague' as never) : g.sport === 'football' && g.slug ? () => router.push({ pathname: '/league/[id]', params: { id: g.slug! } }) : undefined}
-          openLabel={g.slug === 'euroleague' ? 'Table, results and fixtures' : undefined}
         />
       )}
     />

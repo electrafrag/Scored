@@ -5,43 +5,46 @@ import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 import { Glass } from './Glass';
 import { Img, PlayerImg } from './Img';
-import { CountUp, Pop, Rise } from './Motion';
+import { CountUp, Pop } from './Motion';
 import { Press } from './Press';
 import { T } from './Text';
 
-/** The top of a competition page: badge, season, and who is in front. */
-export function LeagueHero({ name, logo, rows, single, season, onTeam }: { name: string; logo?: string | null; rows: Row[]; single: boolean; season?: string; onTeam: (id: string) => void }) {
+/** The top of a competition page: badge, name and season. */
+export function LeagueHero({ name, logo, season }: { name: string; logo?: string | null; season?: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 6 }}>
+      <View style={{ width: 60, height: 60, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+        <Img uri={logo} size={46} label={name} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <T k="title" numberOfLines={2} style={{ fontSize: 20, lineHeight: 24 }}>{name}</T>
+        {season ? <T k="caption">{season} season</T> : null}
+      </View>
+    </View>
+  );
+}
+
+/** Who is in front of the table. */
+export function TopOfTable({ rows, single, onTeam }: { rows: Row[]; single: boolean; onTeam: (id: string) => void }) {
   const theme = useTheme();
   // a cup with several groups has no one leader, and nobody leads before a ball is kicked
   const [first, second] = single && rows[0]?.pts > 0 ? rows : [];
-  const gap = first && second ? first.pts - second.pts : 0;
+  if (!first) return null;
+  const gap = second ? first.pts - second.pts : 0;
   return (
-    <Glass kind="profile" variant="liquid" radius={28} style={{ marginBottom: 14 }} contentStyle={{ padding: 16, gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Pop from={0.95}><Img uri={logo} size={54} label={name} /></Pop>
-        <Rise by={14} style={{ flex: 1 }}>
-          <T k="title" numberOfLines={2} style={{ fontSize: 19, lineHeight: 23 }}>{name}</T>
-          {season ? <T k="caption">{season} season</T> : null}
-        </Rise>
-      </View>
-      {first ? (
-        <Rise delay={140} by={18}>
-          <Press onPress={() => onTeam(first.id)} scale={0.97}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: line(0.08), borderWidth: 1, borderColor: line(0.12) }}>
-              <Img uri={first.logo} size={36} label={first.name} />
-              <View style={{ flex: 1 }}>
-                <T k="caption" style={{ color: theme.accentSoft, fontSize: 11 }}>{gap > 0 ? `Top by ${gap} ${gap === 1 ? 'point' : 'points'}` : 'Top of the table'}</T>
-                <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{first.name}</T>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <CountUp value={first.pts} style={{ fontSize: 24 }} />
-                <T k="caption" style={{ fontSize: 10, color: colors.inkFaint }}>pts</T>
-              </View>
-            </View>
-          </Press>
-        </Rise>
-      ) : null}
-    </Glass>
+    <Press onPress={() => onTeam(first.id)} scale={0.98} style={{ marginBottom: 12 }}>
+      <Glass kind="profile" variant="frost" radius={22} contentStyle={{ padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Img uri={first.logo} size={36} label={first.name} />
+        <View style={{ flex: 1 }}>
+          <T k="caption" style={{ color: theme.accentSoft, fontSize: 11 }}>{gap > 0 ? `Top by ${gap} ${gap === 1 ? 'point' : 'points'}` : 'Top of the table'}</T>
+          <T k="headline" numberOfLines={1} style={{ fontSize: 14 }}>{first.name}</T>
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <CountUp value={first.pts} style={{ fontSize: 24 }} />
+          <T k="caption" style={{ fontSize: 10, color: colors.inkFaint }}>pts</T>
+        </View>
+      </Glass>
+    </Press>
   );
 }
 

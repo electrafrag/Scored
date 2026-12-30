@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { usePageLook } from '@/ui/pageLook';
 import { Enter } from '@/ui/Enter';
 import { line } from '@/theme/tokens';
 import { View } from 'react-native';
@@ -7,11 +6,11 @@ import { useRouter } from 'expo-router';
 import { elSeason, elSeasonPage } from '@/data/euroleague';
 import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
-import { Chips } from '@/ui/Chips';
 import { Glass } from '@/ui/Glass';
 import { Img } from '@/ui/Img';
 import { LeagueGroup } from '@/ui/LeagueGroup';
-import { Screen } from '@/ui/Screen';
+import { Page } from '@/ui/Page';
+import { LeagueHero } from '@/ui/LeagueHero';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { T } from '@/ui/Text';
 import { YearPicker } from '@/ui/YearPicker';
@@ -20,7 +19,6 @@ import { Standings } from '@/ui/Standings';
 type Tab = 'table' | 'results' | 'fixtures';
 
 export default function EuroLeague() {
-  const look = usePageLook('competitions', ['#F47B20', '#8A3A00']);
   const [tab, setTab] = useState<Tab>('table');
   const theme = useTheme();
   const r = useRouter();
@@ -35,10 +33,18 @@ export default function EuroLeague() {
     byDay.set(day, [...(byDay.get(day) ?? []), m]);
   }
   return (
-    <Screen {...look} back title="EuroLeague" subtitle={d ? `Season ${d.season}` : undefined} onRefresh={q.reload}>
+    <Page<Tab>
+      page="competitions"
+      tint={['#F47B20', '#8A3A00']}
+      onRefresh={q.reload}
+      compact={<T k="headline" style={{ textAlign: 'center' }}>EuroLeague</T>}
+      hero={<LeagueHero name="EuroLeague" season={`${year}-${String(year + 1).slice(2)}`} />}
+      tabs={[{ id: 'table', label: 'Standings' }, { id: 'results', label: 'Results' }, { id: 'fixtures', label: 'Fixtures' }]}
+      tab={tab}
+      onTab={setTab}
+    >
       <View style={{ marginBottom: 10 }}><YearPicker from={2007} to={current} value={year} onChange={setYear} spans /></View>
-      <Chips<Tab> items={[{ id: 'table', label: 'Table' }, { id: 'results', label: 'Results' }, { id: 'fixtures', label: 'Fixtures' }]} value={tab} onChange={setTab} />
-      <Enter key={tab} style={{ marginTop: 16 }}>
+      <Enter key={tab}>
         {!d ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={4} h={90} />) : tab === 'table' ? (
           d.table.length ? (
             <>
@@ -52,10 +58,10 @@ export default function EuroLeague() {
           ) : <Empty text="No games published yet." />
         ) : byDay.size ? (
           [...byDay.entries()].map(([day, items], i) => (
-            <LeagueGroup key={day} title={day} items={items} i={i} live={0} collapsed={false} onToggle={() => {}} followed={false} />
+            <LeagueGroup key={day} title={day} items={items} i={i} date />
           ))
         ) : <Empty text={tab === 'results' ? 'No results yet.' : 'No fixtures published.'} />}
       </Enter>
-    </Screen>
+    </Page>
   );
 }

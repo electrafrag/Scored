@@ -2,6 +2,7 @@ import React from 'react';
 import { RefreshControl, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useCover } from './cover';
 import { ChevronLeft } from 'lucide-react-native';
 import { Press } from './Press';
 import { Enter } from './Enter';
@@ -64,6 +65,7 @@ export function Refresh({ refreshing, onRefresh, ...rest }: { refreshing?: boole
 
 export function Screen({ title, subtitle, back, right, children, refreshing, onRefresh, tabs, contentStyle, scroll = true, behind, background }: Props) {
   const pad = useScreenPadding(tabs);
+  useCover(!!background);
   const head = <ScreenHead title={title} subtitle={subtitle} back={back} right={right} />;
   if (!scroll) {
     return (

@@ -22,39 +22,42 @@ type Props = {
   followed?: boolean;
   onFollow?: () => void;
   onOpen?: () => void; // opens the competition page
-  openLabel?: string;
+  date?: boolean; // show each match's day in its row
 };
 
-export function LeagueGroup({ title, logo, items, i = 0, live = 0, collapsed, onToggle, followed, onFollow, onOpen, openLabel = 'Table, fixtures and scorers' }: Props) {
+export function LeagueGroup({ title, logo, items, i = 0, live = 0, collapsed, onToggle, followed, onFollow, onOpen, date }: Props) {
   const theme = useTheme();
-  const head = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 11, paddingBottom: collapsed ? 11 : 4 }}>
-      {logo !== undefined ? <Img uri={logo} size={18} label={title} /> : null}
-      <T k="micro" numberOfLines={1} style={{ flex: 1, color: 'rgba(235,232,255,0.78)' }}>{title}</T>
+  const tap = onOpen ?? onToggle;
+  const name = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingLeft: 14 }}>
+      {logo !== undefined ? <Img uri={logo} size={24} label={title} /> : null}
+      <T k="headline" numberOfLines={1} style={{ flexShrink: 1, fontSize: 13.5 }}>{title}</T>
+      {onOpen ? <ChevronRight size={14} color={colors.inkFaint} /> : null}
+      <View style={{ flex: 1 }} />
       {live > 0 ? <T k="micro" style={{ color: colors.live }}>{live} live</T> : null}
-      {onToggle ? <T k="micro">{items.length}</T> : null}
+    </View>
+  );
+  const head = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingRight: 14, borderBottomWidth: collapsed ? 0 : 0.5, borderColor: line(0.08) }}>
+      {tap ? <Press onPress={tap} scale={0.99} style={{ flex: 1 }} accessibilityLabel={onOpen ? `Open ${title}` : title}>{name}</Press> : <View style={{ flex: 1 }}>{name}</View>}
       {onFollow ? (
         <Press onPress={onFollow} hitSlop={10} accessibilityLabel={followed ? `Unfollow ${title}` : `Follow ${title}`}>
-          <Star size={16} color={followed ? theme.accentSoft : colors.inkFaint} fill={followed ? theme.accentSoft : 'transparent'} />
+          <Star size={17} color={followed ? theme.accentSoft : colors.inkFaint} fill={followed ? theme.accentSoft : 'transparent'} />
         </Press>
       ) : null}
-      {onToggle ? collapsed ? <ChevronDown size={16} color={colors.inkDim} /> : <ChevronUp size={16} color={colors.inkDim} /> : null}
+      {onToggle ? (
+        <Press onPress={onToggle} hitSlop={10} accessibilityLabel={collapsed ? `Show ${title}` : `Hide ${title}`}>
+          {collapsed ? <ChevronDown size={18} color={colors.inkDim} /> : <ChevronUp size={18} color={colors.inkDim} />}
+        </Press>
+      ) : null}
     </View>
   );
   const body = (
-    <Glass kind="match" variant={collapsed ? 'flat' : 'frost'} radius={collapsed ? 20 : 26}>
-      {onToggle ? <Press onPress={onToggle} scale={0.99}>{head}</Press> : head}
-      {collapsed ? null : items.map((m, n) => <MatchRow key={m.id} m={m} last={n === items.length - 1 && !onOpen} />)}
-      {!collapsed && onOpen ? (
-        <Press onPress={onOpen} scale={0.99}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, borderTopWidth: 0.5, borderColor: line(0.08) }}>
-            <T k="caption" style={{ color: theme.accentSoft }}>{openLabel}</T>
-            <ChevronRight size={14} color={theme.accentSoft} />
-          </View>
-        </Press>
-      ) : null}
+    <Glass kind="match" variant="frost" radius={22}>
+      {head}
+      {collapsed ? null : items.map((m, n) => <MatchRow key={m.id} m={m} date={date} last={n === items.length - 1} />)}
     </Glass>
   );
   // Only the first few groups animate in; the rest appear as they are scrolled to.
-  return i < 6 ? <Enter i={i} style={{ marginBottom: collapsed ? 8 : 10 }}>{body}</Enter> : <View style={{ marginBottom: collapsed ? 8 : 10 }}>{body}</View>;
+  return i < 6 ? <Enter i={i} style={{ marginBottom: 10 }}>{body}</Enter> : <View style={{ marginBottom: 10 }}>{body}</View>;
 }

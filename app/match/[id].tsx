@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronRight } from 'lucide-react-native';
 import { loadMatchDetail } from '@/data/espn';
+import { leagueTable } from '@/data/espnStats';
+import { toggleReminder } from '@/services/reminders';
+import { Bell, BellRing } from 'lucide-react-native';
 import type { BoxPlayer, LineupPlayer, Team } from '@/data/types';
 import { useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
-import { Screen, Section } from '@/ui/Screen';
+import { Section } from '@/ui/Screen';
+import { Page } from '@/ui/Page';
+import { Tabs } from '@/ui/Tabs';
+import { Standings } from '@/ui/Standings';
 import { teamTint } from '@/ui/MatchBackdrop';
-import { usePageLook } from '@/ui/pageLook';
-import { Chips } from '@/ui/Chips';
 import { Enter } from '@/ui/Enter';
 import { Glass } from '@/ui/Glass';
 import { Img, PlayerImg } from '@/ui/Img';
@@ -18,7 +21,7 @@ import { Pitch } from '@/ui/Pitch';
 import { Commentary, MatchInfo, OddsPanel, PlayerSheet, Stats, Substitutions, Timeline } from '@/ui/MatchSections';
 import { T } from '@/ui/Text';
 import { LiveDot } from '@/ui/LiveDot';
-import { Beat, Pop } from '@/ui/Motion';
+import { Beat } from '@/ui/Motion';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { StaleNote } from '@/ui/StaleNote';
 import { MatchExtras } from '@/ui/MatchExtras';
@@ -28,7 +31,7 @@ import { fitName } from '@/ui/names';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 
-type Tab = 'summary' | 'lineups' | 'stats' | 'commentary' | 'odds';
+type Tab = 'details' | 'commentary' | 'lineups' | 'stats' | 'odds' | 'standings' | 'h2h';
 
 const COLS = ['MIN', 'PTS', 'REB', 'AST'];
 const byRole = (a: BoxPlayer, b: BoxPlayer) => Number(b.starter) - Number(a.starter) || Number(b.played) - Number(a.played) || (Number(b.stats.MIN) || 0) - (Number(a.stats.MIN) || 0);
@@ -64,23 +67,26 @@ export default function MatchScreen() {
   const theme = useTheme();
   const layout = useStore((s) => s.layouts.match);
   const { width } = useWindowDimensions();
-  const [tab, setTab] = useState<Tab>('summary');
+  const [tab, setTab] = useState<Tab>('details');
+  const [h2h, setH2h] = useState<'form' | 'meetings'>('form');
   const [done, setDone] = useState(false);
   const [picked, setPicked] = useState<LineupPlayer | null>(null);
   const q = useAsync(() => loadMatchDetail(id, feed), [id, feed], { pollMs: done ? undefined : 25000 });
   const d = q.data;
   const m = d?.match;
-  const look = usePageLook('matches', m ? [teamTint(m.home, theme.colors[0]), teamTint(m.away, theme.colors[1])] : undefined, 540);
+  const reminder = useStore((s) => !!s.reminders[id]);
   const st = m ? statusText(m) : null;
   const basketball = m?.sport === 'basketball';
   const big = Math.max(m?.homeScore ?? 0, m?.awayScore ?? 0) >= 100;
   useEffect(() => setDone(m?.status === 'finished'), [m?.status]);
   // basketball has no goal-by-goal summary, so it opens on the box score
-  const shown: Tab = basketball && tab === 'summary' ? 'lineups' : tab;
-  // narrow phones give up some padding so the team names get wider columns
+  const shown: Tab = basketball && tab === 'details' ? 'lineups' : tab;
+  const slug = !basketball && m?.leagueSlug && m.leagueSlug !== 'all' ? m.leagueSlug : null;
+  // the table is only fetched once its tab is opened
+  const table = useAsync(async () => ({ slug, groups: slug && shown === 'standings' ? (await leagueTable(slug)).groups : null }), [slug, shown === 'standings']);
   const narrow = width < 360;
-  const pad = narrow ? 14 : 20;
-  const mid = narrow ? 84 : 96;
+  const pad = 0;
+  const mid = narrow ? 92 : 112;
   // roughly how many letters fit on one line under each crest
   const perLine = Math.floor((width - 36 - pad * 2 - (big ? 116 : mid)) / 2 / 8.6);
   const headName = (t: Team) => (t.short && (t.name.length >= perLine * 2 || t.name.split(' ').some((w) => w.length >= perLine)) ? t.short : t.name);
@@ -106,71 +112,124 @@ export default function MatchScreen() {
     const oneWord = !label.includes(' '); // shrink a single long word rather than splitting it
     return (
       <Press onPress={() => openTeam(team.espnId)} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
-        <Pop from={0.5}><Img uri={team.logo} size={56} label={team.name} /></Pop>
+        <Img uri={team.logo} size={58} label={team.name} />
         <T k="headline" numberOfLines={oneWord ? 1 : 2} adjustsFontSizeToFit={oneWord} minimumFontScale={0.7} style={{ textAlign: 'center', fontSize: 14, alignSelf: 'stretch' }}>{label}</T>
       </Press>
     );
   };
+  const score = m ? (m.status === 'scheduled' ? '-' : `${m.homeScore ?? 0} - ${m.awayScore ?? 0}`) : '';
+  const open = !!m && m.status === 'scheduled' && !m.off && m.kickoff > Date.now();
+  const hidden = (part: string) => layout.some((x) => x.id === part && x.hidden);
+  const meet = (['form', 'meetings'] as const).filter((x) => !hidden(x));
+  const view = meet.includes(h2h) ? h2h : meet[0];
+  const sides = m ? [m.home.espnId, m.away.espnId].map(String) : [];
+  const groups = table.data?.slug === slug ? table.data?.groups : null;
+  // a cup with many groups only needs the ones these two are in
+  const mine = groups?.filter((g) => g.rows.some((row) => sides.includes(row.id)));
+
+  const tabs: { id: Tab; label: string }[] = m ? [
+    ...(basketball ? [] : [{ id: 'details' as const, label: 'Details' }, { id: 'commentary' as const, label: 'Commentary' }]),
+    { id: 'lineups', label: basketball ? 'Players' : 'Lineups' },
+    { id: 'stats', label: 'Statistics' },
+    ...(m.leagueSlug === 'euroleague' ? [] : [{ id: 'odds' as const, label: 'Odds' }]),
+    ...(slug ? [{ id: 'standings' as const, label: 'Standings' }] : []),
+    ...(!basketball && meet.length ? [{ id: 'h2h' as const, label: 'H2H' }] : []),
+  ] : [];
+
+  const hero = m && d ? (
+    <View>
+      <Press disabled={!slug && m.leagueSlug !== 'euroleague'} onPress={() => r.push(basketball ? ('/euroleague' as never) : { pathname: '/league/[id]', params: { id: slug! } })}>
+        <T k="caption" numberOfLines={1} style={{ textAlign: 'center', marginBottom: 12 }}>{[m.league, new Date(m.kickoff).toLocaleDateString([], { day: 'numeric', month: 'long' })].filter(Boolean).join(', ')}</T>
+      </Press>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: pad }}>
+        {side(m.home)}
+        <View style={{ alignItems: 'center', minWidth: mid, paddingTop: 8 }}>
+          <Beat on={`${m.homeScore}-${m.awayScore}`} size={1.3}>
+            <T k="display" style={{ fontSize: big ? (narrow ? 26 : 30) : 40, lineHeight: big ? 36 : 44, color: st?.live ? colors.live : colors.ink }}>{score}</T>
+          </Beat>
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 2 }}>
+            {st?.live && <LiveDot />}
+            <T k="caption" style={{ color: st?.live ? colors.live : colors.inkDim }}>{st?.text}</T>
+          </View>
+        </View>
+        {side(m.away)}
+      </View>
+      {basketball ? null : <Scorers events={d.extra.timeline} />}
+      {m.periods?.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, marginTop: 12 }}>
+          {m.periods.map((p) => <T key={p.label} k="caption">{p.label} {p.home}-{p.away}</T>)}
+        </View>
+      ) : null}
+    </View>
+  ) : null;
 
   return (
-    <Screen back title={m ? m.league || 'Match' : 'Match'} subtitle={m ? new Date(m.kickoff).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : undefined} onRefresh={q.reload}
-      {...look}
+    <Page<Tab>
+      page="matches"
+      tint={m ? [teamTint(m.home, theme.colors[0]), teamTint(m.away, theme.colors[1])] : undefined}
+      onRefresh={q.reload}
+      hero={hero}
+      tabs={m ? tabs : undefined}
+      tab={shown}
+      onTab={setTab}
+      compact={m ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+          <Img uri={m.home.logo} size={28} label={m.home.name} />
+          <View style={{ alignItems: 'center' }}>
+            <T k="headline" style={{ fontSize: 17, color: st?.live ? colors.live : colors.ink }}>{score}</T>
+            <T k="caption" style={{ fontSize: 10, color: st?.live ? colors.live : colors.inkDim }}>{st?.text}</T>
+          </View>
+          <Img uri={m.away.logo} size={28} label={m.away.name} />
+        </View>
+      ) : null}
+      right={open && m ? (
+        <Press onPress={() => void toggleReminder({ id: m.id, home: m.home.name, away: m.away.name, kickoff: m.kickoff }).catch(() => {})} accessibilityLabel={reminder ? 'Remove reminder' : 'Remind me'} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          {reminder ? <BellRing size={21} color={theme.accentSoft} /> : <Bell size={21} color={colors.ink} />}
+        </Press>
+      ) : undefined}
     >
       {!d || !m ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
           <StaleNote error={q.error} />
-          <Glass kind="match" variant="liquid" radius={32} contentStyle={{ padding: pad }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              {side(m.home)}
-              <View style={{ alignItems: 'center', minWidth: mid }}>
-                <Beat on={`${m.homeScore}-${m.awayScore}`} size={1.3}>
-                  <T k="display" style={{ fontSize: big ? (narrow ? 24 : 28) : 40, lineHeight: big ? 34 : 44 }}>{m.status === 'scheduled' ? '-' : `${m.homeScore ?? 0} - ${m.awayScore ?? 0}`}</T>
-                </Beat>
-                <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 4 }}>
-                  {st?.live && <LiveDot />}
-                  <T k="caption" style={{ color: st?.live ? colors.live : colors.inkDim }}>{st?.text}</T>
-                </View>
-              </View>
-              {side(m.away)}
-            </View>
-            {basketball ? null : <Scorers events={d.extra.timeline} />}
-            {m.venue ? <T k="caption" style={{ textAlign: 'center', marginTop: 14 }}>{m.venue}</T> : null}
-            {m.periods?.length ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, marginTop: 12 }}>
-                {m.periods.map((p) => <T key={p.label} k="caption">{p.label} {p.home}-{p.away}</T>)}
-              </View>
-            ) : null}
-          </Glass>
 
-          <MatchExtras key={m.id} m={m} />
-
-          {m.leagueSlug === 'euroleague' || (!basketball && m.leagueSlug && m.leagueSlug !== 'all') ? (
-            <Press onPress={() => r.push(basketball ? ('/euroleague' as never) : { pathname: '/league/[id]', params: { id: m.leagueSlug! } })} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingTop: 14 }}>
-              <T k="caption" style={{ color: theme.accentSoft }}>{m.league} table and fixtures</T>
-              <ChevronRight size={14} color={theme.accentSoft} />
-            </Press>
-          ) : null}
-
-          <View style={{ marginTop: 18 }}>
-            <Chips<Tab> items={[...(basketball ? [] : [{ id: 'summary' as const, label: 'Summary' }]), { id: 'lineups', label: basketball ? 'Players' : 'Lineups' }, { id: 'stats', label: 'Stats' }, ...(basketball ? [] : [{ id: 'commentary' as const, label: 'Commentary' }]), ...(m.leagueSlug === 'euroleague' ? [] : [{ id: 'odds' as const, label: 'Odds' }])]} value={shown} onChange={setTab} />
-          </View>
-
-          {shown === 'summary' ? (
+          {shown === 'details' && (
             <>
+              <MatchExtras key={m.id} m={m} />
               <MatchFlow events={d.extra.timeline} home={m.home} away={m.away} />
+              {layout.filter((x) => !x.hidden && (x.id === 'timeline' || x.id === 'info')).map((x) => (x.id === 'timeline' ? (
+                <Section key={x.id} title="Timeline">
+                  {d.extra.timeline.length === 0 ? <Empty text={m.off ? `This match is marked ${m.off.toLowerCase().replace('.', '')}.` : m.status === 'scheduled' ? 'Kick-off is still to come.' : 'No match events published.'} /> : (
+                    <Enter><Timeline events={d.extra.timeline} onPlayer={openPlayer} /></Enter>
+                  )}
+                </Section>
+              ) : (
+                <MatchInfo key={x.id} part="info" extra={d.extra} home={m.home} away={m.away} venue={m.venue} kickoff={m.kickoff} competition={m.league} />
+              )))}
               <KeyStats stats={d.stats} />
+            </>
+          )}
+
+          {shown === 'h2h' && view ? (
+            <>
+              {meet.length > 1 ? <Tabs<'form' | 'meetings'> items={[{ id: 'form', label: 'Form' }, { id: 'meetings', label: 'Meetings' }]} value={view} onChange={setH2h} /> : null}
+              {(view === 'form' ? d.extra.form.home.length || d.extra.form.away.length : d.extra.meetings.length) ? (
+                <MatchInfo part={view} extra={d.extra} home={m.home} away={m.away} venue={m.venue} kickoff={m.kickoff} competition={m.league} />
+              ) : <View style={{ marginTop: 14 }}><Empty text={view === 'form' ? 'No recent form published.' : 'No previous meetings published.'} /></View>}
             </>
           ) : null}
 
-          {shown === 'summary' && layout.filter((x) => !x.hidden).map((x) => (x.id === 'timeline' ? (
-            <Section key={x.id} title="Timeline">
-              {d.extra.timeline.length === 0 ? <Empty text={m.off ? `This match is marked ${m.off.toLowerCase().replace('.', '')}.` : m.status === 'scheduled' ? 'Kick-off is still to come.' : 'No match events published.'} /> : (
-                <Enter><Timeline events={d.extra.timeline} onPlayer={openPlayer} /></Enter>
-              )}
-            </Section>
-          ) : (
-            <MatchInfo key={x.id} part={x.id as 'info' | 'form' | 'meetings'} extra={d.extra} home={m.home} away={m.away} venue={m.venue} kickoff={m.kickoff} competition={m.league} />
-          )))}
+          {shown === 'standings' && (groups ? (
+            (mine?.length ? mine : groups).length ? (mine?.length ? mine : groups).map((g, gi) => (
+              <Enter key={g.name + gi} i={gi} style={{ marginBottom: 14 }}>
+                <Standings
+                  title={g.name}
+                  nameLabel="Team"
+                  columns={[{ label: 'P', width: 28 }, { label: 'GD', width: 38 }, { label: 'Pts', width: 36, strong: true }]}
+                  rows={g.rows.map((row) => ({ key: row.id, rank: row.rank, name: row.name, logo: row.logo ?? null, zone: row.zoneColor, on: sides.includes(row.id), values: [row.p, row.gd > 0 ? `+${row.gd}` : row.gd, row.pts], onPress: () => openTeam(row.id) }))}
+                />
+              </Enter>
+            )) : <Empty text="No table for this competition right now." />
+          ) : table.error && !table.loading ? <ErrorCard message={table.error} onRetry={table.reload} /> : <SkeletonList rows={6} h={46} />)}
 
           {shown === 'lineups' && basketball && (
             <Section title="Box score">
@@ -225,6 +284,6 @@ export default function MatchScreen() {
           ) : null}
         </>
       )}
-    </Screen>
+    </Page>
   );
 }

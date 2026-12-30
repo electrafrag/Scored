@@ -1,5 +1,6 @@
 import React, { memo, useMemo } from 'react';
 import { View, ViewStyle, useWindowDimensions } from 'react-native';
+import { useIsFocused } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useMotion } from '@/state/useMotion';
 import { useStore } from '@/state/store';
@@ -32,7 +33,8 @@ export const MatchBackdrop = memo(function MatchBackdrop({ home, away, height: H
     () => ({ key: `${anim}|${home}|${away}|${HEIGHT}`, anim, colors: [home, away, home, away], base, k: scheme === 'light' ? 0.34 : 0.85, speed: SPEEDS[speed] }),
     [anim, home, away, base, speed, theme],
   );
-  const still = reduced || anim === 'still';
+  const focused = useIsFocused(); // pages further back in the stack hold still
+  const still = reduced || anim === 'still' || !focused;
   return (
     <View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, width, height: HEIGHT, overflow: 'hidden' }, style]}>
       {still ? <StillScene look={look} w={width} h={HEIGHT} /> : <Scene key={look.key} look={look} w={width} h={HEIGHT} />}

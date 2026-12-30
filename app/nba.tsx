@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { usePageLook } from '@/ui/pageLook';
 import { View } from 'react-native';
 import { getJson } from '@/data/http';
 import { useAsync } from '@/state/useAsync';
-import { Screen, Section } from '@/ui/Screen';
+import { Section } from '@/ui/Screen';
+import { Page } from '@/ui/Page';
+import { LeagueHero } from '@/ui/LeagueHero';
+import { T } from '@/ui/Text';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { YearPicker } from '@/ui/YearPicker';
 import { Standings } from '@/ui/Standings';
@@ -23,14 +25,19 @@ async function standings(start: number): Promise<{ name: string; rows: Row[] }[]
 }
 
 export default function Nba() {
-  const look = usePageLook('competitions', ['#1D428A', '#C8102E']);
   const d = new Date();
   const current = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
   const [year, setYear] = useState(current);
   const q = useAsync(async () => ({ year, groups: await standings(year) }), [year]);
   const groups = q.data?.year === year ? q.data.groups : null;
   return (
-    <Screen {...look} back title="NBA standings">
+    <Page
+      page="competitions"
+      tint={['#1D428A', '#C8102E']}
+      onRefresh={q.reload}
+      compact={<T k="headline" style={{ textAlign: 'center' }}>NBA</T>}
+      hero={<LeagueHero name="NBA" logo="https://a.espncdn.com/i/teamlogos/leagues/500/nba.png" season={`${year}-${String(year + 1).slice(2)}`} />}
+    >
       <YearPicker from={1970} to={current} value={year} onChange={setYear} spans />
       {!groups ? <View style={{ marginTop: 14 }}>{q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={6} h={46} />}</View> : groups.length ? groups.map((g) => (
         <Section key={g.name} title={g.name}>
@@ -41,6 +48,6 @@ export default function Nba() {
           />
         </Section>
       )) : <View style={{ marginTop: 14 }}><Empty text="No table published for this season." /></View>}
-    </Screen>
+    </Page>
   );
 }

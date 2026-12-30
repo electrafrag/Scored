@@ -88,3 +88,8 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 - Offline copies of match days and match pages, with a banner saying when they were saved.
 - Friends league works by exchanging codes (no server, not tamper-proof).
 - Not tested on a device. iPhone has no widget or instant alerts.
+
+## One frame for detail pages (2026-12-30)
+- Match, competition, team, player, legend, NBA, EuroLeague and race pages use `src/ui/Page.tsx`; new detail pages should too.
+- `MatchRow` is the only match list row. Hidden or covered background animations hold still (`src/ui/cover.ts`).
+- Not checked on a device.

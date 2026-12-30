@@ -20,6 +20,7 @@ export type StandingRow = {
   zone?: string | null; // hex colour of a qualification or relegation place
   after?: React.ReactNode;
   onPress?: () => void;
+  on?: boolean; // picked out, such as the two sides of the open match
 };
 
 /** One table design for every sport: rank badge, name with a detail line, then aligned number columns. */
@@ -35,11 +36,12 @@ export function Standings({ title, nameLabel, columns, rows }: { title?: string;
       </View>
       {rows.map((row, i) => {
         const lead = String(row.rank) === '1';
+        const marked = row.on ?? false;
         const zone = row.zone && /^#[0-9a-f]{6}$/i.test(row.zone) ? row.zone : null;
         return (
           <Enter key={row.key} i={i} limit={12}>
           <Press onPress={row.onPress} disabled={!row.onPress} scale={0.99}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: lead ? rgba(theme.accent, 0.16) : i % 2 ? line(0.035) : 'transparent' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: marked ? rgba(theme.accent, 0.3) : lead && row.on === undefined ? rgba(theme.accent, 0.16) : i % 2 ? line(0.035) : 'transparent' }}>
               <View style={{ width: 34, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: zone ? rgba(zone, 0.24) : lead ? theme.accentFill : line(0.07), borderWidth: zone ? 1 : 0, borderColor: zone ? rgba(zone, 0.8) : 'transparent' }}>
                 <T k="headline" style={{ fontSize: 12, color: colors.ink }}>{row.rank}</T>
               </View>

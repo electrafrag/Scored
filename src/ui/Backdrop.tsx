@@ -1,4 +1,5 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useCovered } from './cover';
 import { Easing, Image, Animated as RNAnimated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { AnimStyle, SPEEDS, VIVID, useTheme } from '@/theme/theme';
@@ -482,6 +483,7 @@ export function Backdrop() {
   const theme = useTheme();
   const picked = useStore((s) => s.anim);
   const { reduced } = useMotion();
+  const covered = useCovered();
   const anim: AnimStyle = reduced ? 'still' : picked;
   const vivid = useStore((s) => s.vividness);
   const speed = useStore((s) => s.speed);
@@ -494,6 +496,8 @@ export function Backdrop() {
   useEffect(() => {
     setLooks((prev) => (prev[prev.length - 1].key === look.key ? prev : [...prev.slice(-1), { ...look, n: ++seq.current }]));
   }, [look]);
+
+  if (covered) return <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.base }]} pointerEvents="none" />;
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.base, overflow: 'hidden' }]} pointerEvents="none">

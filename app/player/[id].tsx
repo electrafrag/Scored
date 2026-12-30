@@ -4,13 +4,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { playerPage, teamPage } from '@/data/espnStats';
 import { byImportance, footballFigures } from '@/data/headline';
 import { teamTint } from '@/ui/MatchBackdrop';
-import { usePageLook } from '@/ui/pageLook';
 import { useTheme } from '@/theme/theme';
 import { togglePlayer, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
-import { Screen, Section } from '@/ui/Screen';
+import { Section } from '@/ui/Screen';
+import { Page } from '@/ui/Page';
 import { Chips } from '@/ui/Chips';
-import { Slide, Tabs } from '@/ui/Tabs';
+import { Slide } from '@/ui/Tabs';
 import { Expand } from '@/ui/Expand';
 import { ColumnChart } from '@/ui/ColumnChart';
 import { Enter } from '@/ui/Enter';
@@ -54,7 +54,6 @@ export default function PlayerScreen() {
   const clubId = p?.sport === 'football' ? p.team?.id : undefined;
   const club = useAsync(async () => (clubId ? teamPage('all', clubId) : null), [clubId]);
   const clubData = club.data && club.data.id === clubId ? club.data : undefined;
-  const look = usePageLook('players', [teamTint(clubData ?? {}, theme.colors[0]), teamTint({ color: clubData?.alt }, theme.colors[1])]);
   const [split, setSplit] = useState(0);
   const [metric, setMetric] = useState<string | null>(null);
   const [tab, setTab] = useState<'overview' | 'matches' | 'trophies'>('overview');
@@ -85,13 +84,13 @@ export default function PlayerScreen() {
   }, [p, active]);
 
   return (
-    <Screen
-      back
-      {...look}
+    <Page<'overview' | 'matches' | 'trophies'>
+      page="players"
+      tint={[teamTint(clubData ?? {}, theme.colors[0]), teamTint({ color: clubData?.alt }, theme.colors[1])]}
+      onRefresh={q.reload}
       right={p ? <FollowButton compact on={following} onPress={() => togglePlayer({ id: Number(id), name: p.name, photo: p.photo, sport, league: sport === 'basketball' ? league : undefined })} /> : undefined}
-    >
-      {!p ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
-        <>
+      compact={p ? <T k="headline" numberOfLines={1} style={{ textAlign: 'center' }}>{p.name}</T> : null}
+      hero={p ? (
           <Enter>
             <ProfileHero
               photo={<PlayerImg name={p.name} direct={p.photo} sport={p.sport} age={p.age} size={92} />}
@@ -120,10 +119,13 @@ export default function PlayerScreen() {
               ) : null}
             </ProfileHero>
           </Enter>
-          <View style={{ marginTop: 14 }}>
-            <Tabs<'overview' | 'matches' | 'trophies'> items={[{ id: 'overview', label: 'Overview' }, { id: 'matches', label: 'Matches' }, { id: 'trophies', label: 'Trophies' }]} value={tab} onChange={(v) => { setTab(v); if (v === 'trophies') setWanted(true); }} />
-          </View>
-
+      ) : null}
+      tabs={p ? [{ id: 'overview', label: 'Overview' }, { id: 'matches', label: 'Matches' }, { id: 'trophies', label: 'Trophies' }] : undefined}
+      tab={tab}
+      onTab={(v) => { setTab(v); if (v === 'trophies') setWanted(true); }}
+    >
+      {!p ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
+        <>
           <Slide at={tab} order={['overview', 'matches', 'trophies']}>
           {tab === 'overview' && (p.value || p.age || p.height || p.weight || p.born || p.birthPlace) ? (
             <Section title="About">
@@ -243,6 +245,6 @@ export default function PlayerScreen() {
           <T k="caption" style={{ marginTop: 14, paddingHorizontal: 4, fontSize: 10.5 }}>{p.value ? `Market value is a Transfermarkt estimate${valuesDate ? ` (${valuesDate})` : ''}. ` : ''}Transfer fees and wages are not published by the free data feed, so they are not shown.</T>
         </>
       )}
-    </Screen>
+    </Page>
   );
 }

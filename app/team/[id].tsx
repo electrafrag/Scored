@@ -6,11 +6,10 @@ import { type Fixture, type SquadMember, teamPage } from '@/data/espnStats';
 import { toggleTeam, useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { money, valuesDate } from '@/data/lineupInfo';
-import { Screen } from '@/ui/Screen';
+import { Page } from '@/ui/Page';
 import { teamTint } from '@/ui/MatchBackdrop';
-import { usePageLook } from '@/ui/pageLook';
 import { useTheme } from '@/theme/theme';
-import { Slide, Tabs } from '@/ui/Tabs';
+import { Slide } from '@/ui/Tabs';
 import { CountUp, Pop } from '@/ui/Motion';
 import { Enter } from '@/ui/Enter';
 import { FollowButton } from '@/ui/FollowButton';
@@ -84,7 +83,6 @@ export default function TeamScreen() {
   const favTeams = useStore((s) => s.favTeams);
   const q = useAsync(() => teamPage(league, id), [league, id]);
   const t = q.data;
-  const look = usePageLook('teams', [teamTint(t ?? {}, theme.colors[0]), teamTint({ color: t?.alt }, theme.colors[1])]);
   const following = favTeams.some((x) => String(x.id) === String(id));
   const upcoming = (t?.fixtures ?? []).filter((f) => !f.done && (f.live || f.date > Date.now() - 4 * 3600_000));
   const results = (t?.fixtures ?? []).filter((f) => f.done).reverse();
@@ -100,15 +98,25 @@ export default function TeamScreen() {
   const list = tab === 'fixtures' ? upcoming.slice(0, 20) : results.slice(0, 25);
 
   return (
-    <Screen back subtitle={t?.standing} {...look} right={t ? <FollowButton compact on={following} onPress={() => toggleTeam({ id, name: t.name, logo: t.logo, source: 'espn', league: t.league })} /> : undefined}>
-      {!t ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={110} />) : (
-        <>
+    <Page<Tab>
+      page="teams"
+      tint={[teamTint(t ?? {}, theme.colors[0]), teamTint({ color: t?.alt }, theme.colors[1])]}
+      onRefresh={q.reload}
+      right={t ? <FollowButton compact on={following} onPress={() => toggleTeam({ id, name: t.name, logo: t.logo, source: 'espn', league: t.league })} /> : undefined}
+      compact={t ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Img uri={t.logo} size={24} label={t.name} />
+          <T k="headline" numberOfLines={1} style={{ flexShrink: 1 }}>{t.name}</T>
+        </View>
+      ) : null}
+      hero={t ? (
           <Enter>
             <Glass kind="profile" variant="liquid" radius={28} contentStyle={{ padding: 16, gap: 14 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <Pop from={0.96}><Img uri={t.logo} size={68} label={t.name} /></Pop>
                 <View style={{ flex: 1, gap: 4 }}>
                   <T k="title" numberOfLines={2} style={{ fontSize: 21, lineHeight: 25 }}>{t.name}</T>
+                  {t.standing ? <T k="caption" numberOfLines={1}>{t.standing}</T> : null}
                   {t.venue ? (
                     <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
                       <MapPin size={13} color={colors.inkDim} />
@@ -129,10 +137,14 @@ export default function TeamScreen() {
               ) : null}
             </Glass>
           </Enter>
-          <View style={{ marginTop: 14 }}>
-            <Tabs<Tab> items={[{ id: 'overview', label: 'Overview' }, { id: 'fixtures', label: 'Fixtures' }, { id: 'results', label: 'Results' }, { id: 'squad', label: 'Squad' }, { id: 'injuries', label: `Injuries${hurt.length ? ` (${hurt.length})` : ''}` }]} value={tab} onChange={setTab} />
-          </View>
-          <Slide at={tab} order={['overview', 'fixtures', 'results', 'squad', 'injuries']} style={{ marginTop: 18 }}>
+      ) : null}
+      tabs={t ? [{ id: 'overview', label: 'Overview' }, { id: 'fixtures', label: 'Fixtures' }, { id: 'results', label: 'Results' }, { id: 'squad', label: 'Squad' }, { id: 'injuries', label: `Injuries${hurt.length ? ` (${hurt.length})` : ''}` }] : undefined}
+      tab={tab}
+      onTab={setTab}
+    >
+      {!t ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={110} />) : (
+        <>
+          <Slide at={tab} order={['overview', 'fixtures', 'results', 'squad', 'injuries']} >
             {tab === 'overview' ? <TeamOverview t={t} onMatch={openMatch} onPlayer={openPlayer} /> : null}
             {(tab === 'fixtures' || tab === 'results') && (list.length ? (
               <Enter key={tab}>
@@ -177,6 +189,6 @@ export default function TeamScreen() {
           </Slide>
         </>
       )}
-    </Screen>
+    </Page>
   );
 }
