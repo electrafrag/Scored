@@ -42,6 +42,7 @@ export const MatchBackdrop = memo(function MatchBackdrop({ home, away, height: H
         <Defs>
           <LinearGradient id="matchfade" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0.45" stopColor={base} stopOpacity="0" />
+            <Stop offset="0.96" stopColor={base} stopOpacity="1" />
             <Stop offset="1" stopColor={base} stopOpacity="1" />
           </LinearGradient>
         </Defs>

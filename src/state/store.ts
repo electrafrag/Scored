@@ -35,6 +35,7 @@ export type State = {
   speed: Speed;
   vividness: 'soft' | 'normal' | 'vivid';
   glass: GlassLevel;
+  glassEverywhere?: boolean; // the one-time move to glass everywhere has happened
   surface: Surface;
   overrides: Overrides;
   motion: Motion;
@@ -70,7 +71,7 @@ const initial: State = {
   anim: 'drift',
   speed: 'normal',
   vividness: 'normal',
-  glass: 'bar',
+  glass: 'all',
   surface: SURFACE,
   overrides: {},
   motion: MOTION,
@@ -109,7 +110,8 @@ export async function hydrate() {
     const old = PRESETS.find((p) => p.id === saved.palette);
     if (old) state = { ...state, color1: old.c1, color2: old.c2 };
   }
-  if (saved && !saved.glass && (saved as { fullGlass?: boolean }).fullGlass) state = { ...state, glass: 'all' };
+  // liquid glass everywhere became the standard; move earlier installs over once, unless glass was switched off
+  if (!saved?.glassEverywhere) state = { ...state, glass: state.glass === 'off' ? 'off' : 'all', glassEverywhere: true };
   if (saved && !saved.anim && saved.motion === false) state = { ...state, anim: 'still' };
   state = {
     ...state,

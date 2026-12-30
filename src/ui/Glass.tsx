@@ -77,7 +77,7 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
     ? false
     : look === 'glass'
     ? level !== 'off' || !!preview
-    : look === 'auto' && variant !== 'flat' && (level === 'all' || (variant === 'liquid' && (level === 'cards' || (level === 'bar' && kind === 'nav'))));
+    : look === 'auto' && (level === 'all' || variant !== 'flat' && (variant === 'liquid' && (level === 'cards' || (level === 'bar' && kind === 'nav'))));
   let inner: React.ReactNode = null;
   if (glass) {
     // The native shader bends light along its own corner radius, so it needs the radius too, not only the clipping parent.

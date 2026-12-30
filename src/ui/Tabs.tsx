@@ -6,6 +6,7 @@ import { useMotion } from '@/state/useMotion';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 import { Enter } from './Enter';
+import { Glass } from './Glass';
 import { Press } from './Press';
 import { T } from './Text';
 
@@ -31,10 +32,10 @@ export function Tabs<V extends string>({ items, value, onChange }: { items: { id
   const pill = useAnimatedStyle(() => ({ width: w.value, transform: [{ translateX: x.value }] }));
 
   return (
-    <View style={{ borderRadius: 18, backgroundColor: line(0.07), borderWidth: 1, borderColor: line(0.1), overflow: 'hidden' }}>
+    <Glass variant="flat" radius={999}>
       <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, padding: 4 }}>
         <View style={{ flexDirection: 'row', flexGrow: 1 }}>
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 14, backgroundColor: theme.accent }, pill]} />
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 999, backgroundColor: theme.accent }, pill]} />
           {items.map((it) => (
             <View
               key={it.id}
@@ -56,7 +57,7 @@ export function Tabs<V extends string>({ items, value, onChange }: { items: { id
           ))}
         </View>
       </ScrollView>
-    </View>
+    </Glass>
   );
 }
 

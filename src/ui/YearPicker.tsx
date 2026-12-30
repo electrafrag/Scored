@@ -4,6 +4,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 import { Press } from './Press';
+import { Glass } from './Glass';
 import { T } from './Text';
 
 /** Season selector: step one season either way, or open the full list by decade. `spans` shows 2025-26 style. */
@@ -21,9 +22,9 @@ export function YearPicker({ from, to, value, onChange, spans }: { from: number;
     const off = y < from || y > to;
     return (
       <Press onPress={() => !off && onChange(y)} disabled={off} accessibilityLabel={by < 0 ? 'Previous season' : 'Next season'} hitSlop={6}>
-        <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: line(0.07), opacity: off ? 0.3 : 1 }}>
+        <Glass variant="flat" radius={999} style={{ width: 44, height: 44, opacity: off ? 0.3 : 1 }} contentStyle={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>
           {by < 0 ? <ChevronLeft size={20} color={colors.ink} /> : <ChevronRight size={20} color={colors.ink} />}
-        </View>
+        </Glass>
       </Press>
     );
   };
@@ -32,11 +33,11 @@ export function YearPicker({ from, to, value, onChange, spans }: { from: number;
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {step(-1)}
         <Press onPress={() => setOpen(true)} accessibilityLabel="Choose season" style={{ flex: 1 }}>
-          <View style={{ height: 44, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: line(0.07), borderWidth: 1, borderColor: line(0.12) }}>
+          <Glass variant="flat" radius={999} contentStyle={{ height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <T k="caption">Season</T>
             <T k="title" style={{ fontSize: 17, fontVariant: ['tabular-nums'] }}>{label(value)}</T>
             <ChevronDown size={16} color={theme.accentSoft} />
-          </View>
+          </Glass>
         </Press>
         {step(1)}
       </View>

@@ -15,7 +15,7 @@ export function BackButton() {
   const r = useRouter();
   return (
     <Press onPress={() => (r.canGoBack() ? r.back() : r.replace('/'))} haptic>
-      <Glass kind="nav" variant="liquid" radius={22} interactive style={{ width: 44, height: 44 }} contentStyle={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 44 }}>
+      <Glass kind="nav" variant="liquid" radius={999} interactive style={{ width: 44, height: 44 }} contentStyle={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 44 }}>
         <ChevronLeft size={22} color={colors.ink} strokeWidth={2.2} />
       </Glass>
     </Press>

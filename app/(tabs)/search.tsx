@@ -166,7 +166,7 @@ function SearchBox({ onTerm }: { onTerm: (t: string) => void }) {
     return () => clearTimeout(t);
   }, [text, onTerm]);
   return (
-    <Glass plain variant="liquid" radius={26} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, height: 52 }}>
+    <Glass variant="liquid" radius={26} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, height: 52 }}>
       <SearchIcon size={19} color={colors.inkDim} />
       <TextInput value={text} onChangeText={setText} placeholder="Teams, players, competitions" placeholderTextColor={colors.inkFaint} autoCorrect={false} style={{ flex: 1, color: colors.ink, fontFamily: font.medium, fontSize: 15 }} selectionColor={theme.accentSoft} />
     </Glass>

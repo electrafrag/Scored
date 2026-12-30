@@ -74,7 +74,7 @@ export function Discover({ next, news, focused }: { next: Match[]; news: NewsIte
           const answered = c.hidden && open[c.key];
           return (
             <Press onPress={() => { setTouched(true); if (c.hidden) setOpen((o) => ({ ...o, [c.key]: !o[c.key] })); else c.onPress?.(); }} style={{ width: w }}>
-              <Glass plain variant="frost" radius={24} contentStyle={{ padding: 18, gap: 8, height: 138, justifyContent: 'space-between' }}>
+              <Glass variant="frost" radius={24} contentStyle={{ padding: 18, gap: 8, height: 138, justifyContent: 'space-between' }}>
                 <T k="caption" style={{ color: theme.accentSoft }}>{c.kind}</T>
                 <T k="headline" numberOfLines={3}>{c.title}</T>
                 <T k={answered ? 'headline' : 'caption'} numberOfLines={2}>{answered ? c.hidden : c.text}</T>

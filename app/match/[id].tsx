@@ -3,14 +3,12 @@ import { View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { loadMatchDetail } from '@/data/espn';
 import { leagueTable } from '@/data/espnStats';
-import { toggleReminder } from '@/services/reminders';
-import { Bell, BellRing } from 'lucide-react-native';
 import type { BoxPlayer, LineupPlayer, Team } from '@/data/types';
 import { useStore } from '@/state/store';
 import { useAsync } from '@/state/useAsync';
 import { Section } from '@/ui/Screen';
 import { Page } from '@/ui/Page';
-import { Tabs } from '@/ui/Tabs';
+import { Slide, Tabs } from '@/ui/Tabs';
 import { Standings } from '@/ui/Standings';
 import { teamTint } from '@/ui/MatchBackdrop';
 import { Enter } from '@/ui/Enter';
@@ -26,7 +24,7 @@ import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { StaleNote } from '@/ui/StaleNote';
 import { MatchExtras } from '@/ui/MatchExtras';
 import { ElevenCompare, KeyStats, MatchFlow, Scorers } from '@/ui/MatchHub';
-import { statusText } from '@/ui/MatchRow';
+import { kickoffLabel, statusText } from '@/ui/MatchRow';
 import { fitName } from '@/ui/names';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
@@ -74,7 +72,6 @@ export default function MatchScreen() {
   const q = useAsync(() => loadMatchDetail(id, feed), [id, feed], { pollMs: done ? undefined : 25000 });
   const d = q.data;
   const m = d?.match;
-  const reminder = useStore((s) => !!s.reminders[id]);
   const st = m ? statusText(m) : null;
   const basketball = m?.sport === 'basketball';
   const big = Math.max(m?.homeScore ?? 0, m?.awayScore ?? 0) >= 100;
@@ -117,8 +114,9 @@ export default function MatchScreen() {
       </Press>
     );
   };
-  const score = m ? (m.status === 'scheduled' ? '-' : `${m.homeScore ?? 0} - ${m.awayScore ?? 0}`) : '';
-  const open = !!m && m.status === 'scheduled' && !m.off && m.kickoff > Date.now();
+  const early = m?.status === 'scheduled';
+  const day = m ? new Date(m.kickoff).toDateString() === new Date().toDateString() ? 'Today' : new Date(m.kickoff).toLocaleDateString([], { day: 'numeric', month: 'short' }) : '';
+  const score = m ? (early ? (m.off ? '-' : kickoffLabel(m.kickoff)) : `${m.homeScore ?? 0} - ${m.awayScore ?? 0}`) : '';
   const hidden = (part: string) => layout.some((x) => x.id === part && x.hidden);
   const meet = (['form', 'meetings'] as const).filter((x) => !hidden(x));
   const view = meet.includes(h2h) ? h2h : meet[0];
@@ -145,11 +143,11 @@ export default function MatchScreen() {
         {side(m.home)}
         <View style={{ alignItems: 'center', minWidth: mid, paddingTop: 8 }}>
           <Beat on={`${m.homeScore}-${m.awayScore}`} size={1.3}>
-            <T k="display" style={{ fontSize: big ? (narrow ? 26 : 30) : 40, lineHeight: big ? 36 : 44, color: st?.live ? colors.live : colors.ink }}>{score}</T>
+            <T k="display" style={{ fontSize: early ? 28 : big ? (narrow ? 26 : 30) : 40, lineHeight: early || big ? 36 : 44, color: st?.live ? colors.live : colors.ink }}>{score}</T>
           </Beat>
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 2 }}>
             {st?.live && <LiveDot />}
-            <T k="caption" style={{ color: st?.live ? colors.live : colors.inkDim }}>{st?.text}</T>
+            <T k="caption" style={{ color: st?.live ? colors.live : colors.inkDim }}>{early ? m.off ?? day : st?.text}</T>
           </View>
         </View>
         {side(m.away)}
@@ -177,20 +175,16 @@ export default function MatchScreen() {
           <Img uri={m.home.logo} size={28} label={m.home.name} />
           <View style={{ alignItems: 'center' }}>
             <T k="headline" style={{ fontSize: 17, color: st?.live ? colors.live : colors.ink }}>{score}</T>
-            <T k="caption" style={{ fontSize: 10, color: st?.live ? colors.live : colors.inkDim }}>{st?.text}</T>
+            <T k="caption" style={{ fontSize: 10, color: st?.live ? colors.live : colors.inkDim }}>{early ? day : st?.text}</T>
           </View>
           <Img uri={m.away.logo} size={28} label={m.away.name} />
         </View>
       ) : null}
-      right={open && m ? (
-        <Press onPress={() => void toggleReminder({ id: m.id, home: m.home.name, away: m.away.name, kickoff: m.kickoff }).catch(() => {})} accessibilityLabel={reminder ? 'Remove reminder' : 'Remind me'} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-          {reminder ? <BellRing size={21} color={theme.accentSoft} /> : <Bell size={21} color={colors.ink} />}
-        </Press>
-      ) : undefined}
     >
       {!d || !m ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
           <StaleNote error={q.error} />
+          <Slide at={shown} order={tabs.map((t) => t.id)}>
 
           {shown === 'details' && (
             <>
@@ -278,6 +272,7 @@ export default function MatchScreen() {
           {shown === 'stats' && <Stats stats={d.stats} home={m.home} away={m.away} />}
           {shown === 'commentary' && <Commentary items={d.extra.commentary} />}
           {shown === 'odds' && <OddsPanel prices={d.extra.prices} home={m.home} away={m.away} />}
+          </Slide>
           {picked?.id ? (
             <PlayerSheet league={m.leagueSlug ?? 'all'} event={m.id} teamId={(d.awayLineup?.players.some((p) => p.id === picked.id) ? m.away : m.home).espnId ?? ''} player={picked}
               onClose={() => setPicked(null)} onProfile={() => { setPicked(null); openPlayer(picked.id); }} />

@@ -38,10 +38,10 @@ export function MatchExtras({ m }: { m: Match }) {
 
   const pill = (Icon: typeof Bell, label: string, onPress: () => void, on?: boolean) => (
     <Press onPress={onPress} style={{ flex: 1 }} accessibilityRole="button">
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: 999, backgroundColor: on ? theme.accentFill : line(0.08) }}>
+      <Glass variant="liquid" radius={999} tint={on ? 'accent' : undefined} contentStyle={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12 }}>
         <Icon size={16} color={on ? '#fff' : colors.ink} />
         <T k="headline" style={{ fontSize: 13, color: on ? '#fff' : colors.ink }}>{tr(label)}</T>
-      </View>
+      </Glass>
     </Press>
   );
   const stepper = (value: number, set: (n: number) => void, name: string) => (
