@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Enter } from '@/ui/Enter';
-import { LONG_SHOT_HIT } from '@/ui/LongShot';
 import { Beat, CountUp, Pop } from '@/ui/Motion';
 import { Animated, Easing, Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from 'expo-router';
@@ -12,7 +11,7 @@ import { useTheme } from '@/theme/theme';
 import { colors, font, line } from '@/theme/tokens';
 import { Chips } from '@/ui/Chips';
 import { Glass } from '@/ui/Glass';
-import { FreeKick, Shot } from '@/ui/FreeKick';
+import { FreeKick, hitAfter, type Shot } from '@/ui/FreeKick';
 import { Press } from '@/ui/Press';
 import { Screen, Section } from '@/ui/Screen';
 import { ShareCard } from '@/ui/ShareCard';
@@ -167,7 +166,8 @@ export default function Scorium() {
     setTurns(next);
     // the rarest answer ever given, for the season recap
     if (answer && points) void readJson<{ points: number }>('scorium:top').then(async (top) => { if (!top || points > top.points) await writeJson('scorium:top', { answer, points }); });
-    setShot({ id: ++shots.current, points, side: Math.random() < 0.5 ? -1 : 1 });
+    const kick: Shot = { id: ++shots.current, points, side: Math.random() < 0.5 ? -1 : 1 };
+    setShot(kick);
     if (game.mode === 'daily') {
       const record = { date: today(), turns: next };
       setSaved(record);
@@ -178,8 +178,8 @@ export default function Scorium() {
         void writeJson(STREAK, s);
       }
     }
-    setTimeout(() => tap(points ? 'success' : 'error'), points >= 90 ? LONG_SHOT_HIT : 1500);
-    if (points >= 90) setTimeout(() => tap('heavy'), LONG_SHOT_HIT + 160);
+    setTimeout(() => tap(points ? 'success' : 'error'), hitAfter(kick));
+    if (points >= 90) setTimeout(() => tap('heavy'), hitAfter(kick) + 160);
   }, [question, game, turns, streak]);
 
   // three seconds to read the question, then the clock; both stop while another tab is showing
@@ -324,7 +324,7 @@ export default function Scorium() {
           <FreeKick width={width} shot={shot} />
           {shot ? (
             <Glass variant="frost" radius={28} contentStyle={{ padding: 16, gap: 10 }}>
-                <Pop key={shot.id} from={0.3} i={shot.points >= 90 ? 44 : 22}><T k="title" style={{ textAlign: 'center', fontSize: shot.points >= 90 ? 38 : 26, lineHeight: 42, color: shot.points >= 90 ? GOLD : colors.ink }}>+{shot.points}</T></Pop>
+                <Pop key={shot.id} from={0.3} i={hitAfter(shot) / 60}><T k="title" style={{ textAlign: 'center', fontSize: shot.points >= 90 ? 38 : 26, lineHeight: 42, color: shot.points >= 90 ? GOLD : colors.ink }}>+{shot.points}</T></Pop>
                 <T k="body" style={{ textAlign: 'center' }}>{turns[turns.length - 1]?.answer ?? 'No answer'}</T>
                 <Button label={turns.length >= game.questions.length ? 'See result' : duel ? `Pass to Player ${(turns.length % 2) + 1}` : 'Next shot'} onPress={reset} />
                 <Button quiet label={board === at ? 'Hide answers' : 'All answers'} onPress={() => setBoard(board === at ? null : at)} />

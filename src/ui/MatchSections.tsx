@@ -170,8 +170,7 @@ const GROUPS: [string, RegExp][] = [
   ['Discipline', /foul|card/i],
 ];
 
-export function Stats({ stats, home, away }: { stats: StatRow[]; home: Team; away: Team }) {
-  const theme = useTheme();
+export function Stats({ stats, home, away, tints }: { tints: [string, string]; stats: StatRow[]; home: Team; away: Team }) {
   if (!stats.length) return <Section title="Match stats"><Empty text="No statistics available yet." /></Section>;
   const groupOf = (l: string) => (/possession/i.test(l) ? 'Attack' : [...GROUPS].reverse().find(([, re]) => re.test(l))?.[0] ?? 'Other');
   return (
@@ -200,8 +199,8 @@ export function Stats({ stats, home, away }: { stats: StatRow[]; home: Team; awa
                         <T k="headline" style={{ fontSize: 14 }}>{show(s.away)}</T>
                       </View>
                       <View style={{ flexDirection: 'row', height: 5, gap: 3 }}>
-                        <View style={{ flex: a / tot || 0.001 }}><Fill style={{ height: 5, backgroundColor: theme.accent, borderRadius: 3 }} /></View>
-                        <View style={{ flex: b / tot || 0.001 }}><Fill i={2} style={{ height: 5, backgroundColor: theme.second, borderRadius: 3 }} /></View>
+                        <View style={{ flex: a / tot || 0.001 }}><Fill style={{ height: 5, backgroundColor: tints[0], borderRadius: 3 }} /></View>
+                        <View style={{ flex: b / tot || 0.001 }}><Fill i={2} style={{ height: 5, backgroundColor: tints[1], borderRadius: 3 }} /></View>
                       </View>
                     </View>
                   );

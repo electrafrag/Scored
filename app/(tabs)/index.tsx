@@ -8,6 +8,7 @@ import { Group, followsTeam, groupMatches, isLive } from '@/data/order';
 import type { Match } from '@/data/types';
 import { patch, setChristmas, useStore } from '@/state/store';
 import type { SectionId } from '@/theme/look';
+import { useToday } from '@/state/useToday';
 import { useAsync } from '@/state/useAsync';
 import { StaleNote } from '@/ui/StaleNote';
 import { Screen, Section } from '@/ui/Screen';
@@ -58,6 +59,7 @@ function HeroCard({ m, small }: { m: Match; small: boolean }) {
 }
 
 export default function Home() {
+  'use no memo'; // the greeting reads the clock while rendering
   const look = usePageLook('home', undefined, 320);
   const name = useStore((s) => s.name);
   const favTeams = useStore((s) => s.favTeams);
@@ -70,7 +72,10 @@ export default function Home() {
   const r = useRouter();
   const feed = sport === 'basketball' ? 'basketball' : 'football';
   const focused = useIsFocused();
-  const q = useAsync(async () => ({ feed, list: await matchesFor(feed, new Date()) }), [feed], {
+  const today = useToday();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const date = useMemo(() => new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }), [today]);
+  const q = useAsync(async () => ({ feed, list: await matchesFor(feed, new Date()) }), [feed, today], {
     pollMs: 45000,
     keep: `home:${feed}`,
     saved: async () => {
@@ -141,7 +146,7 @@ export default function Home() {
 
   return (
     <Screen tabs {...look} onRefresh={() => { matchesFor(feed, new Date(), true).catch(() => {}).finally(q.reload); newsFor(sport, true).catch(() => {}).finally(news.reload); }}>
-      <T k="caption">{new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</T>
+      <T k="caption">{date}</T>
       <T k="title" numberOfLines={1} style={{ fontSize: 24, lineHeight: 30 }}>{xmas ? `Merry Christmas${name ? `, ${name}` : ''}` : greeting(name)}</T>
       {offerXmas ? (
         <Glass variant="frost" radius={22} style={{ marginTop: 16 }} contentStyle={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>

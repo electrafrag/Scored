@@ -19,7 +19,8 @@ import { Pitch } from '@/ui/Pitch';
 import { Commentary, MatchInfo, OddsPanel, PlayerSheet, Stats, Substitutions, Timeline } from '@/ui/MatchSections';
 import { T } from '@/ui/Text';
 import { LiveDot } from '@/ui/LiveDot';
-import { Beat } from '@/ui/Motion';
+import { Beat, Roll } from '@/ui/Motion';
+import { GoalBurst, MatchPulse, ShotMap } from '@/ui/MatchAction';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { StaleNote } from '@/ui/StaleNote';
 import { MatchExtras } from '@/ui/MatchExtras';
@@ -27,7 +28,7 @@ import { ElevenCompare, KeyStats, MatchFlow, Scorers } from '@/ui/MatchHub';
 import { kickoffLabel, statusText } from '@/ui/MatchRow';
 import { fitName } from '@/ui/names';
 import { useTheme } from '@/theme/theme';
-import { colors, line } from '@/theme/tokens';
+import { colors, font, line } from '@/theme/tokens';
 
 type Tab = 'details' | 'commentary' | 'lineups' | 'stats' | 'odds' | 'standings' | 'h2h';
 
@@ -134,6 +135,9 @@ export default function MatchScreen() {
     ...(!basketball && meet.length ? [{ id: 'h2h' as const, label: 'H2H' }] : []),
   ] : [];
 
+  const figure = { fontFamily: font.display, letterSpacing: -0.8, fontSize: early ? 28 : big ? (narrow ? 26 : 30) : 40, lineHeight: early || big ? 36 : 44, color: st?.live ? colors.live : colors.ink };
+  const tints: [string, string] = m ? [teamTint(m.home, theme.colors[0]), teamTint(m.away, theme.colors[1])] : ['#FFFFFF', '#FFFFFF'];
+
   const hero = m && d ? (
     <View>
       <Press disabled={!slug && m.leagueSlug !== 'euroleague'} onPress={() => r.push(basketball ? ('/euroleague' as never) : { pathname: '/league/[id]', params: { id: slug! } })}>
@@ -142,8 +146,14 @@ export default function MatchScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: pad }}>
         {side(m.home)}
         <View style={{ alignItems: 'center', minWidth: mid, paddingTop: 8 }}>
-          <Beat on={`${m.homeScore}-${m.awayScore}`} size={1.3}>
-            <T k="display" style={{ fontSize: early ? 28 : big ? (narrow ? 26 : 30) : 40, lineHeight: early || big ? 36 : 44, color: st?.live ? colors.live : colors.ink }}>{score}</T>
+          <Beat on={`${m.homeScore}-${m.awayScore}`} size={1.12}>
+            {early ? <T k="display" style={figure}>{score}</T> : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: big ? 5 : 9 }}>
+                <Roll value={m.homeScore ?? 0} style={figure} />
+                <T k="display" style={figure}>-</T>
+                <Roll value={m.awayScore ?? 0} style={figure} />
+              </View>
+            )}
           </Beat>
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 2 }}>
             {st?.live && <LiveDot />}
@@ -164,7 +174,7 @@ export default function MatchScreen() {
   return (
     <Page<Tab>
       page="matches"
-      tint={m ? [teamTint(m.home, theme.colors[0]), teamTint(m.away, theme.colors[1])] : undefined}
+      tint={m ? tints : undefined}
       onRefresh={q.reload}
       hero={hero}
       tabs={m ? tabs : undefined}
@@ -184,12 +194,14 @@ export default function MatchScreen() {
       {!d || !m ? (q.error && !q.loading ? <ErrorCard message={q.error} onRetry={q.reload} /> : <SkeletonList rows={3} h={120} />) : (
         <>
           <StaleNote error={q.error} />
+          <GoalBurst key={`goal${m.id}`} m={m} tints={tints} />
           <Slide at={shown} order={tabs.map((t) => t.id)}>
 
           {shown === 'details' && (
             <>
               <MatchExtras key={m.id} m={m} />
-              <MatchFlow events={d.extra.timeline} home={m.home} away={m.away} />
+              <MatchPulse items={d.extra.commentary} home={m.home} away={m.away} events={d.extra.timeline} tints={tints} />
+              <MatchFlow tints={tints} events={d.extra.timeline} home={m.home} away={m.away} />
               {layout.filter((x) => !x.hidden && (x.id === 'timeline' || x.id === 'info')).map((x) => (x.id === 'timeline' ? (
                 <Section key={x.id} title="Timeline">
                   {d.extra.timeline.length === 0 ? <Empty text={m.off ? `This match is marked ${m.off.toLowerCase().replace('.', '')}.` : m.status === 'scheduled' ? 'Kick-off is still to come.' : 'No match events published.'} /> : (
@@ -199,7 +211,7 @@ export default function MatchScreen() {
               ) : (
                 <MatchInfo key={x.id} part="info" extra={d.extra} home={m.home} away={m.away} venue={m.venue} kickoff={m.kickoff} competition={m.league} />
               )))}
-              <KeyStats stats={d.stats} />
+              <KeyStats tints={tints} stats={d.stats} />
             </>
           )}
 
@@ -240,7 +252,7 @@ export default function MatchScreen() {
             <Section title="Starting XI">
               {d.homeLineup || d.awayLineup ? (
                 <Enter>
-                  <ElevenCompare league={m.leagueSlug ?? 'all'} home={m.home} away={m.away} homeXI={d.homeLineup} awayXI={d.awayLineup} />
+                  <ElevenCompare tints={tints} league={m.leagueSlug ?? 'all'} home={m.home} away={m.away} homeXI={d.homeLineup} awayXI={d.awayLineup} />
                   <Pitch events={d.extra.timeline} league={m.leagueSlug ?? 'all'} event={m.id} homeTeam={m.home} awayTeam={m.away} home={d.homeLineup} away={d.awayLineup} onPlayer={setPicked} out={offAt} />
                   <Substitutions events={d.extra.timeline} home={m.home} away={m.away} />
                   {[{ n: m.home.name, l: d.homeLineup }, { n: m.away.name, l: d.awayLineup }].map(({ n, l }) => {
@@ -269,7 +281,7 @@ export default function MatchScreen() {
             </Section>
           )}
 
-          {shown === 'stats' && <Stats stats={d.stats} home={m.home} away={m.away} />}
+          {shown === 'stats' && <><Stats tints={tints} stats={d.stats} home={m.home} away={m.away} />{basketball ? null : <ShotMap items={d.extra.commentary} home={m.home} away={m.away} />}</>}
           {shown === 'commentary' && <Commentary items={d.extra.commentary} />}
           {shown === 'odds' && <OddsPanel prices={d.extra.prices} home={m.home} away={m.away} />}
           </Slide>

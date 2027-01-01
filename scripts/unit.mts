@@ -7,6 +7,8 @@ import { cached } from '../src/data/cache';
 import { keep, kept, forget, prime } from '../src/data/kept';
 import { newsFor } from '../src/data/espn';
 import { makeBackup, readBackup } from '../src/state/presets';
+import { attempts, pulse, readAttempt } from '../src/data/shots';
+import { BAR, camera, fly, POST, WALL, type Kind } from '../src/data/ballFlight';
 import { orderSports } from '../src/state/useSports';
 
 let passed = 0;
@@ -130,5 +132,56 @@ await test('backup carries the new preferences and rejects bad ones', () => {
 await test('preferred sports set the order; none chosen shows all', () => {
   assert.deepEqual(orderSports(['tennis', 'f1']).map((s) => s.id), ['tennis', 'f1']);
   assert.equal(orderSports([]).length, 5);
+});
+const arg: any = { id: 1, name: 'Argentina', short: 'ARG' };
+const fra: any = { id: 2, name: 'France', short: 'FRA' };
+await test('commentary sentences are read as shots, with side, result and place', () => {
+  const read = (t: string, m = "23'") => readAttempt(m, t, arg, fra);
+  const goal = read('Goal!  Argentina 1, France 0. Lionel Messi (Argentina) converts the penalty with a left footed shot to the bottom right corner.');
+  assert.deepEqual([goal?.side, goal?.player, goal?.result, goal?.place], ['home', 'Lionel Messi', 'goal', { x: 1, y: 'low' }]);
+  assert.match(goal!.how, /^Penalty/);
+  const saved = read('Attempt saved. Randal Kolo Muani (France) right footed shot from the centre of the box is saved in the top left corner. Assisted by Ibrahima Konaté.');
+  assert.deepEqual([saved?.side, saved?.result, saved?.place, saved?.how], ['away', 'saved', { x: -1, y: 'high' }, 'Right foot, from the centre of the box']);
+  const wide = read('Attempt missed. Julián Álvarez (Argentina) header from the centre of the box misses to the right. Assisted by Ángel Di María with a cross to the left.');
+  assert.deepEqual([wide?.result, wide?.place], ['missed', { x: 1, y: 'mid' }]);
+  assert.equal(read('Attempt blocked. Adrien Rabiot (France) left footed shot from outside the box is blocked.')?.place, null);
+  assert.equal(read('Kylian Mbappé (France) hits the left post with a right footed shot from the centre of the box.')?.result, 'woodwork');
+  const koln: any = { id: 3, name: '1. FC Köln' };
+  const dotted = readAttempt("12'", 'Goal!  Argentina 1, 1. FC Köln 1. Jerry St. Juste (1. FC Köln) header from very close range to the top left corner.', arg, koln);
+  assert.deepEqual([dotted?.player, dotted?.side, dotted?.result], ['Jerry St. Juste', 'away', 'goal']);
+  for (const t of ['Foul by Cristian Romero (Argentina).', 'Corner,  France. Conceded by Nahuel Molina.', 'Attempt saved. A Player (Brazil) right footed shot.', 'First Half begins.', '']) assert.equal(read(t), null);
+  assert.equal(readAttempt('', 'Attempt blocked. A B (France) shot is blocked.', arg, fra), null);
+});
+await test('match pulse: counts by side and five minutes; thin commentary draws nothing', () => {
+  const c = (minute: string, text: string) => ({ minute, text });
+  const items = [c("2'", 'Corner,  France. Conceded by X.'), c("3'", 'Offside, France. A tries a through ball.'), c("44'", 'Attempt blocked. A B (Argentina) shot is blocked.'), c("45'+3'", 'Corner,  Argentina. Conceded by Y.'), c("90'+4'", 'Corner,  Argentina. Conceded by Y.'), c("60'", 'A B (France) wins a free kick on the left wing.'), c("61'", 'A B (France) wins a free kick in the defensive half.')];
+  const bins = pulse(items, arg, fra);
+  assert.equal(bins.length, 18);
+  assert.deepEqual(bins[0], { home: 0, away: 2.5 });
+  assert.deepEqual(bins[8], { home: 3.5, away: 0 });
+  assert.deepEqual(bins[17], { home: 1.5, away: 0 });
+  assert.deepEqual(bins[11], { home: 0, away: 1 });
+  assert.deepEqual(pulse(items.slice(0, 3), arg, fra), []);
+  assert.equal(attempts(items, arg, fra).length, 1);
+});
+await test('every kick ends where it should, on both sides', () => {
+  const notes: string[] = [];
+  for (const side of [1, -1] as const)
+    for (const kind of ['halfway', 'curl', 'drive', 'deflect', 'scuff', 'wall', 'save', 'bar'] as Kind[]) {
+      const f = fly(kind, side);
+      const cross = f.samples.find((s) => s.z <= 0);
+      const inside = !!cross && Math.abs(cross.x) < POST && cross.y < BAR;
+      const wall = f.samples.find((s) => s.z <= 20 - WALL);
+      if (side === 1) notes.push(`${kind} ${f.hit.toFixed(2)}s`);
+      assert.equal(inside, f.goal, `${kind} ${side} ${JSON.stringify(cross)}`);
+      assert.ok(f.hit > 0.3 && f.hit < 3.6, `${kind} time ${f.hit}`);
+      if (kind === 'curl') assert.ok(wall!.y > 2.3, `curl passes the wall at ${wall!.y}`);
+      if (kind === 'halfway' || kind === 'curl') assert.ok(cross!.y > 1.8 && Math.abs(cross!.x) > 2.8, `${kind} corner`);
+      const see = camera(kind === 'halfway' ? { near: 70, far: 18, spot: 408, line: 118, dist: 50, tall: 1.13 } : { near: 67.6, far: 37.2, spot: 292, line: 150, dist: 20, tall: 1.08 });
+      const high = Math.min(...f.samples.map((s) => see(s).y));
+      assert.ok(high > 12, `${kind} leaves the picture: ${high.toFixed(0)}`);
+      assert.ok(f.samples.every((s) => s.y > 0.1 && Number.isFinite(s.x + s.y + s.z)));
+    }
+  return notes.join(', ');
 });
 console.log(`${passed} passed`);

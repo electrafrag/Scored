@@ -8,7 +8,7 @@ import { T } from './Text';
 import { colors, line } from '@/theme/tokens';
 import { LiveDot } from './LiveDot';
 import { fitName } from './names';
-import { Beat } from './Motion';
+import { Roll } from './Motion';
 import { loadMatchDetail } from '@/data/espn';
 import { prime } from '@/data/kept';
 import { Bell, BellRing } from 'lucide-react-native';
@@ -87,9 +87,7 @@ export const MatchRow = memo(function MatchRow({ m, last, date }: { m: Match; la
               <Img uri={x.t.logo} size={18} label={x.t.name} />
               <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 13.5, color: dim(x.win) }}>{fitName(x.t, chars)}</T>
               {started ? (
-                <Beat on={x.s} size={1.6}>
-                  <T k="headline" style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 15, color: st.live ? colors.live : dim(x.win), minWidth: 22, textAlign: 'right' }}>{x.s ?? '-'}</T>
-                </Beat>
+                <Roll value={x.s ?? '-'} style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 15, color: st.live ? colors.live : dim(x.win), minWidth: 22, textAlign: 'right' }} />
               ) : null}
             </View>
           ))}

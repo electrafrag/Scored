@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { FACTS, TRIVIA } from '@/data/facts';
 import type { Match, NewsItem } from '@/data/types';
 import { useMotion } from '@/state/useMotion';
+import { useToday } from '@/state/useToday';
 import { useTheme } from '@/theme/theme';
 import { line } from '@/theme/tokens';
 import { Glass } from './Glass';
@@ -18,6 +19,8 @@ const daily = <V,>(list: V[], n: number, day: number) => Array.from({ length: Ma
 
 /** A swipeable strip of upcoming games, headlines, trivia and facts. It turns by itself until touched. */
 export function Discover({ next, news, focused }: { next: Match[]; news: NewsItem[]; focused: boolean }) {
+  'use no memo'; // reads the clock while rendering
+  useToday();
   const r = useRouter();
   const theme = useTheme();
   const { reduced } = useMotion();

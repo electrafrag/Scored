@@ -42,13 +42,13 @@ export function Scorers({ events }: { events: TimelineEvent[] }) {
 }
 
 /** The whole match on one line: goals, cards and changes where they happened, home above and away below. */
-export function MatchFlow({ events, home, away }: { events: TimelineEvent[]; home: Team; away: Team }) {
+export function MatchFlow({ events, home, away, tints }: { events: TimelineEvent[]; home: Team; away: Team; tints: [string, string] }) {
   const theme = useTheme();
   const marks = events.map((e) => ({ e, at: minuteOf(e.minute) })).filter((x): x is { e: TimelineEvent; at: number } => x.at !== null && x.e.kind !== 'mark');
   if (!marks.length) return null;
   const end = Math.max(90, ...marks.map((x) => x.at));
   const mark = (e: TimelineEvent) =>
-    isGoal(e) ? { width: 13, height: 13, borderRadius: 7, backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: e.side === 'home' ? theme.accent : theme.second }
+    isGoal(e) ? { width: 13, height: 13, borderRadius: 7, backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: tints[e.side === 'home' ? 0 : 1] }
     : e.kind === 'yellow' || e.kind === 'red' ? { width: 7, height: 11, borderRadius: 2, backgroundColor: e.kind === 'red' ? '#EF4444' : '#FACC15' }
     : { width: 6, height: 6, borderRadius: 3, backgroundColor: e.kind === 'sub' ? '#34D399' : colors.inkFaint };
   return (
@@ -78,7 +78,7 @@ export function MatchFlow({ events, home, away }: { events: TimelineEvent[]; hom
   );
 }
 
-function Versus({ label, a, b, show }: { label: string; a: number; b: number; show: (n: number) => string }) {
+function Versus({ label, a, b, show, tints }: { label: string; a: number; b: number; show: (n: number) => string; tints?: [string, string] }) {
   const theme = useTheme();
   const max = Math.max(a, b) || 1;
   const bar = (v: number, color: string, right?: boolean) => (
@@ -93,7 +93,7 @@ function Versus({ label, a, b, show }: { label: string; a: number; b: number; sh
         <T k="caption">{label}</T>
         <T k="headline" style={{ fontSize: 14 }}>{show(b)}</T>
       </View>
-      <View style={{ flexDirection: 'row', gap: 4 }}>{bar(a, theme.accent)}{bar(b, theme.second, true)}</View>
+      <View style={{ flexDirection: 'row', gap: 4 }}>{bar(a, tints?.[0] ?? theme.accent)}{bar(b, tints?.[1] ?? theme.second, true)}</View>
     </View>
   );
 }
@@ -101,19 +101,19 @@ function Versus({ label, a, b, show }: { label: string; a: number; b: number; sh
 const WANTED = [/possession/i, /^shots$|total shots/i, /on (goal|target)/i, /corner/i, /foul/i];
 
 /** The few numbers people look for first, on the summary. */
-export function KeyStats({ stats }: { stats: StatRow[] }) {
+export function KeyStats({ stats, tints }: { stats: StatRow[]; tints: [string, string] }) {
   const rows = WANTED.map((re) => stats.find((s) => re.test(s.label))).filter((s, i, all): s is StatRow => !!s && all.indexOf(s) === i);
   if (!rows.length) return null;
   return (
     <Glass variant="frost" radius={26} style={{ marginTop: 14 }} contentStyle={{ padding: 16, gap: 14 }}>
       <T k="micro">Key numbers</T>
-      {rows.map((s) => <Versus key={s.label} label={s.label} a={parseFloat(s.home) || 0} b={parseFloat(s.away) || 0} show={(n) => String(n)} />)}
+      {rows.map((s) => <Versus key={s.label} tints={tints} label={s.label} a={parseFloat(s.home) || 0} b={parseFloat(s.away) || 0} show={(n) => String(n)} />)}
     </Glass>
   );
 }
 
 /** The two starting elevens side by side: age, height and value, from the squad lists. */
-export function ElevenCompare({ league, home, away, homeXI, awayXI }: { league: string; home: Team; away: Team; homeXI?: Lineup; awayXI?: Lineup }) {
+export function ElevenCompare({ league, home, away, homeXI, awayXI, tints }: { tints: [string, string]; league: string; home: Team; away: Team; homeXI?: Lineup; awayXI?: Lineup }) {
   const a = useAsync(() => squadFacts(league, home.espnId ?? ''), [league, home.espnId]);
   const b = useAsync(() => squadFacts(league, away.espnId ?? ''), [league, away.espnId]);
   const pick = (l: Lineup | undefined, f: Record<string, PlayerFacts> | null | undefined, key: 'age' | 'height' | 'value') =>
@@ -139,7 +139,7 @@ export function ElevenCompare({ league, home, away, homeXI, awayXI }: { league: 
         <T k="micro">Starting elevens</T>
         <Img uri={away.logo} size={22} label={away.name} />
       </View>
-      {rows.map((r) => <Versus key={r.label} {...r} />)}
+      {rows.map((r) => <Versus key={r.label} {...r} tints={tints} />)}
     </Glass>
   );
 }

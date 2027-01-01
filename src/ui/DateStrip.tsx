@@ -3,6 +3,7 @@ import { View, useWindowDimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { useToday } from '@/state/useToday';
 import { useTheme } from '@/theme/theme';
 import { colors } from '@/theme/tokens';
 import { Glass } from './Glass';
@@ -11,7 +12,8 @@ import { Sheet } from './Sheet';
 import { T } from './Text';
 
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-export const dayAt = (offset: number) => {
+/** `_today` only makes callers that remember the answer ask again after midnight. */
+export const dayAt = (offset: number, _today?: number) => {
   const t = new Date();
   return new Date(t.getFullYear(), t.getMonth(), t.getDate() + offset);
 };
@@ -71,6 +73,8 @@ function Month({ offset, onPick, onClose }: { offset: number; onPick: (n: number
 
 /** A sliding strip of days with a full calendar one tap away. */
 export function DateStrip({ offset, onChange }: { offset: number; onChange: (n: number) => void }) {
+  'use no memo'; // reads the clock while rendering
+  useToday();
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const ref = useRef<React.ComponentRef<typeof ScrollView>>(null);

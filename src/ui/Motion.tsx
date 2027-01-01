@@ -89,3 +89,29 @@ export function CountUp({ value, style, format }: { value: string | number; styl
   const shown = target === null ? text : format ? format(n) : text.includes('.') ? n.toFixed(1) : String(Math.round(n));
   return <T k="num" numberOfLines={1} style={style}>{shown}</T>;
 }
+
+/** A figure that rolls: the old one leaves upwards as the new one comes in from below. Still until it changes. */
+export function Roll({ value, style, box }: { value: string | number; style?: StyleProp<TextStyle>; box?: StyleProp<ViewStyle> }) {
+  const { entrance, scale } = useMotion();
+  const v = useRef(new Animated.Value(1)).current;
+  const [pair, setPair] = useState({ now: value, old: value });
+  if (pair.now !== value) setPair({ now: value, old: pair.now });
+  const moved = pair.old !== pair.now;
+  useEffect(() => {
+    if (!moved) return;
+    if (entrance === 'off') return v.setValue(1);
+    v.setValue(0);
+    const a = Animated.timing(v, { toValue: 1, duration: 420 * scale, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true });
+    a.start();
+    return () => {
+      a.stop();
+      v.setValue(1);
+    };
+  }, [pair, moved, v, entrance, scale]);
+  return (
+    <Animated.View style={[{ overflow: 'hidden' }, box]}>
+      <Animated.View style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}><T k="headline" style={style}>{pair.now}</T></Animated.View>
+      {moved ? <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: 0, opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0, 0] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -18] }) }] }}><T k="headline" style={style}>{pair.old}</T></Animated.View> : null}
+    </Animated.View>
+  );
+}

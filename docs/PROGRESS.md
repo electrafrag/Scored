@@ -101,3 +101,10 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 - Settings > Preferences: spacing (match rows), animation strength, vibration, live update rate, start screen, sports, follows; accent colour under Appearance. All included in backups.
 - Offline tests: `scripts/unit.mts` (run command at the top of the file), 12 passing. Not run on a device; frame rate not measured.
 - API-Sports fetchers in `apisports.ts` are not used by any screen; the key entered in Settings is stored unencrypted.
+
+## Compiler, match pulse, shot map, real free kicks (2027-01-01)
+- React Compiler on (`experiments.reactCompiler`): about 195 components and hooks compiled. Code that reads the clock or sets globals while rendering needs `'use no memo'`; "today" comes from `src/state/useToday.ts`.
+- `src/data/shots.ts` reads shots, corners and free kicks out of ESPN commentary sentences; `src/ui/MatchAction.tsx` draws the match pulse, shot map and goal banner. Hidden when the commentary is too thin. Not checked against a live ESPN match.
+- Scores roll (`Roll` in `src/ui/Motion.tsx`); match charts use the two teams' colours.
+- Scorium: `src/data/ballFlight.ts` simulates gravity, drag and spin; `src/ui/FreeKick.tsx` plays it on one native clock. Art from `scripts/kickart.py`. `LongShot.tsx` is gone.
+- Checked in a desktop browser build with made-up data. Not run on a phone.

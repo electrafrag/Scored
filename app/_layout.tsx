@@ -28,6 +28,7 @@ export { CrashScreen as ErrorBoundary } from '@/ui/CrashScreen';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function Root() {
+  'use no memo'; // sets the palette and language while rendering
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold });
   const ready = useStore((s) => s.ready);
   const onboarded = useStore((s) => s.onboarded);

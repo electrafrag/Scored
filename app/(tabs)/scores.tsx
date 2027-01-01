@@ -9,6 +9,7 @@ import { StaleNote } from '@/ui/StaleNote';
 import { Refresh, useScreenPadding } from '@/ui/Screen';
 import { Chips } from '@/ui/Chips';
 import { F1_TINT, MOTOGP_TINT, usePageLook } from '@/ui/pageLook';
+import { useToday } from '@/state/useToday';
 import { useSports } from '@/state/useSports';
 import { Tabs } from '@/ui/Tabs';
 import { Group as Rows, SettingsRow } from '@/ui/SettingsRow';
@@ -36,7 +37,8 @@ export default function Scores() {
   const [open, setOpen] = useState<Record<string, boolean>>({});
 
   const teamSport = sport === 'football' || sport === 'basketball';
-  const day = useMemo(() => dayAt(offset), [offset]);
+  const today = useToday();
+  const day = useMemo(() => dayAt(offset, today), [offset, today]);
   const want = `${sport}:${day.getTime()}`;
   const q = useAsync(async () => ({ key: `${sport}:${day.getTime()}`, list: await matchesFor(sport, day) }), [sport, day.getTime()], { pollMs: offset === 0 ? 30000 : undefined, keep: `day:${sport}:${day.getTime()}` });
   const list = q.data?.key === want ? q.data.list : null; // never show another day's matches while loading
