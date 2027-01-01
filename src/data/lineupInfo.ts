@@ -83,6 +83,7 @@ export async function playerMatchStats(league: string, event: string, teamId: st
 
 export async function matchRatings(league: string, event: string, teamId: string, players: { id?: string; pos: string }[]): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
+  if (!event) return out;
   await Promise.allSettled(
     players.filter((p) => p.id).map(async (p) => {
       const r = rate(await playerMatchStats(league, event, teamId, p.id!), p.pos);

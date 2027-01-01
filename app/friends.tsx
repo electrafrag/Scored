@@ -3,6 +3,7 @@ import { Share, TextInput, View } from 'react-native';
 import { Trash2 } from 'lucide-react-native';
 import { loadMatchDetail } from '@/data/espn';
 import { Pick, Results, makeCode, readCode, score } from '@/data/friends';
+import { isDue, resultOf } from '@/data/predict';
 import { getState, patch, useStore } from '@/state/store';
 import { useTheme } from '@/theme/theme';
 import { colors, font, line } from '@/theme/tokens';
@@ -17,14 +18,14 @@ const mine = (): Pick[] => Object.values(getState().predictions).filter((p) => p
 async function settle(): Promise<boolean> {
   const { friends, results, predictions } = getState();
   const found: Results = { ...results };
-  for (const p of Object.values(predictions)) if (p.result) found[p.id] = p.result;
-  const due = new Map(friends.flatMap((f) => f.picks).concat(mine()).filter((p) => !found[p.id] && Date.now() > p.kickoff + 100 * 60_000).map((p) => [p.id, p]));
+  for (const p of Object.values(predictions)) if (p.result && !(p.result === 'void' && found[p.id])) found[p.id] = p.result;
+  const due = new Map(friends.flatMap((f) => f.picks).concat(mine()).filter((p) => isDue(p.kickoff, found[p.id])).sort((a, b) => b.kickoff - a.kickoff).map((p) => [p.id, p]));
   let failed = false;
   for (const p of [...due.values()].slice(0, 30)) {
     try {
       const { match } = await loadMatchDetail(p.id, p.feed);
-      if (match.off) found[p.id] = 'void';
-      else if (match.status === 'finished' && match.homeScore != null && match.awayScore != null) found[p.id] = { h: match.homeScore, a: match.awayScore };
+      const result = resultOf(match);
+      if (result) found[p.id] = result;
     } catch {
       failed = true;
     }

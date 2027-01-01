@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { loadMatchDetail } from '@/data/espn';
-import { Prediction, points, summary } from '@/data/predict';
+import { Prediction, isDue, points, resultOf, summary } from '@/data/predict';
 import { tr } from '@/i18n';
 import { getState, patch, useStore } from '@/state/store';
 import { useTheme } from '@/theme/theme';
@@ -16,12 +16,12 @@ import { T } from '@/ui/Text';
 /** Looks up the final score of every prediction whose match should be over. */
 async function settle(): Promise<boolean> {
   let failed = false;
-  const due = Object.values(getState().predictions).filter((p) => !p.result && Date.now() > p.kickoff + 100 * 60 * 1000);
+  const due = Object.values(getState().predictions).filter((p) => isDue(p.kickoff, p.result)).sort((a, b) => b.kickoff - a.kickoff);
   for (const p of due.slice(0, 20)) {
     try {
       const { match } = await loadMatchDetail(p.id, p.feed);
-      const result = match.off ? ('void' as const) : match.status === 'finished' && match.homeScore != null && match.awayScore != null ? { h: match.homeScore, a: match.awayScore } : null;
-      if (result) patch({ predictions: { ...getState().predictions, [p.id]: { ...p, result } } });
+      const result = resultOf(match);
+      if (result && result !== p.result) patch({ predictions: { ...getState().predictions, [p.id]: { ...p, result } } });
     } catch {
       failed = true;
     }

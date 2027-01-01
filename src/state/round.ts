@@ -3,7 +3,7 @@ import type { Level, Question } from '@/data/scorium';
 
 export type Turn = { id: string; points: number; answer: string | null; power?: boolean };
 export type Mode = 'daily' | 'unlimited' | 'pack' | 'duel' | 'rush';
-export type Round = { mode: Mode; level: Level; title: string; questions: Question[]; timed: boolean; turns: Turn[]; saveAs?: string };
+export type Round = { mode: Mode; level: Level; title: string; questions: Question[]; timed: boolean; turns: Turn[]; saveAs?: string; date?: string };
 export type Career = { games: number; goals: number; bins: number; best: number; rush: number };
 
 /** The round being played. The Scorium tab sets it, then opens the pitch. */

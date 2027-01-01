@@ -83,10 +83,12 @@ function parseMatch(feed: Feed, ev: any): Match | null {
   });
   const num = (v: any) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
   const score = (c: any) => (status === 'scheduled' ? null : num(c.score));
+  const parts = feed.slug === 'mens-college-basketball' ? 2 : 4;
   const periods =
     feed.sport === 'basketball' && status !== 'scheduled'
       ? (h.linescores ?? []).map((l: any, i: number) => ({
-          label: i < 4 ? `Q${i + 1}` : `OT${i - 3}`,
+          // men's college games are two halves, everything else four quarters
+          label: i < parts ? `${parts === 2 ? 'H' : 'Q'}${i + 1}` : `OT${i - parts + 1}`,
           home: num(l.value ?? l.displayValue) ?? 0,
           away: num(a.linescores?.[i]?.value ?? a.linescores?.[i]?.displayValue) ?? 0,
         }))
@@ -280,7 +282,7 @@ function eventType(text: string, scoring: boolean): MatchEvent['type'] | null {
   return null;
 }
 
-function parseRoster(r: any): Lineup | undefined {
+export function parseRoster(r: any): Lineup | undefined {
   const players: LineupPlayer[] = (r?.roster ?? []).map((p: any) => ({
     id: p.athlete?.id ? String(p.athlete.id) : undefined,
     name: p.athlete?.displayName ?? '',

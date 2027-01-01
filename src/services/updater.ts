@@ -27,7 +27,7 @@ export async function installUpdate(u: UpdateInfo, onProgress?: (p: number) => v
     if (p.totalBytesExpectedToWrite > 0) onProgress?.(p.totalBytesWritten / p.totalBytesExpectedToWrite);
   });
   const res = await dl.downloadAsync();
-  if (!res) throw new Error('Download failed');
+  if (!res || res.status !== 200) throw new Error('Download failed. Try again.');
   const uri = await FS.getContentUriAsync(res.uri);
   await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
     data: uri,

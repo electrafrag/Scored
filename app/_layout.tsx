@@ -53,7 +53,7 @@ export default function Root() {
 
   useEffect(() => {
     hydrate().then(() => {
-      setupNotifications().catch(() => {});
+      if (getState().onboarded) setupNotifications().catch(() => {}); // new users are asked at the end of the introduction
       registerBackgroundAlerts().catch(() => {});
       // once the first screen is up: tidy old saved data and have headlines ready for the News tab
       setTimeout(() => {

@@ -50,7 +50,7 @@ export default function Scorium() {
   const name = prefs.level === 'niche' ? 'Niche' : 'Normal';
   const start = (mode: Mode, title: string, questions: Question[], timed: boolean, turns: Turn[] = [], saveAs?: string) => {
     if (!questions.length) return;
-    setRound({ mode, level: prefs.level, title, questions, timed, turns, saveAs });
+    setRound({ mode, level: prefs.level, title, questions, timed, turns, saveAs, date: today() });
     r.push('/play' as never);
   };
   const playDaily = () => {

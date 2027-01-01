@@ -15,6 +15,12 @@ export type Question = { id?: string; sport: Sport; q: string; answers: Answer[]
 export const norm = (s: string) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/[łŁ]/g, 'l').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
+// Names that are never a misspelling of one another. They are matched as written, and a country is not known by its last word.
+const EXACT = new Set(('iran;iraq;austria;australia;slovakia;slovenia;niger;nigeria;gambia;zambia;mali;malta;malawi;ireland;northern ireland;republic of ireland;iceland;guinea;guinea bissau;equatorial guinea;'
+  + 'papua new guinea;ghana;guyana;paraguay;uruguay;germany;germano;mauritania;mauritius;oman;romania;jordan;latvia;lithuania;serbia;syria;sweden;switzerland;swaziland;congo;dr congo;togo;tonga;north korea;south korea;'
+  + 'dominica;dominican republic;sudan;south sudan;chile;china;india;indonesia;'
+  + 'internacional;atlanta;atalanta;weverton;everton;bremer;rivera;viola;aris;northampton;northampton town;southampton;brighton;brentford;boston;bolton;inter miami;inter milan').split(';'));
+
 // last words that say nothing on their own
 const COMMON = new Set(['city', 'united', 'milan', 'madrid', 'munich', 'bilbao', 'belgrade', 'split', 'star', 'club', 'jr', 'sr', 'germany', 'rovers', 'town', 'county', 'wanderers', 'athletic', 'hotspur', 'albion', 'rangers', 'wednesday', 'stadium', 'stadion', 'estadio', 'stade', 'arena', 'park', 'field', 'circuit', 'ring', 'republic', 'states', 'korea', 'africa', 'zealand', 'arabia', 'city', 'janeiro', 'york']);
 
@@ -24,7 +30,7 @@ function make(sport: Sport, q: string, t100: string, t75: string, t50: string, t
       const [name, ...alias] = entry.split('|');
       const full = norm(name);
       const last = full.split(' ').pop()!;
-      const keys = [full, ...alias.map(norm), ...(COMMON.has(last) ? [] : [last])];
+      const keys = [full, ...alias.map(norm), ...(COMMON.has(last) || EXACT.has(full) ? [] : [last])];
       return { name, keys: [...new Set(keys)], points: TIERS[i] };
     }),
   );
@@ -196,7 +202,7 @@ export function questions(): Question[] {
           const [name, ...alias] = typeof entry === 'string' ? [entry] : entry;
           const full = norm(name);
           const last = full.split(' ').pop()!;
-          return { name, keys: [...new Set([full, ...alias.map(norm), ...(COMMON.has(last) ? [] : [last])])], points };
+          return { name, keys: [...new Set([full, ...alias.map(norm), ...(COMMON.has(last) || EXACT.has(full) ? [] : [last])])], points };
         }));
       },
     };
@@ -268,6 +274,9 @@ function core(s: string) {
   const c = s.replace(/^saint /, 'st ').replace(HEAD, '').replace(TAIL, '');
   return c.length >= 3 ? c : s;
 }
+/** "Manchester City" and "Manchester United" share a core but say different things after it. */
+const ending = (s: string) => (TAIL.exec(s.replace(/^saint /, 'st ').replace(HEAD, ''))?.[0] ?? '').replace(/ (fc|cf|afc|sc|fk|sk)(?= |$)/g, '').trim();
+const clash = (a: string, b: string) => { const [x, y] = [ending(a), ending(b)]; return !!x && !!y && x !== y; };
 
 export function judge(question: Question, typed: string): Verdict {
   const t = norm(typed);
@@ -278,10 +287,10 @@ export function judge(question: Question, typed: string): Verdict {
   const reads = [
     () => where((a) => a.keys[0] === t), // a full name beats a shared surname
     () => where((a) => a.keys.includes(t)),
-    () => where((a) => a.keys.some((k) => core(k) === c)),
+    () => where((a) => a.keys.some((k) => core(k) === c && !clash(t, k))),
     () => where((a) => t.includes(' ') && a.keys[0].endsWith(` ${t}`)), // "van basten", "de bruyne"
-    () => where((a) => a.keys.some((k) => close(t, k))),
-    () => where((a) => a.keys.some((k) => close(c, core(k)))),
+    () => where((a) => !EXACT.has(t) && a.keys.some((k) => close(t, k) && !clash(t, k))),
+    () => where((a) => !EXACT.has(t) && !EXACT.has(c) && a.keys.some((k) => close(c, core(k)) && !clash(t, k))),
   ];
   for (const read of reads) {
     const found = read();

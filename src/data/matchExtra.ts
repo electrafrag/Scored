@@ -11,7 +11,8 @@ export type Extra = {
   broadcasts: string[];
   form: { home: FormGame[]; away: FormGame[] };
   meetings: { date: string; home: string; away: string; score: string; competition: string }[];
-  commentary: { minute: string; text: string }[];
+  /** `x` and `y` are where it happened (100, 50 is the goal being attacked); `shootout` marks kicks after extra time. */
+  commentary: { minute: string; text: string; x?: number; y?: number; shootout?: boolean }[];
   prices: Price[];
 };
 
@@ -105,7 +106,11 @@ export function parseExtra(root: any, homeId: string): Extra {
     broadcasts: [...new Set<string>((root.broadcasts ?? []).map((b: any) => b.media?.shortName ?? b.station).filter(Boolean))],
     form,
     meetings,
-    commentary: (root.commentary ?? []).map((c: any) => ({ minute: c.time?.displayValue ?? '', text: c.text ?? '' })).filter((c: any) => c.text).reverse(),
+    commentary: (root.commentary ?? []).map((c: any) => {
+      const p = c.play;
+      const placed = typeof p?.fieldPositionX === 'number' && typeof p.fieldPositionY === 'number';
+      return { minute: c.time?.displayValue ?? '', text: c.text ?? '', ...(placed ? { x: p.fieldPositionX, y: p.fieldPositionY } : {}), ...(p?.shootout || p?.period?.number === 5 ? { shootout: true } : {}) };
+    }).filter((c: any) => c.text).reverse(),
     prices: prices(root),
   };
 }

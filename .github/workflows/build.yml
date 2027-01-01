@@ -17,7 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       EXPO_NO_TELEMETRY: '1'
-      EXPO_PUBLIC_API_SPORTS_KEY: ${{ secrets.API_SPORTS_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,8 +46,17 @@ jobs:
       - name: Disable R8 shrinking (it strips WorkManager's Room database and crashes at launch)
         run: printf '\nandroid.enableMinifyInReleaseBuilds=false\n' >> android/gradle.properties
 
+      # Add a private key as the secret SIGNING_KEYSTORE_BASE64 to stop using the public one (see README, Signing).
       - name: Use fixed signing key
-        run: cp keystore/debug.keystore android/app/debug.keystore
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > android/app/debug.keystore
+          else
+            echo '::warning::Signed with the public key in keystore/. Anyone can sign an APK that installs over this one.'
+            cp keystore/debug.keystore android/app/debug.keystore
+          fi
 
       - name: Build release APK
         working-directory: android
@@ -68,7 +76,6 @@ jobs:
     runs-on: macos-26
     env:
       EXPO_NO_TELEMETRY: '1'
-      EXPO_PUBLIC_API_SPORTS_KEY: ${{ secrets.API_SPORTS_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

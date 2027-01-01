@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { ArrowDown, ArrowUp, CircleDot, Square, XCircle } from 'lucide-react-native';
 import type { Extra, FormGame, Price, TimelineEvent } from '@/data/matchExtra';
 import { playerMatchStats, rate } from '@/data/lineupInfo';
-import type { LineupPlayer, StatRow, Team } from '@/data/types';
+import type { LineupPlayer, Match, StatRow, Team } from '@/data/types';
 import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 import { Enter } from './Enter';
 import { Glass } from './Glass';
 import { Img, PlayerImg } from './Img';
+import { PlayerHeat } from './PitchMaps';
 import { Press } from './Press';
 import { Section } from './Screen';
 import { Sheet } from './Sheet';
@@ -294,17 +295,18 @@ export function OddsPanel({ prices, home, away }: { prices: Price[]; home: Team;
 }
 
 const PLAYER_STATS: [string, string][] = [
-  ['minutes', 'Minutes'], ['totalGoals', 'Goals'], ['goalAssists', 'Assists'], ['totalShots', 'Shots'], ['shotsOnTarget', 'Shots on target'], ['shotAssists', 'Chances created'],
+  ['minutes', 'Minutes'], ['totalGoals', 'Goals'], ['goalAssists', 'Assists'], ['expectedGoals', 'Expected goals (xG)'], ['expectedAssists', 'Expected assists (xA)'], ['touches', 'Touches'], ['touchesInOppBox', 'Touches in the box'], ['totalShots', 'Shots'], ['shotsOnTarget', 'Shots on target'], ['shotAssists', 'Chances created'],
   ['totalPasses', 'Passes'], ['accuratePasses', 'Accurate passes'], ['passPct', 'Pass accuracy'], ['accurateLongBalls', 'Long balls'], ['accurateCrosses', 'Crosses'],
   ['effectiveTackles', 'Tackles won'], ['interceptions', 'Interceptions'], ['effectiveClearance', 'Clearances'], ['ballRecovery', 'Recoveries'], ['duelsWon', 'Duels won'], ['duelsLost', 'Duels lost'],
   ['saves', 'Saves'], ['goalsConceded', 'Goals conceded'], ['foulsCommitted', 'Fouls'], ['foulsSuffered', 'Fouled'], ['yellowCards', 'Yellow cards'], ['redCards', 'Red cards'],
 ];
 
 /** One player's numbers from this match. */
-export function PlayerSheet({ league, event, teamId, player, onClose, onProfile }: { league: string; event: string; teamId: string; player: LineupPlayer; onClose: () => void; onProfile: () => void }) {
+export function PlayerSheet({ m, league, event, teamId, player, onClose, onProfile }: { m?: Match; league: string; event: string; teamId: string; player: LineupPlayer; onClose: () => void; onProfile: () => void }) {
   const theme = useTheme();
   const q = useAsync(() => playerMatchStats(league, event, teamId, player.id!), [league, event, teamId, player.id]);
   const s = q.data;
+  const { width } = useWindowDimensions();
   const rating = s ? rate(s, player.pos) : undefined;
   return (
     <Sheet
@@ -324,6 +326,7 @@ export function PlayerSheet({ league, event, teamId, player, onClose, onProfile 
       {(close) => (
         <>
           <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>
+            {m && player.id ? <PlayerHeat m={m} id={player.id} w={width - 40} /> : null}
             {!s ? <T k="caption">{q.loading ? 'Loading...' : 'No match numbers for this player.'}</T> : PLAYER_STATS.filter(([k]) => s[k] != null && (s[k] !== 0 || k === 'minutes')).map(([k, label]) => (
               <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 9, borderBottomWidth: 0.5, borderColor: line(0.08) }}>
                 <T k="caption">{label}</T>

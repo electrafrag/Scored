@@ -51,11 +51,14 @@ public class LiveService extends Service {
       boolean full = plan || ++rounds % 10 == 0;
       Feed.Result r = Feed.check(this, full);
       if (r.ok) {
-        failures = 0;
+        failures = r.partial ? failures + 1 : 0;
         plan = false;
         active = r.active;
         // with nothing listed, look again in half a day
         next = r.next > 0 ? Math.min(r.next - 2 * 60_000L, System.currentTimeMillis() + 12 * 3600_000L) : System.currentTimeMillis() + 12 * 3600_000L;
+        // a list was missing, so "nothing on" cannot be trusted for long
+        if (r.partial) next = Math.min(next, System.currentTimeMillis() + 15 * 60_000L);
+        if (failures > 30) break;
         if (!active) {
           if (full) break;
           plan = true; // look at all the days once before sleeping

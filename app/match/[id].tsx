@@ -24,13 +24,15 @@ import { GoalBurst, MatchPulse, ShotMap } from '@/ui/MatchAction';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { StaleNote } from '@/ui/StaleNote';
 import { MatchExtras } from '@/ui/MatchExtras';
-import { ElevenCompare, KeyStats, MatchFlow, Scorers } from '@/ui/MatchHub';
+import { ExpectedLineups } from '@/ui/ExpectedXI';
+import { ShotPitch, TouchMaps } from '@/ui/PitchMaps';
+import { AdvancedStats, ElevenCompare, KeyStats, MatchFlow, Scorers } from '@/ui/MatchHub';
 import { kickoffLabel, statusText } from '@/ui/MatchRow';
 import { fitName } from '@/ui/names';
 import { useTheme } from '@/theme/theme';
 import { colors, font, line } from '@/theme/tokens';
 
-type Tab = 'details' | 'commentary' | 'lineups' | 'stats' | 'odds' | 'standings' | 'h2h';
+type Tab = 'details' | 'commentary' | 'lineups' | 'stats' | 'maps' | 'odds' | 'standings' | 'h2h';
 
 const COLS = ['MIN', 'PTS', 'REB', 'AST'];
 const byRole = (a: BoxPlayer, b: BoxPlayer) => Number(b.starter) - Number(a.starter) || Number(b.played) - Number(a.played) || (Number(b.stats.MIN) || 0) - (Number(a.stats.MIN) || 0);
@@ -116,6 +118,7 @@ export default function MatchScreen() {
     );
   };
   const early = m?.status === 'scheduled';
+  const expecting = !!m && !!d && early && !m.off && !d.homeLineup && !d.awayLineup;
   const day = m ? new Date(m.kickoff).toDateString() === new Date().toDateString() ? 'Today' : new Date(m.kickoff).toLocaleDateString([], { day: 'numeric', month: 'short' }) : '';
   const score = m ? (early ? (m.off ? '-' : kickoffLabel(m.kickoff)) : `${m.homeScore ?? 0} - ${m.awayScore ?? 0}`) : '';
   const hidden = (part: string) => layout.some((x) => x.id === part && x.hidden);
@@ -130,6 +133,7 @@ export default function MatchScreen() {
     ...(basketball ? [] : [{ id: 'details' as const, label: 'Details' }, { id: 'commentary' as const, label: 'Commentary' }]),
     { id: 'lineups', label: basketball ? 'Players' : 'Lineups' },
     { id: 'stats', label: 'Statistics' },
+    ...(basketball || early ? [] : [{ id: 'maps' as const, label: 'Maps' }]),
     ...(m.leagueSlug === 'euroleague' ? [] : [{ id: 'odds' as const, label: 'Odds' }]),
     ...(slug ? [{ id: 'standings' as const, label: 'Standings' }] : []),
     ...(!basketball && meet.length ? [{ id: 'h2h' as const, label: 'H2H' }] : []),
@@ -249,7 +253,7 @@ export default function MatchScreen() {
           )}
 
           {shown === 'lineups' && !basketball && (
-            <Section title="Starting XI">
+            <Section title={expecting ? 'Expected XI' : 'Starting XI'}>
               {d.homeLineup || d.awayLineup ? (
                 <Enter>
                   <ElevenCompare tints={tints} league={m.leagueSlug ?? 'all'} home={m.home} away={m.away} homeXI={d.homeLineup} awayXI={d.awayLineup} />
@@ -277,16 +281,23 @@ export default function MatchScreen() {
                     ) : null;
                   })}
                 </Enter>
-              ) : <Empty text="Lineups are not published for this match yet." />}
+              ) : expecting ? <ExpectedLineups m={m} onPlayer={(p) => openPlayer(p.id)} /> : <Empty text="Lineups are not published for this match yet." />}
             </Section>
           )}
 
-          {shown === 'stats' && <><Stats tints={tints} stats={d.stats} home={m.home} away={m.away} />{basketball ? null : <ShotMap items={d.extra.commentary} home={m.home} away={m.away} />}</>}
+          {shown === 'stats' && <>{basketball || early ? null : <AdvancedStats tints={tints} m={m} />}<Stats tints={tints} stats={d.stats} home={m.home} away={m.away} /></>}
+          {shown === 'maps' && (
+            <>
+              <ShotPitch items={d.extra.commentary} home={m.home} away={m.away} />
+              <TouchMaps m={m} home={d.homeLineup?.players} away={d.awayLineup?.players} />
+              <ShotMap items={d.extra.commentary} home={m.home} away={m.away} />
+            </>
+          )}
           {shown === 'commentary' && <Commentary items={d.extra.commentary} />}
           {shown === 'odds' && <OddsPanel prices={d.extra.prices} home={m.home} away={m.away} />}
           </Slide>
           {picked?.id ? (
-            <PlayerSheet league={m.leagueSlug ?? 'all'} event={m.id} teamId={(d.awayLineup?.players.some((p) => p.id === picked.id) ? m.away : m.home).espnId ?? ''} player={picked}
+            <PlayerSheet m={basketball ? undefined : m} league={m.leagueSlug ?? 'all'} event={m.id} teamId={(d.awayLineup?.players.some((p) => p.id === picked.id) ? m.away : m.home).espnId ?? ''} player={picked}
               onClose={() => setPicked(null)} onProfile={() => openPlayer(picked.id)} />
           ) : null}
         </>

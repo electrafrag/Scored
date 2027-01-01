@@ -36,7 +36,7 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 - Startup and other-screen profiling on a real device; transition polish; device QA.
 
 ## Known issues
-- Release APKs are signed with `keystore/debug.keystore`, which is public. Owner to decide.
+- Release APKs are signed with `keystore/debug.keystore`, which is public, until the secret `SIGNING_KEYSTORE_BASE64` is added (README, Signing). Switching means one reinstall for everyone. Owner to decide.
 - Tests cover only the data layer (`scripts/unit.mts`); no lint setup.
 - Background alerts cover football only.
 
@@ -115,3 +115,10 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 - Design: Archivo for headings and figures, black pages with colour at the top everywhere (`usePageLook('rest')` inside `Screen`), selections are light on dark, corners capped, Home opens on one featured match, News on a lead story.
 - Existing installs move to the shared page look once (`onePageLook`); each page can be switched back in Settings > Appearance.
 - Checked in a desktop browser with made-up data. Not run on a phone.
+
+## Maps, expected XI and fixes (branch `claude/fixes-and-match-maps`)
+- Maps tab on football matches (`src/ui/PitchMaps.tsx`): shots where they were taken, a heat map per team and player, average positions. Shot places come with the commentary in the match summary; touches come from ESPN's `sports.core.api.espn.com` plays feed (`src/data/touches.ts`), about 1,400 events and 150 kB a match, loaded only when a map is on screen. Seen working for the big five leagues, Champions/Europa/Conference League, Portugal, Netherlands, MLS, Championship and English and Spanish cups. Greece, Turkey and Saudi Arabia have none and say so.
+- Statistics opens with the provider's own xG, xA, pressing and territory where published (not in Portugal or the Netherlands). The shot map's chance figures are our own model (`shotXg` in `src/data/shots.ts`, fitted to 13,479 shots).
+- Expected XI until the line-ups are out (`src/data/expectedXI.ts`): last six competitive matches, newer ones count double. 8.5 of 11 right over 666 past league line-ups, formation right 63% of the time. It knows red cards and the few injuries ESPN lists, not team news.
+- Fixed: a "Goal 0-0" alert at kick-off; the background check not knowing the followed teams when the app was closed (`index.js` registers it, `hydrate` runs in it); delayed matches voided in predictions; the live service sleeping after a failed download; Scorium accepting near names such as Manchester City for Manchester United; the clock restarting on each answer; a daily finished after midnight; the App updates switch; college basketball halves; notifications asked before the introduction.
+- The maps and expected XI were looked at in a browser build with live data, dark and light. Not run on a phone. The Java changes compile against the Android 14 library but have not been run.

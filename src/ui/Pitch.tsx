@@ -110,7 +110,7 @@ function summary(metric: Metric, facts: (PlayerFacts | undefined)[]) {
 }
 
 type Marks = { yellow?: boolean; red?: boolean; assists: number };
-type Props = { events?: TimelineEvent[]; out?: Record<string, string>; league: string; event: string; homeTeam: Team; awayTeam: Team; home?: Lineup; away?: Lineup; onPlayer?: (p: LineupPlayer) => void };
+type Props = { expected?: boolean; events?: TimelineEvent[]; out?: Record<string, string>; league: string; event: string; homeTeam: Team; awayTeam: Team; home?: Lineup; away?: Lineup; onPlayer?: (p: LineupPlayer) => void };
 
 function useFacts(league: string, event: string, teamId: string, l?: Lineup) {
   const squad = useAsync(async () => squadFacts(league, teamId), [league, teamId]);
@@ -120,10 +120,10 @@ function useFacts(league: string, event: string, teamId: string, l?: Lineup) {
 }
 
 /** One pitch, both sides: home attacks downward from the top, away upward from the bottom. */
-export function Pitch({ events, out, league, event, homeTeam, awayTeam, home, away, onPlayer }: Props) {
+export function Pitch({ expected, events, out, league, event, homeTeam, awayTeam, home, away, onPlayer }: Props) {
   const { width } = useWindowDimensions();
   const theme = useTheme();
-  const [metric, setMetric] = useState<Metric>('rating');
+  const [metric, setMetric] = useState<Metric>(expected ? 'value' : 'rating');
   const homeFacts = useFacts(league, event, homeTeam.espnId ?? '', home);
   const awayFacts = useFacts(league, event, awayTeam.espnId ?? '', away);
   const w = width - 36;
@@ -159,7 +159,7 @@ export function Pitch({ events, out, league, event, homeTeam, awayTeam, home, aw
     ) : null;
   return (
     <View>
-      <Chips<Metric> items={METRICS} value={metric} onChange={setMetric} />
+      <Chips<Metric> items={expected ? METRICS.filter((x) => x.id !== 'rating') : METRICS} value={metric} onChange={setMetric} />
       {head(homeTeam, home, homeFacts, theme.accentSoft)}
       <Glass variant="frost" radius={28} tint={scheme === 'light' ? 'rgba(10,60,44,0.94)' : 'rgba(10,40,34,0.38)'} style={{ height: h }}>
         <Svg width={w} height={h} style={{ position: 'absolute' }}>

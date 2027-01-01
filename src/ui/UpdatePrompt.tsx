@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Modal, Platform, View } from 'react-native';
 import { UpdateInfo, checkForUpdate, installUpdate } from '@/services/updater';
+import { getState } from '@/state/store';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
 import { Press } from './Press';
@@ -15,6 +16,7 @@ export function UpdatePrompt() {
   const asked = useRef(0);
 
   const check = useCallback(() => {
+    if (!getState().alerts.updates) return; // switched off in Settings > Notifications
     // returning to the app over and over must not use up GitHub's hourly allowance
     if (Date.now() - asked.current < 5 * 60000) return;
     asked.current = Date.now();

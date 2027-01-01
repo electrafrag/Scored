@@ -7,7 +7,10 @@ import { cached } from '../src/data/cache';
 import { keep, kept, forget, prime } from '../src/data/kept';
 import { newsFor } from '../src/data/espn';
 import { makeBackup, readBackup } from '../src/state/presets';
-import { attempts, pulse, readAttempt } from '../src/data/shots';
+import { attempts, pulse, readAttempt, shotXg } from '../src/data/shots';
+import { averages, heat, COLS, readTouch, ROWS, type Touch } from '../src/data/touches';
+import { predictXI, type Past } from '../src/data/expectedXI';
+import { isDue, resultOf } from '../src/data/predict';
 import { BAR, camera, fly, POST, WALL, type Kind } from '../src/data/ballFlight';
 import { daily, judge, pool, rushPool } from '../src/data/scorium';
 import { orderSports } from '../src/state/useSports';
@@ -200,5 +203,60 @@ await test('Scorium: every written answer is accepted, points rise with rarity, 
   assert.deepEqual(ids(), ids());
   assert.equal(new Set(ids()).size, 7);
   assert.ok(rushPool('normal', true).every((q) => q.answers.length >= 10));
+});
+await test('Scorium: near names that are different answers are refused, real slips still count', () => {
+  const ask = (names: string[]) => pool('normal', true).filter((q) => names.some((n) => q.answers.some((a) => a.name === n)) && !q.answers.some((a) => a.name === names[2]));
+  const right = (typed: string, name: string) => ask([name, name, typed]).some((q) => { const v = judge(q, typed); return v.kind === 'goal' && v.answer.name === name; });
+  for (const [typed, name] of [['Manchester City', 'Manchester United'], ['North Korea', 'South Korea'], ['Gambia', 'Zambia'], ['Iceland', 'Northern Ireland'], ['Iceland', 'Republic of Ireland'], ['Atlanta', 'Atalanta'], ['Weverton', 'Everton'], ['Internacional', 'Inter Milan'], ['Austria', 'Australia']])
+    assert.ok(!right(typed, name), `${typed} taken as ${name}`);
+  assert.ok(right('Manchestr United', 'Manchester United'), 'a typing slip');
+});
+await test('a prediction is only void when the match is really off', () => {
+  const m = (off: string | undefined, status: string, h?: number, a?: number) => ({ off, status, homeScore: h ?? null, awayScore: a ?? null }) as any;
+  assert.equal(resultOf(m('Delayed', 'live', 0, 0)), null);
+  assert.equal(resultOf(m('Susp.', 'live', 1, 0)), null);
+  for (const off of ['Postp.', 'Canc.', 'Aband.']) assert.equal(resultOf(m(off, 'finished', 0, 0)), 'void');
+  assert.deepEqual(resultOf(m(undefined, 'finished', 2, 1)), { h: 2, a: 1 });
+  const now = 1e12, day = 86400000;
+  assert.equal(isDue(now - day, undefined, now), true);
+  assert.equal(isDue(now - day, 'void', now), true);
+  assert.equal(isDue(now - 40 * day, 'void', now), false);
+  assert.equal(isDue(now - day, { h: 1, a: 0 }, now), false);
+  assert.equal(isDue(now + day, undefined, now), false);
+});
+await test('xG falls with distance and angle, and headers are harder', () => {
+  const near = shotXg(94, 50, false, false), edge = shotXg(83, 50, false, false), far = shotXg(70, 50, false, false);
+  assert.ok(near > edge && edge > far && far > 0 && near < 1);
+  assert.ok(shotXg(94, 25, false, false) < near && shotXg(94, 50, true, false) < near);
+  assert.ok(Math.abs(shotXg(90, 30, false, false) - shotXg(90, 70, false, false)) < 1e-9);
+  assert.equal(shotXg(88.5, 50, false, true), 0.78);
+  return [near, edge, far].map((n) => n.toFixed(2)).join(' ');
+});
+await test('touches are read, mapped the right way up and averaged', () => {
+  const play = (type: string, team: string, x?: number) => ({ type: { text: type }, team: { $ref: `http://x/teams/${team}?lang=en` }, participants: [{ athlete: { $ref: 'http://x/athletes/77?lang=en' } }], fieldPositionX: x, fieldPositionY: 90 });
+  assert.deepEqual(readTouch(play('Pass', '5', 80), '5'), [0, '77', 80, 90]);
+  assert.equal(readTouch(play('Pass', '6', 80), '5')![0], 1);
+  assert.equal(readTouch(play('Foul', '5', 80), '5'), null);
+  assert.equal(readTouch(play('Pass', '5'), '5'), null);
+  const list: Touch[] = Array.from({ length: 12 }, () => [0, '77', 80, 90]);
+  const g = heat(list);
+  const top = g.indexOf(1);
+  assert.equal(g.length, COLS * ROWS);
+  assert.ok(top % COLS > COLS * 0.7 && Math.floor(top / COLS) < ROWS * 0.2, 'left wing near the top, attack to the right');
+  assert.ok(heat([]).every((v) => v === 0));
+  assert.deepEqual(averages(list).map((s) => [s.id, s.x, s.y, s.n]), [['77', 80, 90, 12]]);
+  assert.equal(averages(list.slice(0, 5)).length, 0);
+});
+await test('expected XI: regulars in, missing players out, a keeper only in goal', () => {
+  const spots = ['G', 'RB', 'CD-R', 'CD-L', 'LB', 'RM', 'CM-R', 'CM-L', 'LM', 'CF-R', 'CF-L'];
+  const game = (swap: Record<number, string> = {}): Past => ({ slug: 'eng.1', sentOff: [], lineup: { formation: '4-4-2', players: spots.map((pos, i) => ({ id: swap[i] ?? `p${i}`, name: swap[i] ?? `p${i}`, pos, starter: true })) } }) as any;
+  const past = [game({ 9: 'new' }), game(), game(), game({ 0: 'second keeper' })];
+  const ids = (out?: string[]) => predictXI(past, 'eng.1', new Set(out))!.lineup.players.map((p) => p.id);
+  assert.equal(new Set(ids()).size, 11);
+  assert.equal(ids()[0], 'p0');
+  assert.equal(ids()[1], 'p1');
+  assert.equal(ids(['p0'])[0], 'second keeper');
+  assert.ok(!ids(['new']).includes('new') && ids(['new']).includes('p9'));
+  assert.equal(predictXI(past.slice(0, 1), 'eng.1'), null);
 });
 console.log(`${passed} passed`);

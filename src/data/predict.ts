@@ -1,3 +1,5 @@
+import type { Match } from './types';
+
 /** Score predictions: stored on the phone, marked against the final result. */
 export type Prediction = {
   id: string; feed: string; league: string; home: string; away: string; kickoff: number;
@@ -5,6 +7,16 @@ export type Prediction = {
   made?: number; // when it was saved; the friends league only counts guesses made before kick-off
   result?: { h: number; a: number } | 'void'; // filled once the match is over; void when it was not played
 };
+
+const DAY = 86400000;
+/** What a match means for a prediction; null while it can still be played. A delay or a stoppage is not the end of it. */
+export function resultOf(m: Match): Prediction['result'] | null {
+  if (m.off) return /^(Postp|Canc|Aband)/.test(m.off) ? 'void' : null;
+  return m.status === 'finished' && m.homeScore != null && m.awayScore != null ? { h: m.homeScore, a: m.awayScore } : null;
+}
+/** Whether to look a match up: it should be over and has no score, or it was called off lately and may have been played since. */
+export const isDue = (kickoff: number, result: Prediction['result'], now = Date.now()) =>
+  now > kickoff + 100 * 60_000 && (!result || (result === 'void' && now < kickoff + 30 * DAY));
 
 export const EXACT = 3;
 export const OUTCOME = 1;

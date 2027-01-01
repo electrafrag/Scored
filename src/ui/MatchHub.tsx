@@ -1,8 +1,9 @@
 import React from 'react';
 import { View } from 'react-native';
+import { advancedStats } from '@/data/touches';
 import { money, type PlayerFacts, squadFacts } from '@/data/lineupInfo';
 import type { TimelineEvent } from '@/data/matchExtra';
-import type { Lineup, StatRow, Team } from '@/data/types';
+import type { Lineup, Match, StatRow, Team } from '@/data/types';
 import { useAsync } from '@/state/useAsync';
 import { useTheme } from '@/theme/theme';
 import { colors, line } from '@/theme/tokens';
@@ -80,10 +81,10 @@ export function MatchFlow({ events, home, away, tints }: { events: TimelineEvent
 
 function Versus({ label, a, b, show, tints }: { label: string; a: number; b: number; show: (n: number) => string; tints?: [string, string] }) {
   const theme = useTheme();
-  const max = Math.max(a, b) || 1;
+  const max = Math.max(a, b, 0) || 1; // goals prevented can be below nought, which has no bar
   const bar = (v: number, color: string, right?: boolean) => (
     <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: line(0.08), transform: right ? [] : [{ scaleX: -1 }] }}>
-      <Fill style={{ height: 6, borderRadius: 3, width: `${(v / max) * 100}%`, backgroundColor: color }} />
+      <Fill style={{ height: 6, borderRadius: 3, width: `${Math.max(0, v / max) * 100}%`, backgroundColor: color }} />
     </View>
   );
   return (
@@ -108,6 +109,20 @@ export function KeyStats({ stats, tints }: { stats: StatRow[]; tints: [string, s
     <Glass variant="frost" radius={26} style={{ marginTop: 14 }} contentStyle={{ padding: 16, gap: 14 }}>
       <T k="micro">Key numbers</T>
       {rows.map((s) => <Versus key={s.label} tints={tints} label={s.label} a={parseFloat(s.home) || 0} b={parseFloat(s.away) || 0} show={(n) => String(n)} />)}
+    </Glass>
+  );
+}
+
+/** Expected goals, pressing and territory, where the competition publishes them. */
+export function AdvancedStats({ m, tints }: { m: Match; tints: [string, string] }) {
+  const over = m.status === 'finished';
+  const ids = [m.home.espnId ?? '', m.away.espnId ?? ''] as const;
+  const q = useAsync(() => advancedStats(m.leagueSlug ?? 'all', m.id, ids[0], ids[1], over), [m.id, ids[0], ids[1], over], { pollMs: over ? undefined : 90_000, keep: `advanced:${m.id}` });
+  if (!q.data?.length) return null;
+  return (
+    <Glass variant="frost" radius={26} style={{ marginTop: 14 }} contentStyle={{ padding: 16, gap: 14 }}>
+      <T k="micro">Advanced</T>
+      {q.data.map((s) => <Versus key={s.label} tints={tints} label={s.label} a={parseFloat(s.home) || 0} b={parseFloat(s.away) || 0} show={(n) => (n === (parseFloat(s.home) || 0) ? s.home : s.away)} />)}
     </Glass>
   );
 }

@@ -115,7 +115,10 @@ export function patch(p: Partial<State>) {
   const { ready, ...persist } = state;
   void writeJson(KEY, persist);
 }
-export async function hydrate() {
+let hydrating: Promise<void> | null = null;
+/** Reads the saved settings once; the screens and the background check share the same read. */
+export const hydrate = () => (hydrating ??= load());
+async function load() {
   const saved = await readJson<Partial<Omit<State, 'motion'>> & { palette?: string; motion?: Motion | boolean }>(KEY);
   state = { ...initial, ...((saved ?? {}) as Partial<State>), ready: true };
   // Carry over the palette and motion switch from earlier versions.

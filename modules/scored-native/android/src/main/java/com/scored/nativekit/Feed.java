@@ -40,6 +40,7 @@ final class Feed {
 
   static final class Result {
     boolean ok;     // at least one list was downloaded
+    boolean partial; // at least one list could not be downloaded, so a match may be missing
     boolean active; // something followed is being played or about to start
     long next;      // the next followed kick-off, 0 when none is listed
     String line = "";
@@ -78,6 +79,8 @@ final class Feed {
       }
     }
 
+    Set<String> watched = new LinkedHashSet<>(p.getStringSet("watch", new LinkedHashSet<>()));
+    Set<String> watch = new LinkedHashSet<>();
     List<Match> matches = new ArrayList<>();
     for (String key : keys) {
       String[] part = key.split("\\|");
@@ -85,7 +88,12 @@ final class Feed {
         read(part[0], part[1], key, followed, matches);
         result.ok = true;
       } catch (Exception ignored) {
-        // one list failing leaves the others
+        // one list failing leaves the others; a match being followed in it is still on as far as we know
+        result.partial = true;
+        if (watched.contains(key)) {
+          watch.add(key);
+          result.active = true;
+        }
       }
     }
     if (!result.ok) return result;
@@ -97,7 +105,6 @@ final class Feed {
     } catch (Exception e) {
       seen = new JSONObject();
     }
-    Set<String> watch = new LinkedHashSet<>();
     Match shown = null;
     for (Match m : matches) {
       boolean live = m.state.equals("in");
@@ -113,7 +120,7 @@ final class Feed {
     }
     SharedPreferences.Editor edit = p.edit().putString("seen", seen.length() > 300 ? "{}" : seen.toString()).putStringSet("watch", watch);
     if (shown != null) edit.putString("widget", widget(shown, now));
-    else if (plan) edit.remove("widget");
+    else if (plan && !result.partial) edit.remove("widget");
     edit.apply();
     ScoreWidget.draw(c);
     return result;

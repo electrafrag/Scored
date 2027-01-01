@@ -209,8 +209,9 @@ function Kicks({ round, onEnd }: { round: Round; onEnd: (r: Round | null) => voi
     setArmed(false);
     if (answer && points) void readJson<{ points: number }>('scorium:top').then((top) => { if (!top || points > top.points) void writeJson('scorium:top', { answer, points }); });
     if (round.mode === 'daily' && round.saveAs) {
-      void writeJson(round.saveAs, { date: today(), turns: next });
-      if (next.length >= n) void readJson<Streak>('scorium:streak').then((s) => writeJson('scorium:streak', extend(s, today())));
+      const date = round.date ?? today(); // a game that runs past midnight still belongs to the day it began
+      void writeJson(round.saveAs, { date, turns: next });
+      if (next.length >= n) void readJson<Streak>('scorium:streak').then((s) => writeJson('scorium:streak', extend(s, date)));
     }
     if (next.length >= n) void record(round, next);
   }, [question, turns, armed, round, n]);
@@ -223,11 +224,14 @@ function Kicks({ round, onEnd }: { round: Round; onEnd: (r: Round | null) => voi
     return () => { clearTimeout(t); clearTimeout(u); };
   }, [shot]);
 
+  // kept out of the clock's effect, or touching the power shot would start the current second again
+  const miss = useRef(() => {});
+  useEffect(() => { miss.current = () => shoot(0, null); }, [shoot]);
   useEffect(() => {
     if (!question || shot || over || !focused || asking || !round.timed) return;
-    const t = setTimeout(() => (left > 1 ? setLeft(left - 1) : shoot(0, null)), 1000);
+    const t = setTimeout(() => (left > 1 ? setLeft(left - 1) : miss.current()), 1000);
     return () => clearTimeout(t);
-  }, [left, question, shot, over, focused, asking, shoot, round.timed]);
+  }, [left, question, shot, over, focused, asking, round.timed]);
 
   const submit = () => {
     if (!question || !typed.trim()) return;
@@ -313,16 +317,17 @@ function Rush({ round, onEnd }: { round: Round; onEnd: (r: Round | null) => void
   const [note, setNote] = useState('');
   const [done, setDone] = useState(false);
   const [asking, setAsking] = useAskFirst(!done);
+  // kept out of the clock's effect, or every right answer would start the current second again
+  const finish = useRef(() => {});
+  useEffect(() => { finish.current = () => { Keyboard.dismiss(); setDone(true); void record(round, turns); }; }, [round, turns]);
   useEffect(() => {
     if (done || !focused || asking) return;
     const t = setTimeout(() => {
       if (left > 1) return setLeft(left - 1);
-      Keyboard.dismiss();
-      setDone(true);
-      void record(round, turns);
+      finish.current();
     }, 1000);
     return () => clearTimeout(t);
-  }, [left, done, focused, asking, round, turns]);
+  }, [left, done, focused, asking]);
   const submit = () => {
     if (!typed.trim()) return;
     const v = judge(question, typed);

@@ -3,7 +3,7 @@ import type { Team } from './types';
 
 /** Where a shot finished, as the commentary words it. `null` when the sentence does not say. */
 export type Place = { x: -1 | 0 | 1; y: 'low' | 'mid' | 'high' } | null;
-export type Attempt = { minute: string; at: number; side: Side; player: string; result: 'goal' | 'saved' | 'missed' | 'blocked' | 'woodwork'; place: Place; how: string };
+export type Attempt = { minute: string; at: number; side: Side; player: string; result: 'goal' | 'saved' | 'missed' | 'blocked' | 'woodwork'; place: Place; how: string; x?: number; y?: number; xg?: number };
 type Moment = { at: number; side: Side; weight: number };
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -69,8 +69,23 @@ function readMoment(minute: string, text: string, home: Team, away: Team): Momen
   return side ? { at: t, side, weight: corner ? 1.5 : 1 } : null;
 }
 
+/**
+ * How often a shot like this goes in, from its distance, the width of goal it can see and whether it is a header.
+ * Fitted to 13,479 shots of 478 league matches (August to December 2026); penalties are the share scored there.
+ */
+export function shotXg(x: number, y: number, header: boolean, penalty: boolean): number {
+  if (penalty) return 0.78;
+  const ahead = Math.max(0.5, (100 - x) * 1.05); // metres, on a 105 by 68 pitch
+  const across = Math.abs(y - 50) * 0.68;
+  const angle = Math.atan2(7.32 * ahead, ahead * ahead + across * across - 3.66 ** 2); // atan2 is already right inside the posts
+  return 1 / (1 + Math.exp(1.6278 + 0.0779 * Math.hypot(ahead, across) - 1.5746 * angle + (header ? 1.4127 : 0)));
+}
+
 export const attempts = (commentary: Extra['commentary'], home: Team, away: Team) =>
-  commentary.map((c) => readAttempt(c.minute, c.text, home, away)).filter((x): x is Attempt => !!x).sort((a, b) => a.at - b.at);
+  commentary.filter((c) => !c.shootout).map((c): Attempt | null => {
+    const a = readAttempt(c.minute, c.text, home, away);
+    return a && c.x != null && c.y != null ? { ...a, x: c.x, y: c.y, xg: shotXg(c.x, c.y, a.how.startsWith('Header'), a.how.startsWith('Penalty')) } : a;
+  }).filter((x): x is Attempt => !!x).sort((a, b) => a.at - b.at);
 
 /** How much each side attacked in every five minutes. Empty when the commentary is too thin to say anything. */
 export function pulse(commentary: Extra['commentary'], home: Team, away: Team, step = 5) {
