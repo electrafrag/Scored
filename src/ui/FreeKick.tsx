@@ -27,9 +27,11 @@ const ART = {
 
 // Both grounds are painted 340 wide. The numbers say where the goal line and the spot are, and how many points a metre is at each.
 const W = 340;
+const H = 760;
+type Ground = Scene & { up: number }; // `up` is the extra stand above the goal
 const C = W / 2;
-const CLOSE: Scene & { h: number } = { h: 330, near: 67.6, far: 37.2, spot: 292, line: 150, dist: 20, tall: 1.08 };
-const FAR: Scene & { h: number } = { h: 460, near: 70, far: 18, spot: 408, line: 118, dist: 50, tall: 1.13 };
+const CLOSE: Ground = { up: 180, near: 67.6, far: 37.2, spot: 472, line: 330, dist: 20, tall: 1.08 };
+const FAR: Ground = { up: 112, near: 70, far: 18, spot: 520, line: 230, dist: 50, tall: 1.13 };
 const COLOURS = ['#FFD54A', '#FFFFFF', '#FF5A36', '#3E66E8', '#34D399', '#F472B6'];
 
 const KICK = 1.25; // seconds from the answer to the boot meeting the ball
@@ -45,10 +47,15 @@ function plan(points: number, id: number, side: 1 | -1) {
 /** Milliseconds until the ball arrives, so the phone can buzz and the points can appear with it. */
 export const hitAfter = (s: Shot) => Math.round((KICK + plan(s.points, s.id, s.side).hit * SLOW) * 1000);
 
-const CALL: Record<Kind, string> = { halfway: 'TOP BINS!', curl: 'WHAT A STRIKE!', drive: 'GOAL!', deflect: 'DEFLECTED IN!', scuff: 'SCRAPPY GOAL!', wall: 'BLOCKED!', save: 'SAVED!', bar: 'OFF THE BAR!' };
+/** What each finish is called on the result panel, from the commonest answer to the rarest. */
+export const FINISHES = [{ from: 1, name: 'Tap-in' }, { from: 22, name: 'Lucky deflection' }, { from: 45, name: 'Clean strike' }, { from: 70, name: 'Curler' }, { from: 90, name: 'Top bins' }];
+export const finishOf = (points: number) => [...FINISHES].reverse().find((f) => points >= f.from)?.name ?? 'No goal';
 
+const CALL: Record<Kind, string> = { halfway: 'TOP BINS!', curl: 'WHAT A STRIKE!', drive: 'GOAL!', deflect: 'DEFLECTED IN!', scuff: 'TAP-IN!', wall: 'BLOCKED!', save: 'SAVED!', bar: 'OFF THE BAR!' };
+
+type Size = { width: number; height: number };
 /** One kick. Everything hangs off a single clock in seconds, moved on the native driver. */
-function Kick({ width, shot }: { width: number; shot: Shot }) {
+function Kick({ width, height, shot }: Size & { shot: Shot }) {
   const [clock] = useState(() => new Animated.Value(0));
   const { points, side, id } = shot;
   const view = useMemo(() => {
@@ -134,12 +141,12 @@ function Kick({ width, shot }: { width: number; shot: Shot }) {
   }, []);
 
   return (
-    <View style={{ width, height: scene.h * k, borderRadius: 22, overflow: 'hidden', backgroundColor: '#04060E' }}>
-      <Animated.View style={{ width, height: scene.h * k, transform: [{ translateX: Animated.add(pan, shake) }, { translateY: tilt }, { scale: zoom }] }}>
+    <View style={{ width, height, overflow: 'hidden', backgroundColor: '#04060E' }}>
+      <Animated.View style={{ width, height: H * k, transformOrigin: [width / 2, (scene.up + 190) * k, 0], transform: [{ translateX: Animated.add(pan, shake) }, { translateY: tilt }, { scale: zoom }] }}>
         <Image source={long ? ART.far : ART.close} fadeDuration={0} style={full} />
 
         {/* phones and cameras in the stands when it goes in */}
-        {f.goal ? [[40, 40], [96, 30], [150, 44], [214, 32], [268, 42], [312, 60], [20, 66]].map(([x, y], i) => (
+        {f.goal ? [[40, 90], [96, 130], [150, 84], [214, 122], [268, 92], [312, 150], [20, 166]].map(([x, y], i) => (
           <Animated.View key={i} style={[box(x, y, 3, 3), { borderRadius: 3, backgroundColor: '#FFFFFF', opacity: ramp([hit + i * 0.07, hit + 0.04 + i * 0.07, hit + 0.16 + i * 0.07, hit + 0.5 + i * 0.05, hit + 0.54 + i * 0.05, hit + 0.66 + i * 0.05], [0, 1, 0, 0, 1, 0]) }]} />
         )) : null}
 
@@ -203,9 +210,9 @@ function Kick({ width, shot }: { width: number; shot: Shot }) {
       </Animated.View>
 
       {gold ? confetti.map((c, i) => (
-        <Animated.View key={i} pointerEvents="none" style={{ position: 'absolute', left: (C + arrive.x) * k, top: 150 * k, width: 6 * k, height: 10 * k, backgroundColor: c.c, opacity: ramp([hit, hit + 0.04, hit + 1.5, hit + 2], [0, 1, 1, 0]), transform: [{ translateX: ramp([hit, hit + 0.7, hit + 2], [0, c.x * 0.7 * k, c.x * k]) }, { translateY: ramp([hit, hit + 0.55, hit + 2], [0, -c.up * k, c.down * k]) }, { rotate: clock.interpolate({ inputRange: [hit, hit + 2], outputRange: ['0deg', `${c.turn}deg`], extrapolate: 'clamp' }) }] }} />
+        <Animated.View key={i} pointerEvents="none" style={{ position: 'absolute', left: (C + arrive.x) * k, top: (scene.up + 150) * k, width: 6 * k, height: 10 * k, backgroundColor: c.c, opacity: ramp([hit, hit + 0.04, hit + 1.5, hit + 2], [0, 1, 1, 0]), transform: [{ translateX: ramp([hit, hit + 0.7, hit + 2], [0, c.x * 0.7 * k, c.x * k]) }, { translateY: ramp([hit, hit + 0.55, hit + 2], [0, -c.up * k, c.down * k]) }, { rotate: clock.interpolate({ inputRange: [hit, hit + 2], outputRange: ['0deg', `${c.turn}deg`], extrapolate: 'clamp' }) }] }} />
       )) : null}
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: (long ? 196 : 170) * k, alignItems: 'center', opacity: ramp([hit + 0.12, hit + 0.26], [0, 1]), transform: [{ scale: ramp([hit + 0.12, hit + 0.3], [1.5, 1]) }] }}>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: (scene.up + (long ? 196 : 176)) * k, alignItems: 'center', opacity: ramp([hit + 0.12, hit + 0.26], [0, 1]), transform: [{ scale: ramp([hit + 0.12, hit + 0.3], [1.5, 1]) }] }}>
         <Text style={{ fontFamily: font.display, fontSize: (gold ? 42 : 28) * k, color: gold ? '#FFD54A' : '#FFFFFF', textShadowColor: '#000', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 }}>{CALL[f.kind]}</Text>
         {gold ? <Text style={{ fontFamily: font.display, fontSize: 18 * k, color: '#FFFFFF', textShadowColor: '#000', textShadowRadius: 8 }}>FROM HALFWAY</Text> : null}
       </Animated.View>
@@ -214,7 +221,7 @@ function Kick({ width, shot }: { width: number; shot: Shot }) {
 }
 
 /** Before an answer: the same ground, waiting. */
-function Ready({ width }: { width: number }) {
+function Ready({ width, height }: Size) {
   const k = width / W;
   const see = camera(CLOSE);
   const wall = see({ x: 1.15, y: 0.11, z: CLOSE.dist - WALL });
@@ -223,8 +230,8 @@ function Ready({ width }: { width: number }) {
   const kw = CLOSE.near * 1.6;
   const kh = CLOSE.near * 2;
   return (
-    <View style={{ width, height: CLOSE.h * k, borderRadius: 22, overflow: 'hidden' }}>
-      <Image source={ART.close} fadeDuration={0} style={{ position: 'absolute', width: '100%', height: '100%' }} />
+    <View style={{ width, height, overflow: 'hidden', backgroundColor: '#04060E' }}>
+      <Image source={ART.close} fadeDuration={0} style={{ position: 'absolute', width, height: H * k }} />
       <Image source={ART.keeper} fadeDuration={0} style={box(C - g * 0.9, CLOSE.line - g * 1.93, g * 1.8, g * 2)} />
       <Image source={ART.wall} fadeDuration={0} style={box(C + wall.x - wall.s * 1.05, wall.ground - wall.s * 1.93, wall.s * 2.1, wall.s * 2)} />
       <Image source={ART.shadow} fadeDuration={0} style={box(C - 19, CLOSE.spot - 2, 38, 15)} />
@@ -235,6 +242,6 @@ function Ready({ width }: { width: number }) {
 }
 
 /** A free kick for most answers; the rarest are hit from halfway. */
-export function FreeKick({ width, shot }: { width: number; shot: Shot | null }) {
-  return shot ? <Kick key={shot.id} width={width} shot={shot} /> : <Ready width={width} />;
+export function FreeKick({ width, height, shot }: Size & { shot: Shot | null }) {
+  return shot ? <Kick key={shot.id} width={width} height={height} shot={shot} /> : <Ready width={width} height={height} />;
 }

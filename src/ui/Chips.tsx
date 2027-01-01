@@ -1,12 +1,11 @@
 import React from 'react';
-import {  } from 'react-native';
+import { View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { Press } from './Press';
 import { T } from './Text';
-import { Glass } from './Glass';
-import { colors } from '@/theme/tokens';
+import { colors, line } from '@/theme/tokens';
 
-/** Horizontal selector. The active chip is lit from within by the chosen accent colour. */
+/** Horizontal selector. The active one is filled with the text colour. */
 export function Chips<V extends string | number>({ items, value, onChange }: { items: { id: V; label: string }[]; value: V; onChange: (v: V) => void }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 18 }} style={{ flexGrow: 0 }}>
@@ -14,9 +13,9 @@ export function Chips<V extends string | number>({ items, value, onChange }: { i
         const on = it.id === value;
         return (
           <Press key={String(it.id)} onPress={() => onChange(it.id)}>
-            <Glass variant="flat" radius={999} tint={on ? 'accent' : undefined} contentStyle={{ paddingHorizontal: 16, paddingVertical: 9 }}>
-              <T k="caption" style={{ color: on ? '#fff' : colors.inkDim }}>{it.label}</T>
-            </Glass>
+            <View style={{ paddingHorizontal: 15, paddingVertical: 9, borderRadius: 999, backgroundColor: on ? colors.ink : line(0.09) }}>
+              <T k="caption" style={{ fontSize: 13, color: on ? colors.base : colors.inkDim }}>{it.label}</T>
+            </View>
           </Press>
         );
       })}

@@ -2,13 +2,14 @@ import React from 'react';
 import { RefreshControl, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { usePageLook } from './pageLook';
 import { useCover } from './cover';
 import { ChevronLeft } from 'lucide-react-native';
 import { Press } from './Press';
 import { Enter } from './Enter';
 import { Glass } from './Glass';
 import { T } from './Text';
-import { colors } from '@/theme/tokens';
+import { colors, font } from '@/theme/tokens';
 import { useTheme } from '@/theme/theme';
 
 export function BackButton() {
@@ -63,13 +64,18 @@ export function Refresh({ refreshing, onRefresh, ...rest }: { refreshing?: boole
   return <RefreshControl {...rest} refreshing={!!refreshing} onRefresh={onRefresh} tintColor={theme.accentSoft} colors={[theme.accent]} progressBackgroundColor={colors.sheet} />;
 }
 
-export function Screen({ title, subtitle, back, right, children, refreshing, onRefresh, tabs, contentStyle, scroll = true, behind, background }: Props) {
+export function Screen(props: Props) {
+  // pages that bring no look of their own get the shared one
+  const shared = usePageLook('rest', undefined, 300);
+  const { title, subtitle, back, right, children, refreshing, onRefresh, tabs, contentStyle, scroll = true } = props;
+  const { behind, background } = 'background' in props ? props : shared;
   const pad = useScreenPadding(tabs);
   useCover(!!background);
   const head = <ScreenHead title={title} subtitle={subtitle} back={back} right={right} />;
   if (!scroll) {
     return (
-      <View style={[{ flex: 1 }, pad, contentStyle]}>
+      <View style={[{ flex: 1, backgroundColor: background }, pad, contentStyle]}>
+        {behind}
         {head}
         {children}
       </View>
@@ -92,9 +98,9 @@ export function Screen({ title, subtitle, back, right, children, refreshing, onR
 
 export function Section({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Enter i={1} style={{ marginTop: 26 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 4 }}>
-        <T k="headline" style={{ fontSize: 15, color: colors.inkDim }}>{title}</T>
+    <Enter i={1} style={{ marginTop: 28 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <T k="headline" style={{ fontSize: 18, lineHeight: 23, fontFamily: font.display, letterSpacing: -0.3 }}>{title}</T>
         {right}
       </View>
       {children}

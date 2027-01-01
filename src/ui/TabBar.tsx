@@ -8,7 +8,6 @@ import { Glass } from './Glass';
 import { Press } from './Press';
 import { T } from './Text';
 import { colors, line, scheme } from '@/theme/tokens';
-import { rgba, useTheme } from '@/theme/theme';
 import { useMotion } from '@/state/useMotion';
 
 const ICONS: Record<string, any> = { index: Home, scores: Radio, search: Search, scorium: Goal, news: Newspaper, profile: User };
@@ -20,8 +19,8 @@ function Tab({ name, focused, onPress, grow }: { name: string; focused: boolean;
     <Press onPress={onPress} haptic={false} style={{ flex: 1 }} scale={0.9}>
       <View style={{ height: 54, alignItems: 'center', justifyContent: 'center' }}>
         <RNAnimated.View style={{ alignItems: 'center', gap: 2, transform: grow ? [{ translateY: grow.lift }, { scale: grow.scale }] : [] }}>
-          <Icon size={21} color={focused ? '#fff' : colors.inkDim} strokeWidth={focused ? 2.3 : 1.9} />
-          <T k="micro" style={{ fontSize: 9, letterSpacing: 0.3, textTransform: 'none', color: focused ? '#fff' : colors.inkFaint }}>{LABEL[name]}</T>
+          <Icon size={21} color={focused ? colors.ink : colors.inkDim} strokeWidth={focused ? 2.3 : 1.9} />
+          <T k="micro" style={{ fontSize: 10, letterSpacing: 0, textTransform: 'none', color: focused ? colors.ink : colors.inkFaint }}>{LABEL[name]}</T>
         </RNAnimated.View>
       </View>
     </Press>
@@ -30,7 +29,6 @@ function Tab({ name, focused, onPress, grow }: { name: string; focused: boolean;
 
 export function TabBar({ state, emitter, navigateToTab, position }: MaterialTopTabBarProps) {
   const insets = useSafeAreaInsets();
-  const theme = useTheme();
   const [width, setWidth] = React.useState(0);
   const cell = width / state.routes.length;
   const pill = Math.min(62, cell - 2); // six tabs leave narrower cells
@@ -49,7 +47,7 @@ export function TabBar({ state, emitter, navigateToTab, position }: MaterialTopT
         <View style={{ flexDirection: 'row' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
           {cell > 0 ? (
             // one highlight that follows the pager while you drag
-            <RNAnimated.View style={{ position: 'absolute', top: 4, left: (cell - pill) / 2, width: pill, height: 46, borderRadius: 23, backgroundColor: rgba(theme.accent, scheme === 'light' ? 0.92 : 0.4), borderWidth: 0.6, borderColor: line(0.28), transform: [{ translateX: position.interpolate({ inputRange: at, outputRange: at.map((i) => i * cell) }) }, { scaleX: stretch(1.55) }, { scaleY: stretch(0.8) }] }} />
+            <RNAnimated.View style={{ position: 'absolute', top: 4, left: (cell - pill) / 2, width: pill, height: 46, borderRadius: 23, backgroundColor: line(scheme === 'light' ? 0.1 : 0.15), transform: [{ translateX: position.interpolate({ inputRange: at, outputRange: at.map((i) => i * cell) }) }, { scaleX: stretch(1.55) }, { scaleY: stretch(0.8) }] }} />
           ) : null}
           {state.routes.map((route, i) => (
             <Tab

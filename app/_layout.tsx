@@ -7,7 +7,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
-import { SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+import { Archivo_500Medium } from '@expo-google-fonts/archivo/500Medium';
+import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
 import { Backdrop } from '@/ui/Backdrop';
 import { TopScrim } from '@/ui/TopScrim';
 import { Launch } from '@/ui/Launch';
@@ -29,7 +30,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function Root() {
   'use no memo'; // sets the palette and language while rendering
-  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold });
+  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Archivo_500Medium, Archivo_700Bold });
   const ready = useStore((s) => s.ready);
   const onboarded = useStore((s) => s.onboarded);
   const segments = useSegments();

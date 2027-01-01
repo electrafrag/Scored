@@ -23,7 +23,7 @@ function Record({ label, value, who }: { label: string; value: string; who?: str
         <T k="caption" style={{ fontSize: 11 }}>{label}</T>
         {who ? <T k="headline" numberOfLines={1} style={{ fontSize: 14, color: '#fff' }}>{who}</T> : null}
       </View>
-      <T k="headline" style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 15, color: '#fff' }}>{value}</T>
+      <T k="headline" style={{ fontFamily: 'Archivo_700Bold', fontSize: 15, color: '#fff' }}>{value}</T>
     </View>
   );
 }

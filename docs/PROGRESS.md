@@ -108,3 +108,10 @@ Typecheck, Android JS bundle, pure logic under Node. **Not** run on a device; fr
 - Scores roll (`Roll` in `src/ui/Motion.tsx`); match charts use the two teams' colours.
 - Scorium: `src/data/ballFlight.ts` simulates gravity, drag and spin; `src/ui/FreeKick.tsx` plays it on one native clock. Art from `scripts/kickart.py`. `LongShot.tsx` is gone.
 - Checked in a desktop browser build with made-up data. Not run on a phone.
+
+## Scorium on a full-screen pitch, one page design (2027-01-01)
+- Scorium tab is a hub; games run in `app/play.tsx` (full screen, no tab bar). Round data: `src/state/round.ts`. Normal and Niche levels, daily, Unlimited, Rush (60 seconds, one question), Duel, packs, one power shot a game (x2).
+- `src/data/prompts.ts`: 99 hand-written mainstream questions (careers, squads, managers, scorers). Written from knowledge, not checked against a database; rarity is editorial.
+- Design: Archivo for headings and figures, black pages with colour at the top everywhere (`usePageLook('rest')` inside `Screen`), selections are light on dark, corners capped, Home opens on one featured match, News on a lead story.
+- Existing installs move to the shared page look once (`onePageLook`); each page can be switched back in Settings > Appearance.
+- Checked in a desktop browser with made-up data. Not run on a phone.

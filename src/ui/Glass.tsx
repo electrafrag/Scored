@@ -53,7 +53,7 @@ export function Rim({ radius, strength = 1 }: { radius: number; strength?: numbe
   return (
     <View
       pointerEvents="none"
-      style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: 1, borderColor: rgba(colors.rim, 0.11 * k), borderTopColor: rgba(colors.rim, 0.34 * k) }]}
+      style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: 1, borderColor: rgba(colors.rim, 0.07 * k), borderTopColor: rgba(colors.rim, 0.2 * k) }]}
     />
   );
 }
@@ -66,7 +66,7 @@ export function Glass({ variant = 'frost', radius: baseRadius = R.lg, tint, styl
   const global = useStore((s) => s.surface);
   const own = useStore((s) => s.overrides[kind]);
   const sf = preview ?? resolveSurface(global, own);
-  const radius = baseRadius >= 999 ? baseRadius : Math.round(baseRadius * 0.8 * CORNERS[sf.corners]); // pills stay pills
+  const radius = baseRadius >= 999 ? baseRadius : Math.round((kind === 'nav' ? baseRadius : Math.min(baseRadius, 23)) * 0.8 * CORNERS[sf.corners]); // pills stay pills
   const color = tint === 'accent' ? theme.accentFill : tint;
   const base: ViewStyle = { borderRadius: radius, overflow: 'hidden', boxShadow: SHADOW[sf.shadow] };
   const paint = sf.color ?? mix(theme.base, '#FFFFFF', 0.07);

@@ -3,6 +3,7 @@
  * The points are the app's own judgement of how obscure an answer is; they are not measured from players.
  * Format per tier: answers split by ";", each "Name|alias|alias". The last word of a name is accepted too.
  */
+import { PROMPTS, worth } from './prompts';
 import type { Sport } from './types';
 
 export const TIERS = [100, 75, 50, 25, 10] as const;
@@ -200,8 +201,46 @@ export function questions(): Question[] {
       },
     };
   });
-  return (all = [...HAND, ...built]);
+  return (all = [...curated(), ...HAND, ...built]);
 }
+
+let written: Question[] | null = null;
+function curated(): Question[] {
+  return (written ??= PROMPTS.map(({ id, q, names }): Question => ({
+    id, q, sport: 'football',
+    answers: names.map((entry, i) => {
+      const [name, ...alias] = entry.split('|');
+      const full = norm(name);
+      const last = full.split(' ').pop()!;
+      // a club is not known by its last word, a person is
+      const person = !/^(career|squad(9|1[0-4]):|list(7|8|18):)/.test(id) && !COMMON.has(last);
+      return { name, keys: [...new Set([full, ...alias.map(norm), ...(person ? [last] : [])])], points: worth(i, names.length, id) };
+    }),
+  })));
+}
+
+/** Normal is what most fans could answer; Niche is old tournaments, squads and races. */
+export type Level = 'normal' | 'niche';
+const levels = new Map<string, Question[]>();
+export function pool(level: Level, footballOnly: boolean): Question[] {
+  const key = level + footballOnly;
+  let list = levels.get(key);
+  if (!list) {
+    // Normal never touches the big bank, so starting a game is instant
+    const from = level === 'normal' ? [...curated(), ...HAND.filter((q) => q.answers.length >= 4)] : questions().slice(curated().length + HAND.length);
+    levels.set(key, (list = footballOnly ? from.filter((q) => q.sport === 'football') : from));
+  }
+  return list;
+}
+/** Questions long enough to keep naming answers for a minute. */
+const long = new Map<string, Question[]>();
+export function rushPool(level: Level, footballOnly: boolean) {
+  const key = level + footballOnly;
+  let list = long.get(key);
+  if (!list) long.set(key, (list = pool(level, footballOnly).filter((q) => q.answers.length >= 10)));
+  return list;
+}
+
 
 /** One typo in a longer word, two in a very long one. */
 function close(a: string, b: string) {
@@ -260,6 +299,9 @@ const SAME: Record<string, number> = { wc: 0, euro: 1, ucl: 3, pl: 4, bdo: 9, nb
 export const topic = (q: Question) => {
   if (/^c\d/.test(q.id!)) return q.id!;
   const series = q.id!.split(':')[0];
+  // careers share 24 places between them, so they make up a little under half of a football round
+  const career = /^career(\d+)/.exec(series);
+  if (career) return `career${Number(career[1]) % 24}`;
   return series in SAME ? `c${SAME[series]}` : series;
 };
 
@@ -296,6 +338,8 @@ const PACK_OF: Record<string, string> = { wc: 'nations', euro: 'nations', ucl: '
 const CLASSIC_PACK = ['nations', 'nations', 'nations', 'clubs', 'clubs', 'clubs', 'clubs', 'clubs', 'clubs', 'bdo', 'basketball', 'basketball', 'basketball', 'f1', 'f1', 'motogp', 'tennis', 'tennis', 'clubs', 'clubs', 'clubs', 'nations', 'nations'];
 
 export const PACKS = [
+  { id: 'careers', label: 'Who played where' },
+  { id: 'squads', label: 'Squads and leagues' },
   { id: 'clubs', label: 'Club champions' },
   { id: 'nations', label: 'World Cup and Euros' },
   { id: 'bdo', label: "Ballon d'Or" },
@@ -311,6 +355,8 @@ const packs = new Map<string, Question[]>();
 export const packQuestions = (pack: string) => packs.get(pack) ?? packs.set(pack, questions().filter((q) => {
   if (/^c\d/.test(q.id!)) return CLASSIC_PACK[Number(q.id!.slice(1))] === pack;
   const kind = q.id!.split(':')[0];
+  if (/^career\d/.test(kind)) return pack === 'careers';
+  if (/^(squad|list)\d/.test(kind)) return pack === 'squads';
   return (PACK_OF[kind] ?? bankPack(kind)) === pack;
 })).get(pack)!;
 

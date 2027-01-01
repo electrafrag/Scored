@@ -27,7 +27,7 @@ import { SettingsHeader, SettingsId, ThemeGallery } from '@/ui/SettingsKit';
 import { T } from '@/ui/Text';
 import { ThemeEditor } from '@/ui/ThemeEditor';
 
-const BLACK: [BlackPage, string][] = [['matches', 'Match pages'], ['teams', 'Team pages'], ['players', 'Player and driver profiles'], ['competitions', 'Competitions'], ['racing', 'Formula 1 and MotoGP'], ['home', 'Home'], ['scores', 'Scores']];
+const BLACK: [BlackPage, string][] = [['matches', 'Match pages'], ['teams', 'Team pages'], ['players', 'Player and driver profiles'], ['competitions', 'Competitions'], ['racing', 'Formula 1 and MotoGP'], ['home', 'Home'], ['scores', 'Scores'], ['rest', 'Everything else']];
 
 function Appearance() {
   const black = useStore((s) => s.black);

@@ -1,341 +1,153 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Enter } from '@/ui/Enter';
-import { Beat, CountUp, Pop } from '@/ui/Motion';
-import { Animated, Easing, Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
-import { useIsFocused } from 'expo-router';
-import { tap } from '@/services/haptics';
-import { PACKS, Question, daily, draw, judge, packQuestions, questions as allQuestions } from '@/data/scorium';
-import { SPORTS } from '@/data/types';
+import React, { useCallback, useState } from 'react';
+import { Image, View, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { ChevronRight, Infinity as Endless, Timer, Users } from 'lucide-react-native';
+import { daily, draw, packQuestions, PACKS, pool, rushPool, type Level, type Question } from '@/data/scorium';
+import type { Streak } from '@/data/predict';
 import { readJson, writeJson } from '@/data/storage';
-import { useTheme } from '@/theme/theme';
-import { colors, font, line } from '@/theme/tokens';
-import { Chips } from '@/ui/Chips';
+import { DUEL_SHOTS, PACK_SHOTS, readCareer, SECONDS, setRound, SHOTS, sum, today, type Career, type Mode, type Turn } from '@/state/round';
+import { colors, line, scheme } from '@/theme/tokens';
+import { Enter } from '@/ui/Enter';
 import { Glass } from '@/ui/Glass';
-import { FreeKick, hitAfter, type Shot } from '@/ui/FreeKick';
 import { Press } from '@/ui/Press';
 import { Screen, Section } from '@/ui/Screen';
-import { ShareCard } from '@/ui/ShareCard';
-import { Streak, extend } from '@/data/predict';
+import { SettingsRow } from '@/ui/SettingsRow';
+import { Tabs } from '@/ui/Tabs';
 import { T } from '@/ui/Text';
 
-const SHOTS = 7;
-const PACK_SHOTS = 10;
-const PREVIEW = 3;
-const SECONDS = 25;
 const SEEN = 'scoriu:seen';
-const STREAK = 'scorium:streak';
-const DUEL_SHOTS = 5; // each
-const DAILY = 'scorium:daily';
-const BEST = 'scorium:best';
-const GOLD = '#FFD54A';
-const SCOPE = 'scorium:scope';
-type Scope = 'all' | 'football';
-let footballOnly: Question[] | null = null;
-const football = () => (footballOnly ??= allQuestions().filter((q) => q.sport === 'football'));
-// football keeps its own daily result and best score
-const keyFor = (base: string, s: Scope) => (s === 'football' ? `${base}:football` : base);
-
-type Turn = { id: string; points: number; answer: string | null };
-type Game = { mode: 'daily' | 'unlimited' | 'pack' | 'duel'; scope: Scope; title: string; questions: Question[]; timed: boolean };
+const PREFS = 'scorium:prefs';
+type Prefs = { level: Level; football: boolean; timed: boolean };
 type Saved = { date: string; turns: Turn[] };
-
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-const sum = (turns: Turn[]) => turns.reduce((n, x) => n + x.points, 0);
-const most = (questions: Question[]) => questions.reduce((n, q) => n + Math.max(...q.answers.map((a) => a.points)), 0);
-
-function Button({ label, onPress, quiet }: { label: string; onPress: () => void; quiet?: boolean }) {
-  const theme = useTheme();
-  return (
-    <Press onPress={onPress} style={{ backgroundColor: quiet ? line(0.1) : theme.accentFill, borderRadius: 999, paddingVertical: 14, alignItems: 'center' }}>
-      <T k="headline" style={{ color: quiet ? colors.ink : '#fff', fontSize: 15 }}>{label}</T>
-    </Press>
-  );
-}
-
-/** Every accepted answer, rarest first. */
-function Board({ question }: { question: Question }) {
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-      {[...question.answers].sort((a, b) => b.points - a.points).map((a) => (
-        <View key={a.name} style={{ width: '50%', flexDirection: 'row', gap: 8, paddingVertical: 4, paddingRight: 8 }}>
-          <T k="headline" style={{ width: 28, fontSize: 13, color: a.points >= 90 ? GOLD : colors.ink }}>{a.points}</T>
-          <T k="body" numberOfLines={2} style={{ flex: 1, fontSize: 13 }}>{a.name}</T>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** The seconds left, draining smoothly. */
-function TimeBar({ left }: { left: number }) {
-  const v = useRef(new Animated.Value(left / SECONDS)).current;
-  useEffect(() => {
-    const a = Animated.timing(v, { toValue: Math.max(0, left - 1) / SECONDS, duration: 1000, easing: Easing.linear, useNativeDriver: true, isInteraction: false });
-    a.start();
-    return () => a.stop();
-  }, [v, left]);
-  return (
-    <View style={{ height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: line(0.1) }}>
-      <Animated.View style={{ height: 4, backgroundColor: left <= 8 ? colors.live : '#FFD54A', transformOrigin: 'left', transform: [{ scaleX: v }] }} />
-    </View>
-  );
-}
+const STADIUM = require('../../assets/kick/stadium.jpg');
+const dailyKey = (p: Prefs) => `scorium:day:${p.level}${p.football ? ':football' : ''}`;
 
 export default function Scorium() {
-  const theme = useTheme();
-  const width = useWindowDimensions().width - 36;
-  const focused = useIsFocused();
-  const [game, setGame] = useState<Game | null>(null);
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [shot, setShot] = useState<Shot | null>(null);
-  const [preview, setPreview] = useState(PREVIEW);
-  const [left, setLeft] = useState(SECONDS);
-  const [typed, setTyped] = useState('');
-  const [note, setNote] = useState('');
-  const [board, setBoard] = useState<number | null>(null);
+  const r = useRouter();
+  const { width } = useWindowDimensions();
+  const [prefs, setPrefs] = useState<Prefs>({ level: 'normal', football: true, timed: true });
   const [saved, setSaved] = useState<Saved | null>(null);
-  const [best, setBest] = useState(0);
-  const [untimed, setUntimed] = useState(false);
-  const [scope, setScope] = useState<Scope>('all');
-  const shots = useRef(0);
   const [streak, setStreak] = useState<Streak | null>(null);
-  const [card, setCard] = useState(false);
-  const pool = scope === 'football' ? football() : allQuestions();
-  // working out each pack walks the whole bank, so it is done once per choice
-  const packs = useMemo(() => (scope === 'football' ? PACKS.filter((p) => packQuestions(p.id).every((q) => q.sport === 'football')) : PACKS), [scope]);
+  const [career, setCareer] = useState<Career | null>(null);
 
-  const at = shot ? turns.length - 1 : turns.length;
-  const question = game?.questions[at];
-  const over = !!game && !shot && turns.length >= game.questions.length;
-  const total = sum(turns);
-  const todays = saved?.date === today() ? saved.turns : [];
-
-  useEffect(() => {
-    void readJson<Streak>(STREAK).then((v) => v && setStreak(v));
+  const load = useCallback((p: Prefs) => {
+    void readJson<Saved>(dailyKey(p)).then((v) => setSaved(v?.date === today() ? v : null));
   }, []);
-  useEffect(() => {
-    void readJson<Scope>(SCOPE).then((v) => v === 'football' && setScope('football'));
-  }, []);
-  useEffect(() => {
-    let live = true;
-    setSaved(null);
-    setBest(0);
-    void readJson<Saved>(keyFor(DAILY, scope)).then((v) => live && v && setSaved(v));
-    void readJson<number>(keyFor(BEST, scope)).then((v) => live && v && setBest(v));
-    return () => { live = false; };
-  }, [scope]);
-  useEffect(() => {
-    if (over && game?.mode === 'unlimited' && total > best) {
-      setBest(total);
-      void writeJson(keyFor(BEST, game.scope), total);
-    }
-  }, [over, game, total, best]);
+  // results change while the pitch is open, so they are read again on the way back
+  useFocusEffect(useCallback(() => {
+    void readJson<Prefs>(PREFS).then((v) => { const p = { level: 'normal' as const, football: true, timed: true, ...(v ?? {}) }; setPrefs(p); load(p); });
+    void readJson<Streak>('scorium:streak').then(setStreak);
+    void readCareer().then(setCareer);
+  }, [load]));
+  const set = (change: Partial<Prefs>) => {
+    const p = { ...prefs, ...change };
+    setPrefs(p);
+    load(p);
+    void writeJson(PREFS, p);
+  };
 
-  const reset = () => {
-    setShot(null);
-    setTyped('');
-    setNote('');
-    setBoard(null);
-    setPreview(PREVIEW);
-    setLeft(SECONDS);
+  const name = prefs.level === 'niche' ? 'Niche' : 'Normal';
+  const start = (mode: Mode, title: string, questions: Question[], timed: boolean, turns: Turn[] = [], saveAs?: string) => {
+    if (!questions.length) return;
+    setRound({ mode, level: prefs.level, title, questions, timed, turns, saveAs });
+    r.push('/play' as never);
   };
-  const begin = (next: Game, done: Turn[] = []) => {
-    reset();
-    setTurns(done);
-    setGame(next);
+  const playDaily = () => {
+    const from = daily(`${today()}${prefs.level}`, SHOTS, pool(prefs.level, prefs.football));
+    start('daily', `${name} daily`, from, true, saved?.turns ?? [], dailyKey(prefs));
   };
-  const startDaily = () => {
-    const date = today();
-    begin({ mode: 'daily', scope, title: scope === 'football' ? 'Football Daily' : 'Daily', questions: daily(date, SHOTS, pool), timed: true }, saved?.date === date ? saved.turns : []);
-  };
-  const startFresh = async (mode: 'unlimited' | 'pack' | 'duel', title: string, from: Question[], n: number, timed: boolean) => {
+  const fresh = async (mode: Mode, title: string, from: Question[], n: number, timed = true) => {
     const seen = new Set((await readJson<string[]>(SEEN)) ?? []);
     const questions = draw(n, seen, from);
-    const keep = [...seen].slice(-3000); // enough to avoid repeats without the list growing for ever
-    void writeJson(SEEN, [...keep, ...questions.map((q) => q.id!)]);
-    begin({ mode, scope, title, questions, timed });
+    void writeJson(SEEN, [...[...seen].slice(-3000), ...questions.map((q) => q.id!)]); // avoids repeats without growing for ever
+    start(mode, title, questions, timed);
   };
 
-  const shoot = useCallback((points: number, answer: string | null) => {
-    if (!question || !game) return;
-    Keyboard.dismiss();
-    const next = [...turns, { id: question.id!, points, answer }];
-    setTurns(next);
-    // the rarest answer ever given, for the season recap
-    if (answer && points) void readJson<{ points: number }>('scorium:top').then(async (top) => { if (!top || points > top.points) await writeJson('scorium:top', { answer, points }); });
-    const kick: Shot = { id: ++shots.current, points, side: Math.random() < 0.5 ? -1 : 1 };
-    setShot(kick);
-    if (game.mode === 'daily') {
-      const record = { date: today(), turns: next };
-      setSaved(record);
-      void writeJson(keyFor(DAILY, game.scope), record);
-      if (next.length >= game.questions.length) {
-        const s = extend(streak, record.date);
-        setStreak(s);
-        void writeJson(STREAK, s);
-      }
-    }
-    setTimeout(() => tap(points ? 'success' : 'error'), hitAfter(kick));
-    if (points >= 90) setTimeout(() => tap('heavy'), hitAfter(kick) + 160);
-  }, [question, game, turns, streak]);
-
-  // three seconds to read the question, then the clock; both stop while another tab is showing
-  useEffect(() => {
-    if (!question || shot || !focused) return;
-    if (preview > 0) {
-      const t = setTimeout(() => setPreview(preview - 1), 1000);
-      return () => clearTimeout(t);
-    }
-    if (!game?.timed) return;
-    const t = setTimeout(() => (left > 1 ? setLeft(left - 1) : shoot(0, null)), 1000);
-    return () => clearTimeout(t);
-  }, [preview, left, question, shot, focused, shoot, game]);
-
-  const submit = () => {
-    if (!question || !typed.trim()) return;
-    const v = judge(question, typed);
-    if (v.kind === 'goal') return shoot(v.answer.points, v.answer.name);
-    setNote(v.kind === 'unclear' ? 'More than one match. Use the full name.' : `"${typed.trim()}" is not on the list. Try another.`);
-    setTyped('');
-  };
-  // in a duel the two players take turns, so even shots belong to the first
-  const scoreOf = (player: number) => sum(turns.filter((_, i) => i % 2 === player));
-  const duel = game?.mode === 'duel';
-  const winner = duel ? (scoreOf(0) === scoreOf(1) ? 'It is a draw' : `Player ${scoreOf(0) > scoreOf(1) ? 1 : 2} wins`) : '';
-  const share = () => {
-    if (!game) return;
-    setCard(true);
-  };
-
-  const subtitle = !game ? 'Rare answers go top bins' : over ? game.title : duel ? `Player ${(at % 2) + 1} · ${scoreOf(0)} to ${scoreOf(1)}` : `${game.title} · shot ${at + 1} of ${game.questions.length} · ${total} points`;
+  const played = saved?.turns.length ?? 0;
+  const finished = played >= SHOTS;
+  const running = streak && (streak.last === today() || Date.parse(today()) - Date.parse(streak.last) <= 86400000) ? streak.n : 0;
+  const w = width - 36;
+  const modes = [
+    { Icon: Endless, label: 'Unlimited', about: `${SHOTS} new questions`, go: () => void fresh('unlimited', 'Unlimited', pool(prefs.level, prefs.football), SHOTS, prefs.timed) },
+    { Icon: Timer, label: 'Rush', about: 'One question, 60 seconds', go: () => void fresh('rush', 'Rush', rushPool(prefs.level, prefs.football), 1) },
+    { Icon: Users, label: 'Duel', about: `Two players, ${DUEL_SHOTS} shots each`, go: () => void fresh('duel', 'Duel', pool(prefs.level, prefs.football), DUEL_SHOTS * 2, prefs.timed) },
+  ];
 
   return (
-    <Screen tabs title="Scorium" subtitle={subtitle}>
-      {!game ? (
-        <>
-          <View style={{ marginBottom: 14 }}>
-            <Chips<Scope> items={[{ id: 'all', label: 'All sports' }, { id: 'football', label: 'Football only' }]} value={scope} onChange={(v) => { setScope(v); void writeJson(SCOPE, v); }} />
-          </View>
-          <Enter i={1}>
-          <Glass variant="liquid" radius={30} contentStyle={{ padding: 20, gap: 12 }}>
-            <T k="title">{scope === 'football' ? 'Football Daily' : 'Daily'} {SHOTS}</T>
-            <T k="body">Seven free kicks, {SECONDS} seconds each. The same questions for everyone today.</T>
-            {todays.length ? <T k="headline">Today: {sum(todays)} points after {todays.length} of {SHOTS}</T> : null}
-            {streak ? <T k="caption">Daily streak: {streak.last === today() || Date.parse(today()) - Date.parse(streak.last) <= 86400000 ? streak.n : 0} days · best {streak.best}</T> : null}
-            <Button label={todays.length >= SHOTS ? "See today's result" : todays.length ? 'Carry on' : 'Play today'} onPress={startDaily} />
-          </Glass>
-          </Enter>
-          <Enter i={2}>
-          <Glass variant="frost" radius={30} style={{ marginTop: 14 }} contentStyle={{ padding: 20, gap: 12 }}>
-            <T k="title">Unlimited</T>
-            <T k="body">Seven new questions, as often as you like.{best ? ` Your best is ${best}.` : ''}</T>
-            <Button label="Play" onPress={() => void startFresh('unlimited', scope === 'football' ? 'Football Unlimited' : 'Unlimited', pool, SHOTS, true)} />
-          </Glass>
-          </Enter>
-          <Enter i={3}>
-          <Glass variant="frost" radius={30} style={{ marginTop: 14 }} contentStyle={{ padding: 20, gap: 12 }}>
-            <T k="title">Duel</T>
-            <T k="body">Two players, one phone, {DUEL_SHOTS} shots each. Pass it over after every kick.</T>
-            <Button label="Play" onPress={() => void startFresh('duel', 'Duel', pool, DUEL_SHOTS * 2, true)} />
-          </Glass>
-          </Enter>
-          <Section
-            title="Packs"
-            right={
-              <Press onPress={() => setUntimed((v) => !v)} hitSlop={8}>
-                <T k="caption" style={{ color: theme.accentSoft }}>{untimed ? 'Training: no clock' : 'Timed. Tap for no clock'}</T>
-              </Press>
-            }
-          >
-            <Glass variant="frost" radius={26} contentStyle={{ paddingHorizontal: 16 }}>
-              {packs.map((p, i) => (
-                <Press key={p.id} onPress={() => void startFresh('pack', p.label, packQuestions(p.id), PACK_SHOTS, !untimed)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 15, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.1) }}>
-                  <T k="headline" style={{ fontSize: 14 }}>{p.label}</T>
-                  <T k="caption">{Math.min(PACK_SHOTS, packQuestions(p.id).length)} shots</T>
-                </Press>
-              ))}
-            </Glass>
-          </Section>
-          <T k="caption" style={{ marginTop: 14 }}>Points are Scored's own estimate of how rare each answer is, not a count of what other players said.</T>
-        </>
-      ) : over ? (
-        <Glass variant="frost" radius={28} contentStyle={{ padding: 20, gap: 12 }}>
-          <CountUp value={duel ? `${scoreOf(0)} - ${scoreOf(1)}` : total} style={{ textAlign: 'center', fontSize: 46, lineHeight: 52 }} />
-          <T k="body" style={{ textAlign: 'center' }}>{duel ? winner : `out of ${most(game.questions)} · ${turns.filter((x) => x.points).length} of ${turns.length} scored`}</T>
-          {turns.map((x, i) => {
-            const q = game.questions[i];
-            return (
-              <View key={i} style={{ borderTopWidth: 0.5, borderColor: line(0.1), paddingTop: 10, gap: 8 }}>
-                <Press onPress={() => setBoard(board === i ? null : i)} style={{ flexDirection: 'row', gap: 10 }}>
-                  <View style={{ flex: 1 }}>
-                    <T k="caption">{duel ? `Player ${(i % 2) + 1}: ` : ''}{q.q}</T>
-                    <T k="headline" style={{ fontSize: 14 }}>{x.answer ?? 'Missed'}</T>
-                    <T k="caption" style={{ color: theme.accentSoft }}>{board === i ? 'Hide answers' : 'All answers'}</T>
-                  </View>
-                  <T k="headline" style={{ color: x.points >= 90 ? GOLD : colors.ink }}>{x.points}</T>
-                </Press>
-                {board === i ? <Board question={q} /> : null}
+    <Screen tabs title="Scorium" subtitle="The rarer your answer, the better the goal">
+      <Tabs<Level> items={[{ id: 'normal', label: 'Normal' }, { id: 'niche', label: 'Niche' }]} value={prefs.level} onChange={(level) => set({ level })} />
+      <T k="caption" style={{ marginTop: 10, marginBottom: 14 }}>{prefs.level === 'normal' ? 'Big names, famous clubs and major trophies.' : 'Old tournaments, forgotten squads and deep cuts.'}</T>
+
+      <Enter i={1}>
+        <Press onPress={playDaily} scale={0.985} accessibilityLabel="Play the daily">
+          <View style={{ height: 308, borderRadius: 20, overflow: 'hidden', backgroundColor: '#04060E' }}>
+            <Image source={STADIUM} fadeDuration={0} style={{ position: 'absolute', width: w, height: (w / 340) * 760, top: -(w / 340) * 214 }} />
+            <LinearGradient colors={['rgba(4,6,14,0.1)', 'rgba(4,6,14,0.25)', 'rgba(4,6,14,0.94)']} locations={[0, 0.4, 0.92]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+            <View style={{ flex: 1, justifyContent: 'flex-end', padding: 18, gap: 12 }}>
+              <View style={{ gap: 3 }}>
+                <T k="title" style={{ color: '#FFFFFF', fontSize: 26, lineHeight: 30 }}>{"Today's seven"}</T>
+                <T k="body" style={{ color: 'rgba(255,255,255,0.78)' }}>
+                  {finished ? `You scored ${sum(saved!.turns)}. New questions tomorrow.` : played ? `${sum(saved!.turns)} points after ${played} of ${SHOTS}` : `Same questions for everyone, ${SECONDS} seconds each`}
+                </T>
               </View>
-            );
-          })}
-          <Button label="Share result" onPress={share} />
-          <Button quiet label="Back to Scorium" onPress={() => setGame(null)} />
-          {card ? <ShareCard data={{ top: duel ? 'Scorium Duel' : game.mode === 'daily' ? `Scorium ${game.title} ${today()}` : `Scorium ${game.title}`, big: duel ? `${scoreOf(0)} - ${scoreOf(1)}` : String(total), lines: duel ? [winner] : [`out of ${most(game.questions)}`, turns.map((x) => x.points).join('  ')] }} onClose={() => setCard(false)} /> : null}
-        </Glass>
-      ) : question ? (
-        <View style={{ gap: 12 }}>
-          <Enter key={`q${at}`}>
-          <Glass variant="frost" radius={28} contentStyle={{ padding: 16, gap: 10 }}>
-            {game.timed && !shot && !preview ? <TimeBar key={`t${at}`} left={left} /> : null}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <T k="caption" style={{ color: theme.accentSoft }}>{SPORTS.find((s) => s.id === question.sport)?.label}</T>
-              <T k="headline" style={{ fontSize: 13, color: !shot && !preview && left <= 8 && game.timed ? colors.live : colors.inkDim }}>{shot || preview ? '' : game.timed ? `${left}s` : 'No clock'}</T>
+              <View style={{ height: 50, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                <T k="headline" style={{ color: '#0A0D18' }}>{finished ? 'See your result' : played ? 'Carry on' : 'Play'}</T>
+              </View>
             </View>
-            <T k="title" style={{ fontSize: 20, lineHeight: 25 }}>Name {question.q.charAt(0).toLowerCase() + question.q.slice(1)}</T>
-            {shot ? null : preview > 0 ? (
-              <Beat on={preview} size={1.6}><T k="display" style={{ textAlign: 'center' }}>{preview}</T></Beat>
-            ) : (
-              <>
-                <TextInput
-                  autoFocus
-                  value={typed}
-                  onChangeText={setTyped}
-                  onSubmitEditing={submit}
-                  submitBehavior="submit"
-                  placeholder="Type one name"
-                  placeholderTextColor={colors.inkFaint}
-                  autoCorrect={false}
-                  autoCapitalize="words"
-                  returnKeyType="go"
-                  style={{ color: colors.ink, fontFamily: font.semibold, fontSize: 16, borderWidth: 1, borderColor: line(0.18), borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 }}
-                />
-                {note ? <T k="caption" style={{ color: colors.warn }}>{note}</T> : null}
-                <Button label="Shoot" onPress={submit} />
-                <Press onPress={() => shoot(0, null)} style={{ alignSelf: 'center', padding: 6 }}>
-                  <T k="caption">Skip</T>
-                </Press>
-              </>
-            )}
-          </Glass>
-          </Enter>
-          <FreeKick width={width} shot={shot} />
-          {shot ? (
-            <Glass variant="frost" radius={28} contentStyle={{ padding: 16, gap: 10 }}>
-                <Pop key={shot.id} from={0.3} i={hitAfter(shot) / 60}><T k="title" style={{ textAlign: 'center', fontSize: shot.points >= 90 ? 38 : 26, lineHeight: 42, color: shot.points >= 90 ? GOLD : colors.ink }}>+{shot.points}</T></Pop>
-                <T k="body" style={{ textAlign: 'center' }}>{turns[turns.length - 1]?.answer ?? 'No answer'}</T>
-                <Button label={turns.length >= game.questions.length ? 'See result' : duel ? `Pass to Player ${(turns.length % 2) + 1}` : 'Next shot'} onPress={reset} />
-                <Button quiet label={board === at ? 'Hide answers' : 'All answers'} onPress={() => setBoard(board === at ? null : at)} />
-                {board === at ? <Board question={question} /> : null}
-            </Glass>
-          ) : null}
-          <Press onPress={() => setGame(null)} style={{ alignSelf: 'center', padding: 8 }}>
-            <T k="caption">Leave game</T>
-          </Press>
+          </View>
+        </Press>
+      </Enter>
+
+      {career?.games ? (
+        <View style={{ flexDirection: 'row', marginTop: 20 }}>
+          {([['Streak', running], ['Best game', career.best], ['Goals', career.goals], ['Top bins', career.bins]] as const).map(([label, value], i) => (
+            <View key={label} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderColor: line(0.1) }}>
+              <T k="num" style={{ fontSize: 22, lineHeight: 27 }}>{value}</T>
+              <T k="caption" style={{ fontSize: 11 }}>{label}</T>
+            </View>
+          ))}
         </View>
       ) : null}
+
+      <Section title="More ways to play">
+        <Glass variant="frost" radius={22}>
+          {modes.map(({ Icon, label, about, go }, i) => (
+            <Press key={label} onPress={go} scale={0.99}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.1) }}>
+                <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: line(scheme === 'light' ? 0.06 : 0.1) }}><Icon size={20} color={colors.ink} /></View>
+                <View style={{ flex: 1 }}>
+                  <T k="headline">{label}</T>
+                  <T k="caption">{about}{label === 'Rush' && career?.rush ? `. Your best is ${career.rush}` : ''}</T>
+                </View>
+                <ChevronRight size={18} color={colors.inkFaint} />
+              </View>
+            </Press>
+          ))}
+        </Glass>
+      </Section>
+
+      <Section title="Packs">
+        <Glass variant="frost" radius={22}>
+          {PACKS.filter((p) => !prefs.football || !['basketball', 'f1', 'motogp', 'tennis'].includes(p.id)).map((p, i) => (
+            <Press key={p.id} onPress={() => void fresh('pack', p.label, packQuestions(p.id), PACK_SHOTS, prefs.timed)} scale={0.99}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 15, borderTopWidth: i ? 0.5 : 0, borderColor: line(0.1) }}>
+                <T k="headline" style={{ flex: 1, fontSize: 15 }}>{p.label}</T>
+                <T k="caption" style={{ marginRight: 8 }}>{PACK_SHOTS} shots</T>
+                <ChevronRight size={18} color={colors.inkFaint} />
+              </View>
+            </Press>
+          ))}
+        </Glass>
+      </Section>
+
+      <Section title="Options">
+        <Glass variant="frost" radius={22}>
+          <SettingsRow label="Football questions only" value={prefs.football} onValue={(football) => set({ football })} />
+          <SettingsRow label="Clock in Unlimited, Duel and packs" value={prefs.timed} onValue={(timed) => set({ timed })} />
+        </Glass>
+      </Section>
+      <T k="caption" style={{ marginTop: 16 }}>{"Points are Scored's own estimate of how rare an answer is, not a count of what other players said."}</T>
     </Screen>
   );
 }

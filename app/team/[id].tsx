@@ -48,7 +48,7 @@ function FixtureLine({ f, last, onPress }: { f: Fixture; last: boolean; onPress:
               <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Img uri={x.logo} size={18} label={x.name} />
                 <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>{x.name}</T>
-                <T k="headline" style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 15 }}>{f.done || f.live ? x.score ?? '' : ''}</T>
+                <T k="headline" style={{ fontFamily: 'Archivo_700Bold', fontSize: 15 }}>{f.done || f.live ? x.score ?? '' : ''}</T>
               </View>
             ))}
           </View>
@@ -163,7 +163,7 @@ export default function TeamScreen() {
                     {ps.map((p, i) => (
                       <PlayerLine key={p.id} i={i} p={p} first={!i} onPress={() => openPlayer(p.id)} sub={[p.number ? `#${p.number}` : null, p.nation, p.age ? `${p.age} yrs` : null].filter(Boolean).join(' · ')} right={
                         <View style={{ alignItems: 'flex-end' }}>
-                          <T k="headline" style={{ fontSize: 14, fontFamily: 'SpaceGrotesk_700Bold', color: p.value ? colors.ink : colors.inkFaint }}>{p.value ? money(p.value) : '-'}</T>
+                          <T k="headline" style={{ fontSize: 14, fontFamily: 'Archivo_700Bold', color: p.value ? colors.ink : colors.inkFaint }}>{p.value ? money(p.value) : '-'}</T>
                           {g.key !== 'G' && p.apps ? <T k="caption" style={{ fontSize: 11, color: colors.inkFaint }}>{p.goals}G {p.assists}A</T> : null}
                         </View>
                       } />

@@ -64,14 +64,14 @@ export function buildTheme(mode: ColorMode, c1: string, c2: string, scheme: Sche
   const accent = accentFrom(own ?? a, light ? 0.48 : 0.6);
   return {
     colors,
-    base: light ? mix('#F6F6F9', a, 0.04) : mix('#050508', a, 0.055),
+    base: light ? mix('#F6F6F9', a, 0.04) : mix('#050508', a, 0.03),
     accent,
     accentSoft: accentFrom(own ?? a, light ? 0.4 : 0.76), // the accent as text
-    accentFill: rgba(accent, light ? 0.92 : 0.55),
+    accentFill: rgba(accent, light ? 0.92 : 0.9),
     second: mode === 'two' ? accentFrom(b, light ? 0.45 : 0.64) : accentFrom(a, light ? 0.55 : 0.8),
-    glass: light ? rgba('#FFFFFF', 0.45) : rgba(mix(a, '#0B0B14', 0.6), 0.14),
-    glassDeep: light ? rgba(mix(a, '#FFFFFF', 0.96), 0.78) : rgba(mix(a, '#08080F', 0.78), 0.36),
-    glassFlat: light ? rgba('#FFFFFF', 0.66) : rgba(mix(a, '#0A0A12', 0.74), 0.34),
+    glass: light ? rgba('#FFFFFF', 0.45) : rgba(mix(a, '#FFFFFF', 0.78), 0.1),
+    glassDeep: light ? rgba(mix(a, '#FFFFFF', 0.96), 0.78) : rgba(mix(a, '#FFFFFF', 0.4), 0.11),
+    glassFlat: light ? rgba('#FFFFFF', 0.66) : rgba(mix(a, '#FFFFFF', 0.4), 0.13),
   };
 }
 

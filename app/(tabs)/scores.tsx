@@ -55,7 +55,7 @@ export default function Scores() {
   const header = (
     <View>
       {look.behind}
-      <T k="title" style={{ fontSize: 24, lineHeight: 30 }}>Scores</T>
+      <T k="display">Scores</T>
       <View style={{ marginTop: 10 }}><Tabs items={sports} value={sport} onChange={(s) => patch({ sport: s })} /></View>
       {sport === 'f1' || sport === 'motogp' ? <RacingBlock key={sport} series={sport} /> : sport === 'tennis' ? <TennisBlock /> : (
         <>

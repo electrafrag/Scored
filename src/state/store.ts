@@ -13,7 +13,7 @@ export type FavPlayer = { id: number; name: string; photo?: string | null; sport
 export type GlassLevel = 'all' | 'cards' | 'bar' | 'off';
 export type Notice = { id: string; title: string; body: string; at: number; read: boolean };
 
-export type BlackPage = 'matches' | 'teams' | 'players' | 'competitions' | 'racing' | 'home' | 'scores';
+export type BlackPage = 'matches' | 'teams' | 'players' | 'competitions' | 'racing' | 'home' | 'scores' | 'rest';
 
 export type State = {
   black: Record<BlackPage, boolean>; // which pages are black with the background only at the top
@@ -35,6 +35,7 @@ export type State = {
   speed: Speed;
   vividness: 'soft' | 'normal' | 'vivid';
   glass: GlassLevel;
+  onePageLook?: boolean; // the one-time move to the same page design everywhere has happened
   glassEverywhere?: boolean; // the one-time move to glass everywhere has happened
   surface: Surface;
   overrides: Overrides;
@@ -59,7 +60,7 @@ export type State = {
 };
 
 const initial: State = {
-  black: { matches: true, teams: true, players: true, competitions: true, racing: true, home: false, scores: false },
+  black: { matches: true, teams: true, players: true, competitions: true, racing: true, home: true, scores: true, rest: true },
   ready: false,
   onboarded: false,
   name: '',
@@ -124,6 +125,8 @@ export async function hydrate() {
   }
   // liquid glass everywhere became the standard; move earlier installs over once, unless glass was switched off
   if (!saved?.glassEverywhere) state = { ...state, glass: state.glass === 'off' ? 'off' : 'all', glassEverywhere: true };
+  // every page now shares one design: black, with colour at the top. Each can still be switched back in Settings.
+  state = { ...state, black: { ...initial.black, ...(saved?.onePageLook ? state.black : {}) }, onePageLook: true };
   if (saved && !saved.anim && saved.motion === false) state = { ...state, anim: 'still' };
   state = {
     ...state,

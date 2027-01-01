@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Linking, View } from 'react-native';
+import { FlatList, Linking, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { type NewsItem } from '@/data/types';
@@ -14,6 +14,9 @@ import { Img, thumb } from '@/ui/Img';
 import { Press } from '@/ui/Press';
 import { T } from '@/ui/Text';
 import { Empty, ErrorCard, SkeletonList } from '@/ui/Skeleton';
+import { line } from '@/theme/tokens';
+import { useCover } from '@/ui/cover';
+import { usePageLook } from '@/ui/pageLook';
 import { StaleNote } from '@/ui/StaleNote';
 
 const ago = (ms: number) => {
@@ -40,10 +43,27 @@ const Article = memo(function Article({ n, onFail }: { n: NewsItem; onFail: () =
   );
 });
 
+/** The newest story, with its picture across the page. */
+const Lead = memo(function Lead({ n, onFail }: { n: NewsItem; onFail: () => void }) {
+  const [broken, setBroken] = useState(false);
+  const w = useWindowDimensions().width - 36;
+  if (broken) return <Article n={n} onFail={onFail} />;
+  return (
+    <Press onPress={() => Linking.openURL(n.url).catch(onFail)} scale={0.985} style={{ marginBottom: 20 }}>
+      <Image source={{ uri: n.image! }} style={{ width: w, height: Math.round(w * 0.56), borderRadius: 18, backgroundColor: line(0.08) }} contentFit="cover" transition={180} recyclingKey={n.url} onError={() => setBroken(true)} />
+      <T k="title" numberOfLines={3} style={{ marginTop: 12, fontSize: 21, lineHeight: 26 }}>{n.title}</T>
+      {n.summary ? <T k="body" numberOfLines={2} style={{ marginTop: 4 }}>{n.summary}</T> : null}
+      <T k="caption" style={{ marginTop: 6 }}>{[n.category, ago(n.published)].filter(Boolean).join(', ')}</T>
+    </Press>
+  );
+});
+
 export default function News() {
   const picked = useStore((s) => s.sport);
   const sport = picked === 'motogp' ? 'f1' : picked; // ESPN has no MotoGP news
   const pad = useScreenPadding(true);
+  const look = usePageLook('rest', undefined, 300, { top: -pad.paddingTop, left: -pad.paddingHorizontal });
+  useCover(!!look.background);
   const sports = useSports();
   const [pulling, setPulling] = useState(false);
   const q = useAsync(() => newsFor(sport), [sport], { fresh: true, saved: () => savedNews(sport), keep: `news:${sport}` });
@@ -86,14 +106,14 @@ export default function News() {
   // A FlatList only builds the cards near the screen, which keeps opening this tab cheap.
   return (
     <FlatList
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: look.background }}
       contentContainerStyle={pad}
       data={shown.slice(0, count)}
       ref={list}
       onEndReachedThreshold={0.6}
       onEndReached={() => setCount((c) => (c < shown.length ? c + PAGE : c))}
       keyExtractor={(n) => n.url}
-      renderItem={({ item }) => <Article n={item} onFail={openFailed} />}
+      renderItem={({ item, index }) => (index === 0 && item.image ? <Lead n={item} onFail={openFailed} /> : <Article n={item} onFail={openFailed} />)}
       showsVerticalScrollIndicator={false}
       initialNumToRender={4}
       maxToRenderPerBatch={3}
@@ -103,6 +123,7 @@ export default function News() {
       refreshControl={<Refresh refreshing={pulling} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ marginBottom: 20 }}>
+          {look.behind}
           <ScreenHead title="News" />
           {note ? <T k="caption" style={{ marginBottom: 10 }}>{note}</T> : null}
           {q.data ? <StaleNote error={q.error} /> : null}

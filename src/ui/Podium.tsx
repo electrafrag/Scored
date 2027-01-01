@@ -55,7 +55,7 @@ export function ColorRow({ e, share }: { e: Entry; share?: number }) {
     <Press onPress={e.onPress} scale={0.99}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingVertical: 9, paddingRight: 14, borderRadius: 16, overflow: 'hidden', backgroundColor: 'rgba(12,10,22,0.62)', borderWidth: 0.5, borderColor: line(0.1) }}>
         <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: e.color }} />
-        <T k="headline" style={{ width: 30, marginLeft: 8, textAlign: 'center', fontFamily: 'SpaceGrotesk_700Bold', fontSize: 15, color: colors.inkDim }}>{e.rank}</T>
+        <T k="headline" style={{ width: 30, marginLeft: 8, textAlign: 'center', fontFamily: 'Archivo_700Bold', fontSize: 15, color: colors.inkDim }}>{e.rank}</T>
         {e.face}
         <View style={{ flex: 1, gap: 2 }}>
           <T k="headline" numberOfLines={1} style={{ fontSize: 14, color: '#fff' }}>{e.name}</T>
@@ -67,7 +67,7 @@ export function ColorRow({ e, share }: { e: Entry; share?: number }) {
           ) : null}
         </View>
         <View style={{ alignItems: 'flex-end' }}>
-          <T k="headline" style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 16, color: '#fff' }}>{e.value}</T>
+          <T k="headline" style={{ fontFamily: 'Archivo_700Bold', fontSize: 16, color: '#fff' }}>{e.value}</T>
           {e.note ? <T k="caption" style={{ fontSize: 10 }}>{e.note}</T> : null}
         </View>
       </View>

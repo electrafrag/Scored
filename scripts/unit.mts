@@ -9,6 +9,7 @@ import { newsFor } from '../src/data/espn';
 import { makeBackup, readBackup } from '../src/state/presets';
 import { attempts, pulse, readAttempt } from '../src/data/shots';
 import { BAR, camera, fly, POST, WALL, type Kind } from '../src/data/ballFlight';
+import { daily, judge, pool, rushPool } from '../src/data/scorium';
 import { orderSports } from '../src/state/useSports';
 
 let passed = 0;
@@ -177,11 +178,27 @@ await test('every kick ends where it should, on both sides', () => {
       assert.ok(f.hit > 0.3 && f.hit < 3.6, `${kind} time ${f.hit}`);
       if (kind === 'curl') assert.ok(wall!.y > 2.3, `curl passes the wall at ${wall!.y}`);
       if (kind === 'halfway' || kind === 'curl') assert.ok(cross!.y > 1.8 && Math.abs(cross!.x) > 2.8, `${kind} corner`);
-      const see = camera(kind === 'halfway' ? { near: 70, far: 18, spot: 408, line: 118, dist: 50, tall: 1.13 } : { near: 67.6, far: 37.2, spot: 292, line: 150, dist: 20, tall: 1.08 });
+      const see = camera(kind === 'halfway' ? { near: 70, far: 18, spot: 520, line: 230, dist: 50, tall: 1.13 } : { near: 67.6, far: 37.2, spot: 472, line: 330, dist: 20, tall: 1.08 });
       const high = Math.min(...f.samples.map((s) => see(s).y));
       assert.ok(high > 12, `${kind} leaves the picture: ${high.toFixed(0)}`);
       assert.ok(f.samples.every((s) => s.y > 0.1 && Number.isFinite(s.x + s.y + s.z)));
     }
   return notes.join(', ');
+});
+await test('Scorium: every written answer is accepted, points rise with rarity, the daily is the same for everyone', () => {
+  const written = pool('normal', true).filter((q) => /^(career|list|squad)\d/.test(q.id!));
+  assert.ok(written.length >= 95);
+  for (const q of written) {
+    assert.ok(q.answers.length >= 2, q.q);
+    assert.equal(new Set(q.answers.map((a) => a.name)).size, q.answers.length, q.q);
+    q.answers.forEach((a, i) => {
+      for (const k of a.keys) { const v = judge(q, k); assert.ok(v.kind === 'goal' && v.answer === a, `${q.q}: ${k}`); }
+      assert.ok(a.points >= 1 && a.points <= 100 && (!i || i < 3 || a.points > q.answers[i - 3].points), `${q.q}: ${a.name} ${a.points}`);
+    });
+  }
+  const ids = () => daily('2027-02-01normal', 7, pool('normal', true)).map((q) => q.id);
+  assert.deepEqual(ids(), ids());
+  assert.equal(new Set(ids()).size, 7);
+  assert.ok(rushPool('normal', true).every((q) => q.answers.length >= 10));
 });
 console.log(`${passed} passed`);

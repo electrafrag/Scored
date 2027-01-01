@@ -99,17 +99,17 @@ export function DateStrip({ offset, onChange }: { offset: number; onChange: (n: 
     <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Glass variant="flat" radius={18} style={{ flex: 1 }} contentStyle={{ padding: 4 }}>
         <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} contentOffset={{ x, y: 0 }} contentContainerStyle={{ gap: GAP }}>
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: CELL, borderRadius: 14, backgroundColor: theme.accent }, marker]} />
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: CELL, borderRadius: 12, backgroundColor: colors.ink }, marker]} />
           {days.map((o) => {
             const d = dayAt(o);
             const on = o === offset;
-            const ink = on ? '#fff' : o === 0 ? theme.accentSoft : colors.inkDim;
+            const ink = on ? colors.base : o === 0 ? theme.accentSoft : colors.inkDim;
             return (
               <Press key={o} onPress={() => onChange(o)} style={{ width: CELL }} scale={0.9}>
                 <View style={{ alignItems: 'center', paddingVertical: 6, gap: 1 }}>
-                  <T k="micro" style={{ fontSize: 9, letterSpacing: 0.6, color: on ? '#fff' : colors.inkFaint }}>{d.toLocaleDateString([], { weekday: 'short' })}</T>
+                  <T k="micro" style={{ fontSize: 9, letterSpacing: 0.6, color: on ? colors.base : colors.inkFaint }}>{d.toLocaleDateString([], { weekday: 'short' })}</T>
                   <T k="title" style={{ fontSize: 16, color: ink }}>{d.getDate()}</T>
-                  <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: o === 0 ? (on ? '#fff' : theme.accentSoft) : 'transparent' }} />
+                  <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: o === 0 ? (on ? colors.base : theme.accentSoft) : 'transparent' }} />
                 </View>
               </Press>
             );

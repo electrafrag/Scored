@@ -53,7 +53,7 @@ function PlayerRow({ p, right, onPress }: { p: SquadMember; right: string; onPre
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <PlayerImg name={p.name} direct={p.photo} age={p.age} size={38} />
         <T k="headline" numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>{p.name}</T>
-        <T k="headline" style={{ fontSize: 14, fontFamily: 'SpaceGrotesk_700Bold' }}>{right}</T>
+        <T k="headline" style={{ fontSize: 14, fontFamily: 'Archivo_700Bold' }}>{right}</T>
       </View>
     </Press>
   );

@@ -13,8 +13,8 @@ export function SwipePage({ index, children }: { index: number; children: React.
     <Animated.View
       style={{
         flex: 1,
-        opacity: on ? position.interpolate({ inputRange: at, outputRange: [0.25, 1, 0.25], extrapolate: 'clamp' }) : 1,
-        transform: [{ scale: on ? position.interpolate({ inputRange: at, outputRange: [0.9, 1, 0.9], extrapolate: 'clamp' }) : 1 }],
+        opacity: on ? position.interpolate({ inputRange: at, outputRange: [0.7, 1, 0.7], extrapolate: 'clamp' }) : 1,
+        transform: [{ scale: on ? position.interpolate({ inputRange: at, outputRange: [0.96, 1, 0.96], extrapolate: 'clamp' }) : 1 }],
       }}
     >
       {children}

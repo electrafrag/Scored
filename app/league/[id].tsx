@@ -104,7 +104,7 @@ function LeaderRow({ l, n, team, best, onPress }: { l: Leader; n: number; team: 
             <Fill i={Math.min(n, 8)} style={{ height: 3, borderRadius: 2, backgroundColor: theme.accent, width: `${Math.round((100 * Number(l.value)) / (best || 1))}%` }} />
           </View>
         </View>
-        <T k="headline" style={{ fontSize: 19, fontFamily: 'SpaceGrotesk_700Bold' }}>{l.value}</T>
+        <T k="headline" style={{ fontSize: 19, fontFamily: 'Archivo_700Bold' }}>{l.value}</T>
       </View>
     </Press>
   );

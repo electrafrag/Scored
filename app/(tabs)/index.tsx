@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Linking, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import { useIsFocused } from 'expo-router';
@@ -19,17 +20,53 @@ import { T } from '@/ui/Text';
 import { Enter } from '@/ui/Enter';
 import { LiveDot } from '@/ui/LiveDot';
 import { LeagueGroup } from '@/ui/LeagueGroup';
-import { statusText } from '@/ui/MatchRow';
+import { kickoffLabel, statusText } from '@/ui/MatchRow';
+import { teamTint } from '@/ui/MatchBackdrop';
+import { Roll } from '@/ui/Motion';
 import { ErrorCard, SkeletonList } from '@/ui/Skeleton';
 import { Discover } from '@/ui/Discover';
-import { useTheme } from '@/theme/theme';
+import { rgba, useTheme } from '@/theme/theme';
 import { usePageLook } from '@/ui/pageLook';
-import { colors, line } from '@/theme/tokens';
+import { colors, font, line } from '@/theme/tokens';
 
-function greeting(name: string) {
-  const h = new Date().getHours();
-  const g = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-  return name ? `${g}, ${name}` : g;
+/** The one match to look at first: big crests, the score or the kick-off, in the two clubs' colours. */
+function Featured({ m }: { m: Match }) {
+  const r = useRouter();
+  const theme = useTheme();
+  const st = statusText(m);
+  const early = m.status === 'scheduled';
+  const tints = [teamTint(m.home, theme.colors[0]), teamTint(m.away, theme.colors[1])];
+  const side = (t: Match['home']) => (
+    <View style={{ flex: 1, alignItems: 'center', gap: 10 }}>
+      <Img uri={t.logo} size={60} label={t.name} />
+      <T k="headline" numberOfLines={2} style={{ textAlign: 'center', fontSize: 14, lineHeight: 18 }}>{t.name.length > 16 ? t.short ?? t.name : t.name}</T>
+    </View>
+  );
+  return (
+    <Press onPress={() => r.push({ pathname: '/match/[id]', params: { id: m.id, feed: m.feed } })} scale={0.985} style={{ marginTop: 18 }}>
+      <Glass kind="match" variant="liquid" radius={23} contentStyle={{ paddingVertical: 20, paddingHorizontal: 14, gap: 16 }}>
+        <LinearGradient pointerEvents="none" colors={[rgba(tints[0], 0.34), rgba(tints[0], 0), rgba(tints[1], 0), rgba(tints[1], 0.34)]} locations={[0, 0.42, 0.58, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.35 }} style={{ position: 'absolute', top: -20, bottom: -20, left: -14, right: -14 }} />
+        <T k="caption" numberOfLines={1} style={{ textAlign: 'center' }}>{m.league}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {side(m.home)}
+          <View style={{ minWidth: 104, alignItems: 'center', gap: 4 }}>
+            {early ? <T k="display" style={{ fontSize: 28, lineHeight: 34 }}>{kickoffLabel(m.kickoff)}</T> : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Roll value={m.homeScore ?? 0} style={{ fontFamily: font.display, fontSize: 42, lineHeight: 48 }} />
+                <T k="display" style={{ fontSize: 26, color: colors.inkFaint }}>-</T>
+                <Roll value={m.awayScore ?? 0} style={{ fontFamily: font.display, fontSize: 42, lineHeight: 48 }} />
+              </View>
+            )}
+            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+              {st.live ? <LiveDot /> : null}
+              <T k="caption" style={{ color: st.live ? colors.live : colors.inkDim }}>{early ? 'Today' : st.text}</T>
+            </View>
+          </View>
+          {side(m.away)}
+        </View>
+      </Glass>
+    </Press>
+  );
 }
 
 function HeroCard({ m, small }: { m: Match; small: boolean }) {
@@ -59,9 +96,7 @@ function HeroCard({ m, small }: { m: Match; small: boolean }) {
 }
 
 export default function Home() {
-  'use no memo'; // the greeting reads the clock while rendering
   const look = usePageLook('home', undefined, 320);
-  const name = useStore((s) => s.name);
   const favTeams = useStore((s) => s.favTeams);
   const favLeagues = useStore((s) => s.favLeagues);
   const sport = useStore((s) => s.sport);
@@ -110,13 +145,18 @@ export default function Home() {
     </Press>
   );
 
+  // a followed team comes first, then whatever is being played, then the next kick-off
+  const own = mine.flatMap((g) => g.items);
+  const lead = own.find(isLive) ?? live[0] ?? own.find((m) => m.status === 'scheduled' && !m.off) ?? upcoming[0]?.items[0] ?? own[0];
+  const rest = live.filter((m) => m !== lead);
+
   const sections = layout.sections.filter((x) => !x.hidden).map((x) => x.id);
-  const liveShown = live.length > 0 && sections.includes('live');
+  const liveShown = rest.length > 0 && sections.includes('live');
   const blocks: Record<SectionId, React.ReactNode> = {
-    live: live.length > 0 && (
+    live: rest.length > 0 && (
       <Section title="Live now" right={allScores}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 18 }} style={{ marginHorizontal: -18, paddingHorizontal: 18 }}>
-          {live.map((m) => <HeroCard key={m.id} m={m} small={layout.liveSize === 'compact'} />)}
+          {rest.map((m) => <HeroCard key={m.id} m={m} small={layout.liveSize === 'compact'} />)}
         </ScrollView>
       </Section>
     ),
@@ -146,8 +186,8 @@ export default function Home() {
 
   return (
     <Screen tabs {...look} onRefresh={() => { matchesFor(feed, new Date(), true).catch(() => {}).finally(q.reload); newsFor(sport, true).catch(() => {}).finally(news.reload); }}>
-      <T k="caption">{date}</T>
-      <T k="title" numberOfLines={1} style={{ fontSize: 24, lineHeight: 30 }}>{xmas ? `Merry Christmas${name ? `, ${name}` : ''}` : greeting(name)}</T>
+      <T k="display" numberOfLines={1}>{xmas ? 'Merry Christmas' : 'Today'}</T>
+      <T k="caption" style={{ fontSize: 13 }}>{date}</T>
       {offerXmas ? (
         <Glass variant="frost" radius={22} style={{ marginTop: 16 }} contentStyle={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <T k="headline" style={{ flex: 1, fontSize: 14 }}>Try the Christmas theme</T>
@@ -165,6 +205,7 @@ export default function Home() {
       ) : (
         <>
           <StaleNote error={q.error} />
+          {lead ? <Enter><Featured m={lead} /></Enter> : null}
           {sections.map((id) => <React.Fragment key={id}>{blocks[id]}</React.Fragment>)}
           {!live.length && !mine.length && !upcoming.length && (
             <Section title="Today" right={allScores}>

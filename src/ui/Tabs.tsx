@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useMotion } from '@/state/useMotion';
-import { useTheme } from '@/theme/theme';
 import { colors } from '@/theme/tokens';
 import { Enter } from './Enter';
 import { Glass } from './Glass';
@@ -12,7 +11,6 @@ import { T } from './Text';
 
 /** Page sections in one bar, with a highlight that slides to the chosen one. */
 export function Tabs<V extends string>({ items, value, onChange }: { items: { id: V; label: string }[]; value: V; onChange: (v: V) => void }) {
-  const theme = useTheme();
   const { entrance, scale } = useMotion();
   const spots = useRef<Record<string, { x: number; width: number }>>({});
   const [measured, setMeasured] = useState(0);
@@ -35,7 +33,7 @@ export function Tabs<V extends string>({ items, value, onChange }: { items: { id
     <Glass variant="flat" radius={999}>
       <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, padding: 4 }}>
         <View style={{ flexDirection: 'row', flexGrow: 1 }}>
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 999, backgroundColor: theme.accent }, pill]} />
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 999, backgroundColor: colors.ink }, pill]} />
           {items.map((it) => (
             <View
               key={it.id}
@@ -50,7 +48,7 @@ export function Tabs<V extends string>({ items, value, onChange }: { items: { id
             >
               <Press onPress={() => onChange(it.id)} scale={0.94} accessibilityRole="tab" accessibilityState={{ selected: it.id === value }}>
                 <View style={{ alignItems: 'center', paddingVertical: 9, paddingHorizontal: 13 }}>
-                  <T k="caption" numberOfLines={1} style={{ color: it.id === value ? '#fff' : colors.inkDim }}>{it.label}</T>
+                  <T k="caption" numberOfLines={1} style={{ fontSize: 13, color: it.id === value ? colors.base : colors.inkDim }}>{it.label}</T>
                 </View>
               </Press>
             </View>

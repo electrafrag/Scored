@@ -54,7 +54,7 @@ export function Standings({ title, nameLabel, columns, rows }: { title?: string;
                 </View>
               </View>
               {columns.map((c, j) => (
-                <T key={c.label} k={c.strong ? 'headline' : 'caption'} numberOfLines={1} style={[{ width: c.width, textAlign: 'right', fontVariant: ['tabular-nums'] }, c.strong && { fontSize: 15, fontFamily: 'SpaceGrotesk_700Bold' }]}>{row.values[j]}</T>
+                <T key={c.label} k={c.strong ? 'headline' : 'caption'} numberOfLines={1} style={[{ width: c.width, textAlign: 'right', fontVariant: ['tabular-nums'] }, c.strong && { fontSize: 15, fontFamily: 'Archivo_700Bold' }]}>{row.values[j]}</T>
               ))}
             </View>
           </Press>

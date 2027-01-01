@@ -1,6 +1,6 @@
 """Draws the free-kick art (assets/kick/*.png). Run: python3 scripts/kickart.py  (needs cairosvg, pillow, numpy).
 Players are jointed figures measured in centimetres, so every frame of a run has the same body."""
-import io, math, os
+import io, math, os, re
 import cairosvg, numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -151,14 +151,14 @@ net[..., 3] *= np.clip(1 - d ** 2, 0, 1)
 Image.fromarray(net.astype('uint8'), 'RGBA').save(os.path.join(OUT, 'net.png'))
 
 # ---- the ground at night
-def ground(name, W, H, LINE, goal, back, rows, horizon, lines, boards, seed):
+def ground(name, W, H, LINE, goal, back, rows, horizon, lines, boards, seed, near_):
     k = 3; w, h = W * k, H * k; gl = LINE * k
     rnd = np.random.default_rng(seed)
     img = Image.new('RGB', (w, h), '#04060E'); d = ImageDraw.Draw(img)
     # two tiers of people, out of focus
     for r in range(rows):
         y = (horizon + r * (LINE - 14 - horizon) / rows) * k
-        size = (1.5 + r / rows * 1.5) * k * (1 if W == 340 and H == 330 else .7)
+        size = (1.5 + r / rows * 1.5) * k * (1 if near_ else .7)
         lit = .38 + .5 * r / rows
         x = rnd.uniform(-size, 0)
         while x < w:
@@ -178,7 +178,7 @@ def ground(name, W, H, LINE, goal, back, rows, horizon, lines, boards, seed):
     for x in boards[0]: d.text((x * k, gl - bh * k * .48), 'SCORED', font=f, fill='#C7D4FF', anchor='mm')
     a = np.array(img).astype(float)
     # grass: mown bands that narrow with distance, blades as noise, light pooled in the middle
-    yy = np.arange(gl, h); depth = (yy - gl) / (h - gl)
+    yy = np.arange(gl, h); depth = np.minimum(1, (yy - gl) / ((180 if near_ else 342) * k))
     dist = 1 / (depth + .16)
     band = (np.floor(dist * 2.6) % 2)
     near, far_ = np.array([20, 78, 40.]), np.array([46, 138, 66.])
@@ -193,18 +193,26 @@ def ground(name, W, H, LINE, goal, back, rows, horizon, lines, boards, seed):
     L, R, T = goal; bl, br, bt, bb = back
     s = ''.join(f'<path d="{p}" fill="none" stroke="#F3F7F2" stroke-opacity=".8" stroke-width="{sw}"/>' for p, sw in lines)
     s += f'<path d="M{L} {T} L{bl} {bt} H{br} L{R} {T} V{LINE} L{br} {bb} H{bl} L{L} {LINE} Z" fill="#03050C" opacity=".42"/>'
-    st = 'fill="none" stroke="#FFFFFF"'; nx = round((br - bl) / (8 if H == 330 else 5)); ny = round((bb - bt) / (8 if H == 330 else 5))
-    sag = 3 if H == 330 else 1.5
+    st = 'fill="none" stroke="#FFFFFF"'; nx = round((br - bl) / (8 if near_ else 5)); ny = round((bb - bt) / (8 if near_ else 5))
+    sag = 3 if near_ else 1.5
     s += f'<path {st} stroke-opacity=".34" stroke-width=".55" d="' + ''.join(f'M{bl+(br-bl)*i/nx:.1f} {bt} V{bb} M{bl+(br-bl)*i/nx:.1f} {bt} L{L+(R-L)*i/nx:.1f} {T} ' for i in range(nx + 1)) + ''.join(f'M{bl} {bt+(bb-bt)*i/ny:.1f} Q{(bl+br)/2} {bt+(bb-bt)*i/ny+sag:.1f} {br} {bt+(bb-bt)*i/ny:.1f} M{L} {T+(LINE-T)*i/ny:.1f} L{bl} {bt+(bb-bt)*i/ny:.1f} M{R} {T+(LINE-T)*i/ny:.1f} L{br} {bt+(bb-bt)*i/ny:.1f} ' for i in range(ny + 1)) + '"/>'
-    t = 5.2 if H == 330 else 3
+    t = 5.2 if near_ else 3
     s += f'<path d="M{L} {LINE} V{T} H{R} V{LINE}" fill="none" stroke="#8D96AE" stroke-width="{t}" stroke-linejoin="round"/><path d="M{L-.8} {LINE} V{T-.8} H{R-.8} V{LINE}" fill="none" stroke="#FFFFFF" stroke-width="{t*.62}" stroke-linejoin="round"/>'
     for x in (W * .08, W * .92):
-        s += f'<radialGradient id="f{int(x)}"><stop offset="0" stop-color="#FFF" stop-opacity=".95"/><stop offset=".12" stop-color="#E5EDFF" stop-opacity=".55"/><stop offset="1" stop-color="#A9C0FF" stop-opacity="0"/></radialGradient><circle cx="{x}" cy="14" r="{W*.24}" fill="url(#f{int(x)})"/>'
+        s += f'<radialGradient id="f{int(x)}"><stop offset="0" stop-color="#FFF" stop-opacity=".95"/><stop offset=".12" stop-color="#E5EDFF" stop-opacity=".55"/><stop offset="1" stop-color="#A9C0FF" stop-opacity="0"/></radialGradient><circle cx="{x}" cy="{horizon - 24}" r="{W*.3}" fill="url(#f{int(x)})"/>'
     over = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">{s}</svg>'.encode(), output_width=w, output_height=h))).convert('RGBA')
     img.alpha_composite(over)
     img.convert('RGB').save(os.path.join(OUT, name + '.jpg'), quality=86, optimize=True)
 
-ground('stadium', 340, 330, 150, (34, 306, 52), (54, 286, 66, 138), 9, 22,
-       [('M0 150 H340', 2), ('M56 150 L32 184 H308 L284 150', 2), ('M22 150 L-34 234 H374 L318 150', 2.4), ('M118 234 Q170 266 222 234', 2.4)], ((96, 170, 244), 15), 4)
-ground('stadium-far', 340, 460, 118, (104, 236, 68), (114, 226, 75, 112), 11, 18,
-       [('M0 118 H340', 1.4), ('M114 118 L104 140 H236 L226 118', 1.4), ('M76 118 L38 192 H302 L264 118', 1.6), ('M134 192 Q170 216 206 192', 1.6), ('M-20 408 H360', 2.2), ('M74 408 A96 34 0 1 0 266 408 A96 34 0 1 0 74 408', 2.2), ('M168 408 H172', 4)], ((44, 296), 10), 9)
+def down(path, by): # moves every y in a path
+    out, n, cmd = [], 0, 'M'
+    for tok in re.findall(r'[A-Z]|-?[\d.]+', path):
+        if tok.isalpha(): cmd, n = tok, 0; out.append(tok); continue
+        isy = cmd == 'V' or (cmd in 'MLQ' and n % 2 == 1) or (cmd == 'A' and n % 7 == 6)
+        out.append(str(float(tok) + by) if isy else tok); n += 1
+    return ' '.join(out)
+U, V = 180, 112  # how much further down the goal line sits than in the first version
+ground('stadium', 340, 760, 150 + U, (34, 306, 52 + U), (54, 286, 66 + U, 138 + U), 17, 62,
+       [(down(p, U), w) for p, w in [('M0 150 H340', 2), ('M56 150 L32 184 H308 L284 150', 2), ('M22 150 L-34 234 H374 L318 150', 2.4), ('M118 234 Q170 266 222 234', 2.4)]], ((96, 170, 244), 15), 4, True)
+ground('stadium-far', 340, 760, 118 + V, (104, 236, 68 + V), (114, 226, 75 + V, 112 + V), 22, 62,
+       [(down(p, V), w) for p, w in [('M0 118 H340', 1.4), ('M114 118 L104 140 H236 L226 118', 1.4), ('M76 118 L38 192 H302 L264 118', 1.6), ('M134 192 Q170 216 206 192', 1.6), ('M-20 408 H360', 2.2), ('M74 408 A96 34 0 1 0 266 408 A96 34 0 1 0 74 408', 2.2), ('M168 408 H172', 4)]], ((44, 296), 10), 9, False)
